@@ -127,6 +127,12 @@ jobs:
       - uses: actions/upload-pages-artifact@v5
         with:
           path: web/dist
+      # GitHub lists a just-uploaded artifact only after about 0.3 seconds,
+      # and the next step looks for it at once: from 24 to 29 November
+      # 2026, 4 of 8 runs looked too early, found no artifact and failed
+      # to publish. 10 seconds is far more than it needs.
+      - name: Wait for GitHub to list the upload
+        run: sleep 10
       - id: deployment
         uses: actions/deploy-pages@v5
 
