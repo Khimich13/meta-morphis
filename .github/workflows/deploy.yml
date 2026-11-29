@@ -67,6 +67,18 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends tesseract-ocr
 
+      # The same Python checks as on the development machine. A failing
+      # one stops the run before anything is exported or published, so
+      # broken Python code never reaches the app. They run after the
+      # Tesseract install so the tests that read a real picture run too,
+      # with the Tesseract the export uses; without it they are skipped.
+      - name: Check the Python code
+        run: |
+          uv run pytest
+          uv run mypy .
+          uv run ruff check .
+          uv run ruff format --check .
+
       # A format that fails keeps its previous file and the run carries
       # on, so the other formats are still published; the last step below
       # then marks the run as failed, so GitHub reports it.
@@ -109,6 +121,7 @@ jobs:
           npm run check
           npm run lint
           npm test
+          npm run format:check
           npm run build
 
       - uses: actions/upload-pages-artifact@v5

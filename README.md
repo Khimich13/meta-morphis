@@ -54,8 +54,9 @@ like an app, and works offline once a list has been opened.
 - **`web/`** (React, TypeScript, Vite) is the app. It reads those JSON files
   and loads card pictures from Scryfall's image servers. Progress is kept in
   the browser.
-- **`.github/workflows/deploy.yml`** runs the exporter once a day, builds the
-  app and publishes it to GitHub Pages.
+- **`.github/workflows/deploy.yml`** runs once a day and on every push to
+  main: it checks the code, runs the exporter, builds the app and publishes
+  it to GitHub Pages.
 
 The reasoning behind these choices is in [docs/decisions.md](docs/decisions.md).
 
