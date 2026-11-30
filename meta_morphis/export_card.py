@@ -1,0 +1,546 @@
+"""What the app gets for each card: an ExportCard, built from Scryfall's
+data by build_card, with where its artwork, name, mana cost and the like
+are on its picture (card_layout.py) and where its name is in the text box
+(name_in_text.py). export.py writes these into the app's files.
+"""
+
+import re
+from types import MappingProxyType
+from typing import TypedDict
+
+from meta_morphis.card_layout import (
+    BACK_ART_LAYOUTS,
+    BACK_ICON_RIGHT_LEFT,
+    COST_AREAS,
+    COST_LEFT_PAD,
+    COST_RIGHT_PAD,
+    CREATURE_TYPE_LINES,
+    LEFT_ICON_BACKS,
+    ONE_NAME_LAYOUTS,
+    PART_COLUMNS,
+    POWER_TOUGHNESS_BOXES,
+    SPELL_NAME_AREAS,
+    SYMBOL_GAP,
+    TRANSFORM_NAME_LEFT,
+    art_box,
+    box_before_cost,
+    cost_left,
+    face_of,
+    horizontal_sides,
+    part_of,
+    sideways_name_area,
+    sideways_name_box,
+    title_area,
+    title_name_box,
+)
+from meta_morphis.models.card import Card, ImageSide
+from meta_morphis.name_in_text import ReadText, may_show_name_in_text, never_read
+from meta_morphis.set_symbols import SetSymbols, symbol_set
+from meta_morphis.utils.text import normalize
+
+
+class ArtFrom(TypedDict):
+    # A side's large picture, and where its artwork sits on it, as
+    # [left, top, width, height]: the app cuts the artwork from it
+    picture: str
+    box: list[float]
+
+
+class BackSide(TypedDict):
+    # The back side's artwork alone, and who painted it
+    art: str
+    artist: str
+    # Where the artwork sits on the back's picture, as art_box on the
+    # front's. None when not measured for its kind of card.
+    art_box: list[float] | None
+    # As ExportCard's art_from
+    art_from: ArtFrom | None
+    # Where the name sits on the back's picture, as ExportCard's
+    # name_box and name_text_boxes: only a transform or modal
+    # double-faced card's back, which shows only its own name
+    name_box: list[float] | None
+    name_text_boxes: list[list[float]]
+    # The back's own type, as ExportCard's type: Insectile Aberration's
+    # "creature" on Delver of Secrets
+    type: str
+
+
+class SpellPart(TypedDict):
+    # The spell's name: Petty Theft on Brazen Borrower
+    name: str
+    # Where its name sits on the card's picture, as ExportCard's name_box
+    # and name_text_boxes, for the question about the spell alone, with
+    # the main part's name left in sight. None when it can't be covered
+    # everywhere it shows: then the spell is never asked about.
+    name_box: list[float] | None
+    name_text_boxes: list[list[float]]
+    # Its own type, as ExportCard's type: "instant" or "sorcery"
+    type: str
+
+
+class CostPart(TypedDict):
+    # The mana cost, as Scryfall writes it: "{1}{U}{U}"
+    mana_cost: str
+    # Where it sits in the title bar on the front picture, as [left, top,
+    # width, height]: the app paints over it to ask what the card costs
+    box: list[float]
+
+
+class PowerToughness(TypedDict):
+    # As printed, always whole numbers (see power_toughness): "2" and "3"
+    # on a 2/3
+    power: str
+    toughness: str
+    # Where they sit in the box at the bottom right of the front picture,
+    # as [left, top, width, height]: the app paints over them to ask
+    # what they are
+    box: list[float]
+
+
+class CreatureType(TypedDict):
+    # As the type line prints them after the dash: ["Goblin", "Warrior"]
+    # on a Goblin Warrior
+    types: list[str]
+    # Where the type line sits on the front picture, up to a little
+    # before its set symbol, as [left, top, width, height]: the app paints
+    # over it to ask what the types are
+    box: list[float]
+
+
+class SplitHalf(TypedDict):
+    # The half's name: Wear on Wear // Tear
+    name: str
+    # Where its name sits on the card's picture, as stored - upright,
+    # with the halves' writing running up the side - as [left, top,
+    # width, height], for the question about this half alone, with the
+    # other half's name left in sight. None when it isn't measured, or
+    # may be printed in a text box too: then the half is asked about by
+    # its artwork only.
+    name_box: list[float] | None
+    # Its own type, as ExportCard's type: "instant" on Wear, "Room" on a
+    # Room's door
+    type: str
+
+
+class ExportCard(TypedDict):
+    oracle_id: str
+    name: str
+    # One picture per physical side: two for a double-faced card
+    images: list[str]
+    # The same pictures larger, which the app loads only when the player
+    # zooms into the card; empty when Scryfall lacks one for any side
+    large_images: list[str]
+    # Where the artwork sits on the front picture, as shares of its width
+    # and height: [left, top, width, height]. The app flies the artwork
+    # into it after a right answer. None for a card without a single art
+    # box, such as a split card, or a kind not measured.
+    art_box: list[float] | None
+    # Where the name sits on the front picture, as [left, top, width,
+    # height]: the app paints over it to ask which card it is from the
+    # full picture. None when the name might show elsewhere on the card
+    # and can't be covered there.
+    name_box: list[float] | None
+    # Where else the name is printed on the front picture, in the text
+    # box, as a list of [left, top, width, height]: one box for each
+    # line a name runs over. The app paints over these too. Empty when
+    # name_box is None.
+    name_text_boxes: list[list[float]]
+    # The front side's artwork alone, and who painted it. Scryfall asks
+    # for the artist to be named wherever the artwork is shown by itself.
+    art: str
+    artist: str
+    # Where the app cuts the front's artwork from instead, for a side
+    # whose `art` catches text around it (see OWN_CROPS). The app shows
+    # `art` when it can't. None for every other card.
+    art_from: ArtFrom | None
+    # For each picture in `images`: whether that side is printed sideways,
+    # to be read with the card turned a quarter clockwise. The app turns
+    # it the right way up when there is room, in landscape.
+    horizontal: list[bool]
+    # A double-faced card's back side, which a question may show instead
+    # of the front: by its artwork, or a transform or modal double-faced
+    # card's by its full picture too. None for a card with one side, or
+    # whose back lacks its artwork or artist.
+    back: BackSide | None
+    # The second, smaller spell printed on an adventure or prepare card
+    # (see card_layout.PART_COLUMNS), which a question may ask about
+    # instead of the main part, by its full picture only: the artwork is
+    # the main part's. Then name_box and name_text_boxes are the main
+    # part's alone, and its spell's name stays in sight when it is asked.
+    # None for every other card.
+    spell: SpellPart | None
+    # The two halves of a split card printed sideways (Wear // Tear, the
+    # Rooms), first half first, in the modern frame. A question asks
+    # about one half: by its half of `art` - the first half's on the
+    # left - or by the full picture with its name covered. Then name_box
+    # is None: the card has no one name to cover. None for every other
+    # card, which is asked about whole.
+    halves: list[SplitHalf] | None
+    # The type of what the question about the full picture asks for (see
+    # main_type): the front's on a double-faced card, the main part's on
+    # one with a spell. "Name the creature"
+    type: str
+    # The mana cost, for the question about it (see cost_part). None for
+    # a card not asked about its cost.
+    cost: CostPart | None
+    # The power and toughness, for the question about them (see
+    # power_toughness). None for a card not asked about them.
+    power_toughness: PowerToughness | None
+    # The creature types, for the question about them (see
+    # creature_type). None for a card not asked about them.
+    creature_type: CreatureType | None
+
+
+def image_urls(card: Card) -> list[str]:
+    urls: list[str] = []
+    for side in card.image_sides():
+        # "grid" is the WebP version of "normal" - same picture, smaller file
+        url = side.image_uris.get("grid") or side.image_uris.get("normal")
+        if url:
+            urls.append(url)
+    return urls
+
+
+def large_image_urls(card: Card) -> list[str]:
+    urls = [side.image_uris.get("large") for side in card.image_sides()]
+    # All sides or none, so the app never mixes sizes on one card
+    return [url for url in urls if url] if all(urls) else []
+
+
+def name_boxes(
+    card: Card, read_text: ReadText = never_read, side: int = 0
+) -> tuple[list[float] | None, list[list[float]]]:
+    """Where the name sits on a side's picture, 0 for the front and 1 for
+    a transform or modal double-faced card's back, for the question
+    "which card is this?"
+    asked with the full card: in the title bar, [left, top, width,
+    height] up to just before the mana cost, and wherever `read_text`
+    finds it in the text box. (None, []) when the name can't be covered
+    everywhere it shows: then the question is never asked about this
+    side.
+    """
+    name_left = name_right = None
+    if card.layout == "transform":
+        effects = set(card.raw.get("frame_effects") or [])
+        if side == 0 or effects & LEFT_ICON_BACKS:
+            name_left = TRANSFORM_NAME_LEFT
+        else:
+            name_right = BACK_ICON_RIGHT_LEFT
+        card = face_of(card, side)
+    elif card.layout == "modal_dfc":
+        # Its icon is on the left on both sides
+        name_left = TRANSFORM_NAME_LEFT
+        card = face_of(card, side)
+    elif side:
+        # A battle's back isn't measured
+        return None, []
+    elif card.layout in PART_COLUMNS:
+        # The main part alone: its spell is asked about by itself
+        card = part_of(card, 0)
+    return with_text_boxes(card, title_name_box(card, name_left, name_right), read_text)
+
+
+def with_text_boxes(
+    card: Card, title: list[float] | None, read_text: ReadText
+) -> tuple[list[float] | None, list[list[float]]]:
+    """The name's box in its title bar, and where `read_text` finds it in
+    the text box too, when it may be printed there: (None, []) when it
+    can't be covered there"""
+    if title is None or not may_show_name_in_text(card):
+        return title, []
+    in_text = read_text(card)
+    if in_text is None:
+        return None, []
+    return title, in_text
+
+
+# The card types a question names, first the one taken from a type line
+# with more than one: "Artifact Creature" is asked as a creature
+MAIN_TYPES = [
+    "Creature",
+    "Land",
+    "Planeswalker",
+    "Battle",
+    "Artifact",
+    "Enchantment",
+    "Instant",
+    "Sorcery",
+]
+
+
+def main_type(type_line: str) -> str:
+    """The one type a question names a card or a part of it by, from its
+    type line: "creature", "land", ... in the order of MAIN_TYPES, and
+    "Room" for a Room's door, which as an enchantment would sound wrong.
+    "card" for a type line without any of these, or none at all."""
+    types: set[str] = set()
+    subtypes: set[str] = set()
+    for part in type_line.split("//"):
+        kinds, _, subs = part.partition("—")
+        types.update(kinds.split())
+        subtypes.update(subs.split())
+    if "Room" in subtypes:
+        return "Room"
+    return next((kind.lower() for kind in MAIN_TYPES if kind in types), "card")
+
+
+def front_type(card: Card) -> str:
+    """The type the question about the front's full picture names (see
+    main_type): the first face's on a card with faces, but a split card
+    asked about whole names both halves'"""
+    faces = card.raw.get("card_faces") or []
+    if faces and card.layout != "split":
+        return main_type(faces[0].get("type_line") or "")
+    return main_type(card.type_line)
+
+
+def spell_part(card: Card, read_text: ReadText = never_read) -> SpellPart | None:
+    """An adventure's or prepare card's spell, for the question about it
+    alone (see card_layout.PART_COLUMNS); None for every other card"""
+    if card.layout not in PART_COLUMNS or len(card.raw.get("card_faces") or []) != 2:
+        return None
+    spell = part_of(card, 1)
+    raw = spell.raw
+    area = SPELL_NAME_AREAS[card.layout] if card.frame == "2015" else None
+    title = None
+    if area is not None and raw.get("lang") == "en":
+        title = box_before_cost(area, area.left, spell.mana_cost)
+    title, in_text = with_text_boxes(spell, title, read_text)
+    return {
+        "name": shown_name(spell.name),
+        "name_box": title,
+        "name_text_boxes": in_text,
+        "type": main_type(spell.type_line),
+    }
+
+
+def split_halves(card: Card) -> list[SplitHalf] | None:
+    """A split card's two halves printed sideways, each asked about by
+    itself (see ExportCard's halves), in the modern frame; None for
+    every other card"""
+    faces = card.raw.get("card_faces") or []
+    if not all(horizontal_sides(card)) or len(faces) != 2 or card.frame != "2015":
+        return None
+    halves: list[SplitHalf] = []
+    for index in (0, 1):
+        half = part_of(card, index)
+        other = faces[1 - index].get("oracle_text") or ""
+        in_text = may_show_name_in_text(half) or half.name.lower() in other.lower()
+        area = sideways_name_area(card)
+        box = None
+        if area is not None and card.raw.get("lang") == "en" and not in_text:
+            box = sideways_name_box(area, half.mana_cost, index)
+        halves.append(
+            {
+                "name": shown_name(half.name),
+                "name_box": box,
+                "type": main_type(half.type_line),
+            }
+        )
+    return halves
+
+
+def cost_part(card: Card) -> CostPart | None:
+    """The card's mana cost and where it sits in its title bar, for the
+    question about the cost: asked, for now, only of a card with one
+    side and one cost (see ONE_NAME_LAYOUTS) in a frame whose title bar
+    is measured. None for any other card, and for one without a cost:
+    a land, or a card cast only by suspend."""
+    if card.layout not in ONE_NAME_LAYOUTS or not card.mana_cost:
+        return None
+    area = title_area(card)
+    if area is None:
+        return None
+    # No planeswalker is measured in the frames of COST_AREAS
+    area = COST_AREAS.get(card.frame or "", area)
+    left = cost_left(area, card.mana_cost) - COST_LEFT_PAD
+    right = area.cost_right + COST_RIGHT_PAD
+    box = (left, area.top, right - left, area.height)
+    return {"mana_cost": card.mana_cost, "box": [round(value, 4) for value in box]}
+
+
+# Layouts with one side and one power and toughness, in their box
+# (card_layout.POWER_TOUGHNESS_BOXES): an adventure's or prepare card's
+# are its main part's
+POWER_TOUGHNESS_LAYOUTS = {"normal", "adventure", "prepare"}
+WHOLE_NUMBER = re.compile(r"[0-9]+")
+
+
+def power_toughness(card: Card) -> PowerToughness | None:
+    """The card's power and toughness, and where they sit, for the
+    question about them: asked only of a card with one side (see
+    POWER_TOUGHNESS_LAYOUTS) in a frame whose box is measured, and only
+    when both are whole numbers - not Tarmogoyf's */1+*. None for any
+    other card, and for a spacecraft, which prints them in its text box
+    beside a station ability."""
+    box = POWER_TOUGHNESS_BOXES.get(card.frame or "")
+    faces = card.gameplay_faces()
+    if box is None or card.layout not in POWER_TOUGHNESS_LAYOUTS or not faces:
+        return None
+    front = faces[0]
+    if "Spacecraft" in front.type_line:
+        return None
+    power, toughness = front.power or "", front.toughness or ""
+    if not (WHOLE_NUMBER.fullmatch(power) and WHOLE_NUMBER.fullmatch(toughness)):
+        return None
+    return {"power": power, "toughness": toughness, "box": list(box)}
+
+
+# No set's symbol measured: no question about a creature's types
+NO_SYMBOLS: SetSymbols = MappingProxyType({})
+
+
+def creature_types(card: Card) -> list[str] | None:
+    """The creature types the card can be asked: those of a creature with
+    one side (see POWER_TOUGHNESS_LAYOUTS) in a frame whose type line is
+    measured. None for any other card, and for one whose name gives its
+    types away (see name_gives_types)."""
+    faces = card.gameplay_faces()
+    if (
+        card.frame not in CREATURE_TYPE_LINES
+        or card.layout not in POWER_TOUGHNESS_LAYOUTS
+        or not faces
+    ):
+        return None
+    front = faces[0]
+    kinds, _, after = front.type_line.partition("—")
+    types = after.split()
+    if "Creature" not in kinds.split() or not types:
+        return None
+    if name_gives_types(front.name, types):
+        return None
+    return types
+
+
+def creature_type(card: Card, symbols: SetSymbols = NO_SYMBOLS) -> CreatureType | None:
+    """The card's creature types and where its type line sits, for the
+    question about them, up to a little before its set symbol, which
+    `symbols` says the place of. None for a card not asked about them
+    (see creature_types), and for one of a set whose symbol isn't
+    measured."""
+    types = creature_types(card)
+    symbol = symbols.get(symbol_set(card))
+    if types is None or symbol is None:
+        return None
+    left, top, height = CREATURE_TYPE_LINES[card.frame or ""]
+    box = [left, top, symbol - SYMBOL_GAP - left, height]
+    return {"types": types, "box": [round(value, 4) for value in box]}
+
+
+def name_gives_types(name: str, types: list[str]) -> bool:
+    """Every one of the types starts a word of the name, ignoring case
+    and accents: Goblin King is a Goblin, Ravenous Rats a Rat. Asked, the
+    question would answer itself, and a right answer would move the card
+    up a level for nothing. A name holding only some of them still leaves
+    a question: Goblin Warchief, a Goblin Warrior, might be a Goblin
+    Scout."""
+    words = [normalize(word) for word in re.split(r"[\s-]+", name)]
+    return all(
+        any(word.startswith(normalize(kind)) for word in words) for kind in types
+    )
+
+
+# Sides whose artwork from Scryfall catches text around it, cut by the
+# app from the side's large picture instead, at the side's art box.
+# Found on 2026-11-15 by comparing the shape of every card's artwork from
+# Scryfall with its art box: only Summon: Esper Maduin's, whose frame
+# has the artwork lower than a saga's (see
+# card_layout.SAGA_CREATURE_ART_BOX), was
+# off - Scryfall cuts it as a saga's, with text above and below.
+OWN_CROPS = {"Summon: Esper Maduin"}
+
+
+def art_from(
+    side: ImageSide, face_name: str, box: list[float] | None
+) -> ArtFrom | None:
+    """Where the app cuts this side's artwork from, for one in OWN_CROPS"""
+    picture = side.image_uris.get("large")
+    if face_name not in OWN_CROPS or box is None or picture is None:
+        return None
+    return {"picture": picture, "box": box}
+
+
+# Names that read oddly on an answer button, shown shorter in the app:
+# for each side's name, the name the app gets. Final Fantasy's summons
+# print "Summon:" before the name - and only Summon: Esper Maduin was on
+# the lists on 2026-11-15, where the word alone told it apart.
+SHOWN_NAMES = {"Summon: Esper Maduin": "Esper Maduin"}
+
+
+def shown_name(name: str) -> str:
+    """The card's name for the app: each side's, joined by " // " as
+    Scryfall does, with the names in SHOWN_NAMES shortened"""
+    return " // ".join(SHOWN_NAMES.get(side, side) for side in name.split(" // "))
+
+
+def back_side(card: Card, read_text: ReadText = never_read) -> BackSide | None:
+    """A double-faced card's back, for questions about its artwork, and
+    a transform or modal double-faced card's about its full picture
+    too; None for a card with
+    one side, or a back without artwork or artist, or whose artwork is
+    of another printing."""
+    sides = card.image_sides()
+    if len(sides) < 2:
+        return None
+    back = sides[1]
+    art = back.image_uris.get("art") or back.image_uris.get("art_crop")
+    if not art or not back.artist or card.id not in art:
+        return None
+    face = face_of(card, 1)
+    box = art_box(face) if card.layout in BACK_ART_LAYOUTS else None
+    title, in_text = name_boxes(card, read_text, side=1)
+    return {
+        "art": art,
+        "artist": back.artist,
+        "art_box": box,
+        "art_from": art_from(back, face.name, box),
+        "name_box": title,
+        "name_text_boxes": in_text,
+        "type": main_type(face.type_line),
+    }
+
+
+def build_card(
+    card: Card, read_text: ReadText = never_read, symbols: SetSymbols = NO_SYMBOLS
+) -> ExportCard | None:
+    # Without an id the app can't tell cards apart, and without its
+    # pictures and artist it can't show or ask about the card - leave
+    # such a card out.
+    images = image_urls(card)
+    sides = card.image_sides()
+    if not card.oracle_id or not images or not sides:
+        return None
+    front = sides[0]
+    # "art" is the WebP version of "art_crop"
+    art = front.image_uris.get("art") or front.image_uris.get("art_crop")
+    if not art or not front.artist:
+        return None
+    # The full card shown after answering must be the same printing as
+    # the artwork asked about. Scryfall's picture links carry the
+    # printing's id, so both links must contain this card's id.
+    if card.id not in art or not all(card.id in image for image in images):
+        return None
+    title, in_text = name_boxes(card, read_text)
+    front_box = art_box(card)
+    faces = card.gameplay_faces()
+    front_name = faces[0].name if len(sides) > 1 and faces else card.name
+    return {
+        "oracle_id": card.oracle_id,
+        "name": shown_name(card.name),
+        "images": images,
+        "large_images": large_image_urls(card),
+        "art_box": front_box,
+        "name_box": title,
+        "name_text_boxes": in_text,
+        "art": art,
+        "artist": front.artist,
+        "art_from": art_from(front, front_name, front_box),
+        "horizontal": horizontal_sides(card),
+        "back": back_side(card, read_text),
+        "spell": spell_part(card, read_text),
+        "halves": split_halves(card),
+        "type": front_type(card),
+        "cost": cost_part(card),
+        "power_toughness": power_toughness(card),
+        "creature_type": creature_type(card, symbols),
+    }

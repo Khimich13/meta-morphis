@@ -1,4 +1,4 @@
-from meta_morphis.utils.text import normalize_name
+from meta_morphis.utils.text import normalize, normalize_name
 
 
 def test_normalize_removes_accents() -> None:
@@ -33,3 +33,9 @@ def test_normalize_empty_and_numeric() -> None:
     assert normalize_name("") == ""
     assert normalize_name("   ") == ""
     assert normalize_name("123") == "123"
+
+
+def test_normalize() -> None:
+    assert normalize("Lórien's,") == "loriens"
+    assert normalize("“Firebending") == "firebending"
+    assert normalize("—") == ""

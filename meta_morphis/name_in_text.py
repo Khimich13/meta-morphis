@@ -30,7 +30,6 @@ import statistics
 import subprocess
 import tempfile
 import time
-import unicodedata
 from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
@@ -40,10 +39,20 @@ import requests
 from PIL import Image, ImageFilter, ImageOps
 
 from meta_morphis import config
+from meta_morphis.card_layout import (
+    SUMMON_TYPE_LINES,
+    Area,
+    areas_to_read,
+    is_planeswalker,
+    is_summon_printing,
+    name_in_low_type_line,
+    part_index,
+    planeswalker_type_line,
+)
 from meta_morphis.models.card import Card
 from meta_morphis.scryfall.client import fetch_catalog
 from meta_morphis.utils.http import RequestUnavailable
-from meta_morphis.utils.text import card_count
+from meta_morphis.utils.text import card_count, normalize
 
 log = logging.getLogger(__name__)
 
@@ -54,70 +63,14 @@ ReadText = Callable[[Card], list[list[float]] | None]
 # Raise it when the reading changes, so every printing is read again
 READER_VERSION = 12
 
-# Where to read on a card's picture, as shares of its width and height:
-# the text box, below the type line and above the artist's credit, the
-# same on every frame but those of TEXT_COLUMNS. Measured on Scryfall's pictures on 2026-11-12.
-TEXT_LEFT, TEXT_RIGHT = 0.07, 0.93
-TEXT_TOP, TEXT_BOTTOM = 0.60, 0.94
-# Before Sixth Edition, a creature's type line read "Summon" and its
-# creature type, which for some was the name: "Summon Ball Lightning".
-# Such a printing has its type line read too.
-SUMMON_UNTIL = "1999-04-21"
-TYPE_LINE_TOP = 0.55
-# That type line by itself, as left, top, right and bottom: see
-# summon_type_line. Read a second time a little taller, which reads some
-# Tesseract misses in the first: "Summon Bird" on Welkin Hawk. Measured on
-# Scryfall's pictures on 2026-11-18.
-SUMMON_TYPE_LINES = (
-    (0.07, TYPE_LINE_TOP, 0.93, TEXT_TOP),
-    (0.07, 0.54, 0.93, 0.605),
-)
-# Where the type starts on such a type line: "Summon", or "Creature" on
+# Where the type starts on a "Summon" type line (see
+# card_layout.SUMMON_TYPE_LINES): "Summon", or "Creature" on
 # the printings of the time that print "Artifact Creature" or "Creature —
 # Merchant" - is_summon_printing can't tell those apart
 TYPE_STARTS = ("summon", "creature")
 # The most words read after "Summon" taken for its type: "People of the
 # Woods" has four
 SUMMON_TYPE_WORDS = 4
-# A saga has its text in a column left of its artwork, a class and a case
-# right of it: the column's left and right. The type line is below both.
-# Measured on Scryfall's pictures on 2026-11-14.
-TEXT_COLUMNS = {"saga": (0.07, 0.50), "class": (0.50, 0.93), "case": (0.50, 0.93)}
-COLUMN_TOP, COLUMN_BOTTOM = 0.11, 0.84
-# Their type line, as left, top, right and bottom
-LOW_TYPE_LINE = (0.07, 0.84, 0.93, 0.905)
-# Cards with a second, smaller spell printed on their one side, in a box
-# of its own in half the text box - its name, mana cost and type line
-# above its text: on the left for an adventure (an omen too, which
-# Scryfall counts as one), on the right for a prepare card. The other
-# half has the main part's text. Each part is asked about by itself
-# (see part_of), and the whole text box is read for its name: its own
-# half first. The halves' left and right, for the main part and the
-# spell. Measured on Scryfall's pictures on 2026-11-16.
-PART_COLUMNS = {
-    "adventure": ((0.50, 0.93), (0.07, 0.50)),
-    "prepare": ((0.07, 0.50), (0.50, 0.93)),
-}
-# Where the spell's text starts, below its type line
-SPELL_TEXT_TOP = 0.72
-# A planeswalker's type line sits right below its artwork, higher than
-# other cards', and moves up with it when the abilities take this many
-# lines or more. Its type there is nearly always a word of its name:
-# "Legendary Planeswalker — Teferi". So the type line is read with the
-# text, from the artwork's bottom: as in export.PLANESWALKER_ART_BOX
-# and PLANESWALKER_LONG_TEXT_ART_BOX.
-PLANESWALKER_LONG_TEXT_LINES = 4
-PLANESWALKER_TEXT_TOP = 0.552
-PLANESWALKER_LONG_TEXT_TOP = 0.483
-# A transform card's back prints its type line in white on gold, which
-# Tesseract misses when reading it with the darker text below. When the
-# type isn't found there, the type line is read again by itself, this
-# tall from the same top, enlarged in color: that finds it on Ajani,
-# Nacatl Avenger and Tamiyo, Seasoned Scholar, where grayscale doesn't.
-# Measured on Scryfall's pictures on 2026-11-17.
-PLANESWALKER_TYPE_LINE_HEIGHT = 0.075
-# A part of the picture: its left, top, right and bottom
-Area = tuple[float, float, float, float]
 # Tesseract reads small print better enlarged
 SCALE = 2
 # Raise it when read_words or parse_tsv prepare a picture or keep its
@@ -200,32 +153,78 @@ class Word:
     line: tuple[str, str, str]
 
 
-def is_summon_printing(card: Card) -> bool:
-    """A creature printed with a "Summon" type line"""
-    released = card.raw.get("released_at") or ""
-    return "Creature" in card.type_line and released < SUMMON_UNTIL
+# Words a card's Oracle text uses for the card itself, where older
+# printings print its name instead, e.g. "This land enters tapped" on a
+# card printed "Volatile Fjord enters the battlefield tapped"
+SELF_REFERENCE = re.compile(
+    r"\bthis (creature|artifact|enchantment|land|permanent|planeswalker|battle"
+    r"|aura|equipment|vehicle|spell|card|saga|class|case|token)\b",
+    re.IGNORECASE,
+)
+# Printings from this date on print "this creature" and the like, as the
+# Oracle text does: Foundations was the first set printed that way. Only
+# for new sets - a reprint (The List, a Commander deck) can keep the old text.
+SELF_REFERENCE_PRINTED_FROM = "2024-11-15"
+NEW_CARD_SET_TYPES = {"expansion", "core"}
 
 
-def name_in_low_type_line(card: Card) -> bool:
-    """A saga, class or case with a word of its name in its type line:
-    Urza's Saga, whose type line ends "Urza's Saga" too"""
-    if card.layout not in TEXT_COLUMNS:
-        return False
-    type_words = {normalize(word) for word in card.type_line.split()}
-    return any(
-        len(part) >= 4 and part in type_words
-        for part in (normalize(word) for word in card.name.split())
-    )
+def without_keyword_reminders(oracle_text: str, keywords: list[str]) -> str:
+    """The Oracle text without the reminder text of its keywords, e.g.
+    Flashback's "(You may cast this card from your graveyard...)". A
+    keyword's reminder text says "this card" or "this creature" on every
+    printing, never the name. Other reminder text stays: Dryad Arbor's
+    prints its name, where the Oracle text says "this land".
+    """
+    lines = []
+    for line in oracle_text.split("\n"):
+        if any(line.lower().startswith(keyword.lower()) for keyword in keywords):
+            line = REMINDER.sub("", line)
+        lines.append(line)
+    return "\n".join(lines)
 
 
-def is_planeswalker(card: Card) -> bool:
-    return "Planeswalker" in card.type_line
+def printed_as_oracle(card: Card) -> bool:
+    """Printed with "this creature" and the like, as the Oracle text"""
+    raw = card.raw
+    return (raw.get("released_at") or "") >= SELF_REFERENCE_PRINTED_FROM and raw.get(
+        "set_type"
+    ) in NEW_CARD_SET_TYPES
 
 
-def has_long_text(oracle_text: str) -> bool:
-    """A planeswalker's abilities take so many lines that its artwork is
-    shorter"""
-    return len(oracle_text.splitlines()) >= PLANESWALKER_LONG_TEXT_LINES
+def may_show_name_in_text(card: Card) -> bool:
+    """True when the name may be printed in the text box: the name or a
+    legend's short name in its Oracle or flavor text, a word of the name
+    in its flavor text, "this creature"
+    and the like on an older printing, or a "Summon" type line - or
+    below it, in the type line of a saga, class or case. Always on a
+    planeswalker: its type line, read with its text, nearly always has
+    a word of its name. Which of
+    these the printing really shows, only its picture can tell.
+    """
+    raw = card.raw
+    if name_in_low_type_line(card) or is_planeswalker(card):
+        return True
+    oracle_text = raw.get("oracle_text") or ""
+    # In any case: "birds of paradise" in a flavor text - or in the other
+    # part's text, on a card with two parts
+    texts = [*printed_texts(card), raw.get("flavor_text") or ""]
+    text = "\n".join(texts).lower()
+    if card.name.lower() in text or short_name(card.name).lower() in text:
+        return True
+    # A word of the name by itself in the flavor text: "Lórien" in "the
+    # Naith of Lórien" on Lórien Revealed. A short one, like "of", is no
+    # sign of the name.
+    name_words = {normalize(part) for part in card.name.split()}
+    flavor_words = {normalize(part) for part in (raw.get("flavor_text") or "").split()}
+    if any(
+        len(part) >= 4 and (part in flavor_words or part + "s" in flavor_words)
+        for part in name_words
+    ):
+        return True
+    rules = without_keyword_reminders(oracle_text, card.keywords)
+    if SELF_REFERENCE.search(rules) and not printed_as_oracle(card):
+        return True
+    return is_summon_printing(card)
 
 
 def planeswalker_type(card: Card) -> str | None:
@@ -239,66 +238,10 @@ def planeswalker_type(card: Card) -> str | None:
     return subtype if subtype in name_words else None
 
 
-def part_of(card: Card, part: int) -> Card:
-    """One part of a card in PART_COLUMNS as a card by itself, 0 for the
-    main part and 1 for the spell: its own name, mana cost, type line and
-    text, with both parts in its card_faces still, as both are printed."""
-    raw = {**card.raw, **card.raw["card_faces"][part]}
-    one = Card.from_raw(raw)
-    # Card.from_raw takes the first face's mana cost for a card with faces
-    one.mana_cost = raw.get("mana_cost") or None
-    return one
-
-
-def part_index(card: Card) -> int | None:
-    """Which part of a card in PART_COLUMNS this is (see part_of): 0 for
-    the main part, 1 for the spell. None for any other card, and for such
-    a card as a whole."""
-    if card.layout not in PART_COLUMNS:
-        return None
-    names = [face.get("name") for face in card.raw.get("card_faces") or []]
-    return names.index(card.name) if card.name in names else None
-
-
-def areas_to_read(card: Card) -> list[Area]:
-    """Where the name may be printed outside the title bar: the text
-    first, then a type line apart from it - or, for a part of a card
-    with two (see part_of), its own half of the text box first, then the
-    other part's"""
-    part = part_index(card)
-    if part is not None:
-        tops = (TEXT_TOP, SPELL_TEXT_TOP)
-        columns = PART_COLUMNS[card.layout]
-        return [
-            (columns[i][0], tops[i], columns[i][1], TEXT_BOTTOM)
-            for i in (part, 1 - part)
-        ]
-    if is_planeswalker(card):
-        long_text = has_long_text(card.raw.get("oracle_text") or "")
-        top = PLANESWALKER_LONG_TEXT_TOP if long_text else PLANESWALKER_TEXT_TOP
-        return [(TEXT_LEFT, top, TEXT_RIGHT, TEXT_BOTTOM)]
-    column = TEXT_COLUMNS.get(card.layout)
-    if column is None:
-        top = TYPE_LINE_TOP if is_summon_printing(card) else TEXT_TOP
-        return [(TEXT_LEFT, top, TEXT_RIGHT, TEXT_BOTTOM)]
-    areas: list[Area] = [(column[0], COLUMN_TOP, column[1], COLUMN_BOTTOM)]
-    if name_in_low_type_line(card):
-        areas.append(LOW_TYPE_LINE)
-    return areas
-
-
 def short_name(name: str) -> str:
     """The name a legend's text calls it by: "Ragavan" for "Ragavan,
     Nimble Pilferer\""""
     return name.split(",")[0]
-
-
-def normalize(word: str) -> str:
-    """Lower case, letters and digits only, accents taken off: "Lórien's"
-    and "lorien's," both become "loriens\""""
-    plain = unicodedata.normalize("NFKD", word)
-    plain = "".join(char for char in plain if not unicodedata.combining(char))
-    return re.sub(r"[^a-z0-9]", "", plain.lower())
 
 
 def matches(read: str, wanted: str) -> bool:
@@ -330,7 +273,8 @@ def edits(a: str, b: str) -> int:
 
 def printed_texts(card: Card) -> list[str]:
     """The Oracle text printed on the card's picture: its own, and for a
-    part of a card with two (see part_of), the other part's too"""
+    part of a card with two (see card_layout.part_of), the other part's
+    too"""
     own = card.raw.get("oracle_text") or ""
     if part_index(card) is None:
         return [own]
@@ -1005,13 +949,6 @@ def shares(found: list[list[float]], width: int, height: int) -> list[list[float
     ]
 
 
-def planeswalker_type_line(text_area: Area) -> Area:
-    """A planeswalker's type line by itself, at the top of the area read
-    for its text (see areas_to_read)"""
-    left, top, right, _ = text_area
-    return (left, top, right, top + PLANESWALKER_TYPE_LINE_HEIGHT)
-
-
 def type_covered(words: list[Word], boxes: list[list[float]], walker_type: str) -> bool:
     """The line read with "Planeswalker" on it - the type line - has the
     planeswalker's type on it too, inside a box found to cover. Short
@@ -1040,7 +977,7 @@ def saved_key(card: Card) -> str:
     """Where a side's reading is kept in the results: under its printing's
     id, and a double-faced card's back under the id and "/back" - both
     sides share the id. Scryfall's link to a back's picture has "/back/"
-    in it. A card's spell (see part_of) is kept under the id and
+    in it. A card's spell (see card_layout.part_of) is kept under the id and
     "/spell": both parts share the picture."""
     picture_url = (card.raw.get("image_uris") or {}).get("png") or ""
     if part_index(card) == 1:

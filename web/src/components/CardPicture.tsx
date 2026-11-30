@@ -359,7 +359,7 @@ export function pictureClass(card: Card): string {
 /**
  * Where the buttons over a card go: the top right corner of its artwork,
  * a little inside it, from the card's art box (see art_box in
- * meta_morphis/export.py). Artwork on the left half of the card (classes
+ * meta_morphis/card_layout.py). Artwork on the left half of the card (classes
  * and cases) gets them in its top left corner instead, at the card's
  * edge rather than in its middle. Both sides of a double-faced card use
  * the front's box, so the buttons stay put when it turns. A side printed

@@ -6,7 +6,7 @@ import pytest
 from PIL import Image, ImageDraw, ImageFont
 from pytest import MonkeyPatch
 
-from meta_morphis import name_in_text
+from meta_morphis import card_layout, name_in_text
 from meta_morphis.models.card import Card
 from meta_morphis.name_in_text import (
     READER_VERSION,
@@ -17,10 +17,10 @@ from meta_morphis.name_in_text import (
     fetch_game_words,
     find_name,
     matches,
-    normalize,
     parse_tsv,
     rules_words,
 )
+from tests.cards import _card, _walker, _with_spell
 
 GAME_WORDS = frozenset({"goblin", "frog", "desert", "giant", "phyrexian"})
 
@@ -45,12 +45,6 @@ def _words(*lines: str) -> list[Word]:
             )
             left += width + 10
     return words
-
-
-def test_normalize() -> None:
-    assert normalize("Lórien's,") == "loriens"
-    assert normalize("“Firebending") == "firebending"
-    assert normalize("—") == ""
 
 
 @pytest.mark.parametrize(
@@ -320,22 +314,6 @@ def test_parse_tsv_places_words_back_on_the_whole_picture() -> None:
     # Not enlarged: as it is
     words, _ = parse_tsv(tsv, left=100, top=600, scale=1)
     assert words[0] == Word("Masticore", 110.0, 620.0, 150.0, 650.0, ("1", "1", "1"))
-
-
-def _card(**extra: Any) -> Card:
-    return Card.from_raw(
-        {
-            "id": "printing",
-            "oracle_id": "oid",
-            "name": "Masticore",
-            "lang": "en",
-            "type_line": "Artifact Creature — Masticore",
-            "released_at": "2020-01-01",
-            "oracle_text": "Masticore deals 1 damage to target creature.",
-            "image_uris": {"png": "png/printing.png?1"},
-            **extra,
-        }
-    )
 
 
 def _finds(boxes: list[list[float]]) -> Any:
@@ -665,7 +643,7 @@ def test_read_words_in_gray_places_words_as_the_first_reading_does(
     reading: str,
 ) -> None:
     picture = _picture("Masticore deals 1 damage to", "target creature.")
-    area = name_in_text.areas_to_read(_card())[0]
+    area = card_layout.areas_to_read(_card())[0]
     color, _, size = name_in_text.read_words(picture, area)
     other, _, other_size = name_in_text.read_words(picture, area, reading)
     assert size == other_size == (745, 1040)
@@ -692,30 +670,6 @@ def test_reminder_text_is_not_counted_among_the_words_to_read(
         name_in_text.name_in_text(card, b"png")
 
 
-def test_areas_to_read_follow_the_layout() -> None:
-    assert name_in_text.areas_to_read(_card()) == [(0.07, 0.60, 0.93, 0.94)]
-    # A "Summon" type line is read with the text
-    old = _card(type_line="Creature — Masticore", released_at="1998-01-01")
-    assert name_in_text.areas_to_read(old) == [(0.07, 0.55, 0.93, 0.94)]
-    # Text left of the artwork, or right of it
-    saga = _card(
-        name="The Misty Mountains Cold", layout="saga", type_line="Enchantment — Saga"
-    )
-    talent = _card(
-        name="Stormchaser's Talent", layout="class", type_line="Enchantment — Class"
-    )
-    assert name_in_text.areas_to_read(saga) == [(0.07, 0.11, 0.50, 0.84)]
-    assert name_in_text.areas_to_read(talent) == [(0.50, 0.11, 0.93, 0.84)]
-    # The type line too, when it has a word of the name
-    urzas = _card(
-        name="Urza's Saga", layout="saga", type_line="Enchantment Land — Urza's Saga"
-    )
-    assert name_in_text.areas_to_read(urzas) == [
-        (0.07, 0.11, 0.50, 0.84),
-        (0.07, 0.84, 0.93, 0.905),
-    ]
-
-
 def test_every_area_is_read_and_must_be_trusted(monkeypatch: MonkeyPatch) -> None:
     urzas = _card(
         name="Urza's Saga",
@@ -726,7 +680,7 @@ def test_every_area_is_read_and_must_be_trusted(monkeypatch: MonkeyPatch) -> Non
     sure = {"text": 90.0, "type line": 90.0}
 
     def read_words(picture: bytes, area: Any, reading: str = "color") -> Any:
-        if area == name_in_text.LOW_TYPE_LINE:
+        if area == card_layout.LOW_TYPE_LINE:
             return _reading("Land", "Urza's", "Saga", confidence=sure["type line"])
         return _reading("Urza's", "Saga", "gains", confidence=sure["text"])
 
@@ -738,24 +692,6 @@ def test_every_area_is_read_and_must_be_trusted(monkeypatch: MonkeyPatch) -> Non
     sure["type line"] = 40.0
     with pytest.raises(LeftOut):
         name_in_text.name_in_text(urzas, b"png", GAME_WORDS)
-
-
-def _walker(**extra: Any) -> Card:
-    return _card(
-        **{
-            "name": "Ral, Crackling Wit",
-            "type_line": "Legendary Planeswalker — Ral",
-            "oracle_text": "Put a counter on Ral.",
-            **extra,
-        }
-    )
-
-
-def test_a_planeswalkers_type_line_is_read_with_its_text() -> None:
-    # Right below the artwork, which is shorter with four lines or more
-    assert name_in_text.areas_to_read(_walker()) == [(0.07, 0.552, 0.93, 0.94)]
-    long_text = _walker(oracle_text="+1: One.\n−1: Two.\n−3: Three.\n−8: Four.")
-    assert name_in_text.areas_to_read(long_text) == [(0.07, 0.483, 0.93, 0.94)]
 
 
 def test_planeswalker_type_is_its_type_when_a_word_of_its_name() -> None:
@@ -855,61 +791,8 @@ def test_a_planeswalkers_type_is_covered_when_its_text_uses_it_too(
     assert boxes is not None and len(boxes) == 2
 
 
-def _with_spell(layout: str) -> Card:
-    """An adventure or prepare card as a whole, as Scryfall gives it"""
-    return _card(
-        name="Jadzi, Steward of Fate // Oracle's Gift",
-        layout=layout,
-        oracle_text=None,
-        card_faces=[
-            {
-                "name": "Jadzi, Steward of Fate",
-                "mana_cost": "{2}{U}",
-                "type_line": "Legendary Creature — Human Wizard",
-                "oracle_text": "Jadzi enters prepared.",
-            },
-            {
-                "name": "Oracle's Gift",
-                "mana_cost": "{X}{X}{U}",
-                "type_line": "Sorcery",
-                "oracle_text": "Create X 0/0 Fractal creature tokens.",
-            },
-        ],
-    )
-
-
-def test_each_part_of_a_card_with_a_spell_is_a_card_by_itself() -> None:
-    whole = _with_spell("prepare")
-    main, spell = name_in_text.part_of(whole, 0), name_in_text.part_of(whole, 1)
-    assert (main.name, main.mana_cost) == ("Jadzi, Steward of Fate", "{2}{U}")
-    assert (spell.name, spell.mana_cost) == ("Oracle's Gift", "{X}{X}{U}")
-    assert spell.raw["oracle_text"] == "Create X 0/0 Fractal creature tokens."
-    assert [name_in_text.part_index(card) for card in (main, spell)] == [0, 1]
-    # Not a part: the card as a whole, or any other card
-    assert name_in_text.part_index(whole) is None
-    assert name_in_text.part_index(_card()) is None
-    # Both share the picture: the spell is kept apart
-    assert name_in_text.saved_key(main) == "printing"
-    assert name_in_text.saved_key(spell) == "printing/spell"
-
-
-def test_a_part_is_read_in_its_own_half_of_the_text_box_first() -> None:
-    prepare = _with_spell("prepare")
-    assert name_in_text.areas_to_read(name_in_text.part_of(prepare, 0)) == [
-        (0.07, 0.60, 0.50, 0.94),
-        (0.50, 0.72, 0.93, 0.94),
-    ]
-    assert name_in_text.areas_to_read(name_in_text.part_of(prepare, 1)) == [
-        (0.50, 0.72, 0.93, 0.94),
-        (0.07, 0.60, 0.50, 0.94),
-    ]
-    # An adventure's spell is on the left
-    adventure = name_in_text.part_of(_with_spell("adventure"), 1)
-    assert name_in_text.areas_to_read(adventure)[0] == (0.07, 0.72, 0.50, 0.94)
-
-
 def test_both_parts_text_is_printed_text() -> None:
-    spell = name_in_text.part_of(_with_spell("prepare"), 1)
+    spell = card_layout.part_of(_with_spell("prepare"), 1)
     # The other part's words are printed too: never the name read badly
     assert {"create", "fractal", "enters", "prepared"} <= name_in_text.words_of_text(
         spell
@@ -1067,7 +950,7 @@ def test_a_summon_type_line_is_covered_where_it_shows_the_name(
     monkeypatch: MonkeyPatch,
 ) -> None:
     def read_words(picture: bytes, area: Any, reading: str = "color") -> Any:
-        if area in name_in_text.SUMMON_TYPE_LINES:
+        if area in card_layout.SUMMON_TYPE_LINES:
             # Only gray reads the type line
             return _reading("Summon", "Wolves") if reading == "gray" else _reading()
         return _reading("Banding")
@@ -1082,7 +965,7 @@ def test_a_summon_type_line_with_another_type_covers_nothing(
     monkeypatch: MonkeyPatch,
 ) -> None:
     def read_words(picture: bytes, area: Any, reading: str = "color") -> Any:
-        if area in name_in_text.SUMMON_TYPE_LINES:
+        if area in card_layout.SUMMON_TYPE_LINES:
             return _reading("Summon", "Giant")
         return _reading("Banding")
 
@@ -1095,7 +978,7 @@ def test_a_card_is_left_out_when_summon_is_not_read_on_its_type_line(
     monkeypatch: MonkeyPatch,
 ) -> None:
     def read_words(picture: bytes, area: Any, reading: str = "color") -> Any:
-        if area in name_in_text.SUMMON_TYPE_LINES:
+        if area in card_layout.SUMMON_TYPE_LINES:
             return _reading("Sitbecicetovel", "Hei")
         return _reading("Banding")
 

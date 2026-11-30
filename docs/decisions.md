@@ -11,14 +11,16 @@ what has been done is in the commit history.
   loads card pictures from Scryfall's image servers. The app never calls
   Scryfall's API or the decklist archive itself, so its users can never
   overload them.
-- **The exporter is one module,** `meta_morphis/export.py`. It writes one
-  file per format and list (`pauper.json`, `pauper-lands.json`, …) and
-  `formats.json`, which lists what exists. It also writes every card, for
-  the player's own lists, in `cards/`: an index of the names, and the
-  cards in 256 files by the first two characters of their oracle id, so a
-  phone loads only the files of the cards it adds. A card's file never
-  changes, as its oracle id doesn't. Cards printed only in joke sets are
-  left out.
+- **The exporter is one command,** `meta_morphis/export.py`, with two
+  modules beside it: `card_layout.py`, where things are printed on a
+  card's picture, and `export_card.py`, what the app gets for each card.
+  It writes one file per format and list (`pauper.json`,
+  `pauper-lands.json`, …) and `formats.json`, which lists what exists. It
+  also writes every card, for the player's own lists, in `cards/`: an
+  index of the names, and the cards in 256 files by the first two
+  characters of their oracle id, so a phone loads only the files of the
+  cards it adds. A card's file never changes, as its oracle id doesn't.
+  Cards printed only in joke sets are left out.
 - **The data refreshes once a day** on GitHub Actions, at 21:17 UTC. The
   decklist archive updates once a day, usually around 18:30 UTC; from
   2026-10-27 to 2026-11-20 its latest update came at 20:42.
@@ -78,7 +80,7 @@ what has been done is in the commit history.
   for now only of a card with one side and one cost, in a frame whose
   title bar is measured. The cost is covered a little wider than
   measured, and the 1997 frame's symbols were measured again for it:
-  see COST_AREAS in `export.py`.
+  see COST_AREAS in `card_layout.py`.
 - **A creature can be asked its power and toughness too,** the same
   way: as often as each of the other kinds, sharing the card's one
   level, its full picture with the two painted over in their box at the
@@ -91,7 +93,7 @@ what has been done is in the commit history.
   toughness of 0 only on a card that has it. Asked for now only of a
   card with one side, or an adventure's or prepare card's main part, in
   the modern or 2003 frame, whose box was measured (see
-  POWER_TOUGHNESS_BOXES in `export.py`), and only when both are whole
+  POWER_TOUGHNESS_BOXES in `card_layout.py`), and only when both are whole
   numbers - not Tarmogoyf's */1+*. The older frames print them on the
   frame itself, with no box to paint them over with. A spacecraft
   prints them in its text box, and isn't asked.
@@ -106,7 +108,7 @@ what has been done is in the commit history.
   a first and a last for a last, from the cards being learned first; a
   single type for three other single types. Asked for now only of a
   creature with one side, or an adventure's or prepare card's main
-  part, in the modern frame (see CREATURE_TYPE_LINES in `export.py`),
+  part, in the modern frame (see CREATURE_TYPE_LINES in `card_layout.py`),
   and not of one whose name holds every word of its types (Goblin King,
   a Goblin): the question would answer itself and move the card up a
   level for nothing. The 2003 frame's set symbols fill the bar's height,

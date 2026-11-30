@@ -10,7 +10,7 @@ never runs into the symbol: the card squeezes it to fit before it.
 
 Measured on 2026-11-22 on the 169 sets of every creature in the modern
 frame then: 165 measured, the other 4 only with long lines to measure on.
-Only the modern frame is measured: see CREATURE_TYPE_LINES in export.py.
+Only the modern frame is measured: see CREATURE_TYPE_LINES in card_layout.py.
 """
 
 import io
