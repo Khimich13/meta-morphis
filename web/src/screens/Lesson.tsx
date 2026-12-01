@@ -13,16 +13,7 @@ import CardPicture, { standsIn, TurningLargeView, useOpenOnTurn } from '../compo
 import ManaCost from '../components/ManaCost';
 import NameCovers, { type NameCover } from '../components/NameCovers';
 import StandingLabel, { type PipChange } from '../components/StandingLabel';
-import {
-  type ArtSide,
-  type Card,
-  halfArt,
-  halfIndex,
-  isHorizontal,
-  type Part,
-  SIDEWAYS_ART_BOX,
-  SIDEWAYS_HALF_ART_BOXES,
-} from '../lib/cards';
+import { type ArtSide, type Card, type Part, partOf } from '../lib/cards';
 import {
   backWhen,
   type CardProgress,
@@ -195,8 +186,8 @@ export default function Lesson({
   const record = progress.cards[card.oracle_id];
   // Whether the question on screen was answered right; null while choosing
   const answer = picked === null ? null : isCorrect(question, picked);
-  // The artwork of the side or half asked about
-  const art = partArt(card, question.part);
+  // The side, half or spell asked about: its artwork, picture and so on
+  const asked = partOf(card, question.part);
   // Cards answered right, including this one as soon as it is
   const done = lesson.done + (answer === true ? 1 : 0);
   const bar = segments(lesson, answer);
@@ -244,12 +235,12 @@ export default function Lesson({
                 <Artwork
                   // Its own for each question, so a cut never shows on another
                   key={`${card.oracle_id}-${question.part}`}
-                  side={art}
-                  transition={artTransition(card, question.part)}
+                  side={asked.artwork}
+                  transition={artTransition(asked.artBox)}
                 />
                 {/* Scryfall asks for this whenever the artwork is shown by itself */}
                 <figcaption className="credit">
-                  Illustrated by {art.artist} · © Wizards of the Coast
+                  Illustrated by {asked.artwork.artist} · © Wizards of the Coast
                 </figcaption>
               </figure>
             )}
@@ -278,18 +269,14 @@ export default function Lesson({
               card={card}
               speaker
               openOnTurn
-              startOnBack={question.part === 'back'}
+              startOnBack={asked.back}
             />
             {/* Where the artwork lands after an answer: the side's art box */}
             {!kind.cover && (
               <div
-                className={
-                  isHorizontal(card, question.part === 'back')
-                    ? 'art-target sideways'
-                    : 'art-target'
-                }
+                className={asked.sideways ? 'art-target sideways' : 'art-target'}
                 aria-hidden="true"
-                style={artTarget(card, question.part)}
+                style={artTarget(asked.artBox)}
               />
             )}
           </div>
@@ -417,9 +404,8 @@ function Artwork({ side, transition }: { side: ArtSide; transition: string }) {
  * card does (see useOpenOnTurn in CardPicture.tsx).
  */
 function CoveredCard({ card, part, hides }: { card: Card; part: Part; hides: Cover }) {
-  const back = part === 'back';
+  const { back, picture: src, sideways } = partOf(card, part);
   const boxes = hides.boxes(card, part);
-  const sideways = isHorizontal(card, back);
   const picture = useRef<HTMLImageElement>(null);
   const cardBox = useRef<HTMLDivElement>(null);
   // Where each cover sits, as shares of the card: the name's box, then,
@@ -458,7 +444,7 @@ function CoveredCard({ card, part, hides }: { card: Card; part: Part; hides: Cov
         <img
           ref={picture}
           className="card-side"
-          src={card.images[back ? 1 : 0]}
+          src={src}
           alt={hides.alt}
           crossOrigin="anonymous"
           onLoad={paint}
@@ -477,40 +463,21 @@ function CoveredCard({ card, part, hides }: { card: Card; part: Part; hides: Cov
   );
 }
 
-/** The artwork of the side or half asked about, as an artwork question shows it */
-function partArt(card: Card, part: Part): ArtSide {
-  const half = halfIndex(part);
-  if (half !== null) return halfArt(card, half);
-  return part === 'back' && card.back ? card.back : card;
-}
-
-/**
- * Where the artwork lands on the side asked about: its art box, or for a
- * side printed sideways, its art area turned - a split card's half's
- * alone, when one half is asked about. Null for a side without either.
- */
-function landingBox(card: Card, part: Part): number[] | null {
-  const back = part === 'back';
-  const half = halfIndex(part);
-  if (half !== null && isHorizontal(card, back)) return SIDEWAYS_HALF_ART_BOXES[half];
-  if (isHorizontal(card, back)) return SIDEWAYS_ART_BOX;
-  return (back ? card.back?.art_box : card.art_box) ?? null;
-}
-
 /**
  * The view transition the artwork takes part in after an answer (see
- * Lesson.css): flying into the card's art, or, for a card without a known
- * place for it, shrinking towards the card's middle and fading
+ * Lesson.css): flying into the card's art, at artBox (see CardPart in
+ * cards.ts), or, for a card without a known place for it, shrinking
+ * towards the card's middle and fading
  */
-function artTransition(card: Card, part: Part): string {
-  return landingBox(card, part) ? 'card-art' : 'card-art-soft';
+function artTransition(artBox: number[] | null): string {
+  return artBox ? 'card-art' : 'card-art-soft';
 }
 
 /** Where on the card the artwork lands: its art, or the card's middle */
-function artTarget(card: Card, part: Part): CSSProperties {
-  const [left, top, width, height] = landingBox(card, part) ?? [0.3, 0.3, 0.4, 0.4];
+function artTarget(artBox: number[] | null): CSSProperties {
+  const [left, top, width, height] = artBox ?? [0.3, 0.3, 0.4, 0.4];
   return {
-    viewTransitionName: artTransition(card, part),
+    viewTransitionName: artTransition(artBox),
     '--box-left': left,
     '--box-top': top,
     '--box-width': width,

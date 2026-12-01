@@ -1,15 +1,6 @@
 import { expect, test } from 'vitest';
 
-import {
-  type BackSide,
-  type Card,
-  halfArt,
-  partName,
-  partsOf,
-  partType,
-  shortDay,
-  visibleName,
-} from './cards';
+import { type BackSide, type Card, halfArt, partOf, partsOf, shortDay, visibleName } from './cards';
 
 test('shortDay writes the day without its year, the way of the language', () => {
   expect(shortDay('2026-11-19', 'en-US')).toBe('Nov 19');
@@ -79,7 +70,7 @@ test("halfArt cuts either half of a split card's artwork, the same each time", (
   expect(halfArt(split, 1)).toBe(halfArt(split, 1));
 });
 
-test('partName names a split card by the half asked', () => {
+test('partOf names a split card by the half asked', () => {
   const split: Card = {
     ...card('Wear // Tear', 1),
     halves: [
@@ -87,12 +78,24 @@ test('partName names a split card by the half asked', () => {
       { name: 'Tear', name_box: null, type: 'instant' },
     ],
   };
-  expect(partName(split, 'first')).toBe('Wear');
-  expect(partName(split, 'second')).toBe('Tear');
-  expect(partName(split, 'main')).toBe('Wear // Tear');
+  expect(partOf(split, 'first').name).toBe('Wear');
+  expect(partOf(split, 'second').name).toBe('Tear');
+  expect(partOf(split, 'main').name).toBe('Wear // Tear');
 });
 
-test('partType gives the type of the part asked about', () => {
+test('partOf names the side of a double-faced card, and the part of a card with a spell', () => {
+  const fable = { ...card('Fable // Reflection', 2), back: backSide('creature') };
+  const borrower: Card = {
+    ...card('Brazen Borrower // Petty Theft', 1),
+    spell: { name: 'Petty Theft', name_box: null, name_text_boxes: [], type: 'instant' },
+  };
+  expect(partOf(fable, 'main').name).toBe('Fable');
+  expect(partOf(fable, 'back').name).toBe('Reflection');
+  expect(partOf(borrower, 'main').name).toBe('Brazen Borrower');
+  expect(partOf(borrower, 'spell').name).toBe('Petty Theft');
+});
+
+test('partOf gives the type of the part asked about', () => {
   const delver: Card = {
     ...card('Delver of Secrets // Insectile Aberration', 2),
     type: 'creature',
@@ -116,12 +119,77 @@ test('partType gives the type of the part asked about', () => {
       { name: 'Ritual Chamber', name_box: null, type: 'Room' },
     ],
   };
-  expect(partType(delver, 'back')).toBe('creature');
-  expect(partType(azcanta, 'main')).toBe('enchantment');
-  expect(partType(azcanta, 'back')).toBe('land');
-  expect(partType(borrower, 'spell')).toBe('instant');
-  expect(partType(borrower, 'main')).toBe('creature');
-  expect(partType(room, 'second')).toBe('Room');
+  expect(partOf(delver, 'back').type).toBe('creature');
+  expect(partOf(azcanta, 'main').type).toBe('enchantment');
+  expect(partOf(azcanta, 'back').type).toBe('land');
+  expect(partOf(borrower, 'spell').type).toBe('instant');
+  expect(partOf(borrower, 'main').type).toBe('creature');
+  expect(partOf(room, 'second').type).toBe('Room');
+});
+
+test("partOf finds the part's name, picture and artwork on the side it is on", () => {
+  // A battle: its front printed sideways, its back upright
+  const battle: Card = {
+    ...card('Invasion of Ergamon // Truga Cliffcharger', 2),
+    art_box: [0.1, 0.1, 0.8, 0.4],
+    name_box: [0.1, 0.05, 0.6, 0.05],
+    horizontal: [true, false],
+    back: { ...backSide('creature'), art_box: [0.08, 0.11, 0.84, 0.44] },
+  };
+  expect(partOf(battle, 'main')).toMatchObject({
+    back: false,
+    picture: '0.webp',
+    sideways: true,
+    artBox: [0.145, 0.05, 0.39, 0.85],
+    nameBox: [0.1, 0.05, 0.6, 0.05],
+    artwork: battle,
+  });
+  expect(partOf(battle, 'back')).toMatchObject({
+    back: true,
+    picture: '1.webp',
+    sideways: false,
+    artBox: [0.08, 0.11, 0.84, 0.44],
+    nameBox: null,
+    artwork: battle.back,
+  });
+
+  // A split card's half: its own name and its half of the artwork, on the one picture
+  const split: Card = {
+    ...card('Wear // Tear', 1),
+    horizontal: [true],
+    halves: [
+      { name: 'Wear', name_box: [0.8, 0.5, 0.05, 0.2], type: 'instant' },
+      { name: 'Tear', name_box: null, type: 'instant' },
+    ],
+  };
+  expect(partOf(split, 'first')).toMatchObject({
+    picture: '0.webp',
+    sideways: true,
+    artBox: [0.145, 0.5, 0.39, 0.4],
+    nameBox: [0.8, 0.5, 0.05, 0.2],
+    nameTextBoxes: [],
+    artwork: halfArt(split, 0),
+  });
+  expect(partOf(split, 'second').artBox).toEqual([0.145, 0.05, 0.39, 0.4]);
+
+  // A spell: its own name's boxes, on the main part's picture, with the main part's artwork
+  const borrower: Card = {
+    ...card('Brazen Borrower // Petty Theft', 1),
+    art_box: [0.1, 0.1, 0.8, 0.4],
+    spell: {
+      name: 'Petty Theft',
+      name_box: [0.1, 0.6, 0.3, 0.03],
+      name_text_boxes: [[0.1, 0.7, 0.2, 0.02]],
+      type: 'instant',
+    },
+  };
+  expect(partOf(borrower, 'spell')).toMatchObject({
+    picture: '0.webp',
+    artBox: [0.1, 0.1, 0.8, 0.4],
+    nameBox: [0.1, 0.6, 0.3, 0.03],
+    nameTextBoxes: [[0.1, 0.7, 0.2, 0.02]],
+    artwork: borrower,
+  });
 });
 
 test('partsOf lists the parts a question can ask about', () => {

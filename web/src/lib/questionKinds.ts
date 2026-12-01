@@ -3,15 +3,7 @@
 // offers. A new kind is a new entry in KINDS. No React in here, like
 // quiz.ts.
 
-import {
-  type Card,
-  halfIndex,
-  type Part,
-  partName,
-  partsOf,
-  partType,
-  type PowerToughness,
-} from './cards';
+import { type Card, type CardPart, type Part, partOf, partsOf, type PowerToughness } from './cards';
 import { nearCosts } from './manaCost';
 import type { RightSide } from './nameFill';
 import { type Random, shuffle } from './random';
@@ -84,19 +76,14 @@ export const KINDS: Record<QuestionKind, Kind> = {
   // the main part's in sight, and for a split card's half, with that
   // half's covered and the other's in sight
   picture: {
-    asks: (card, part) => !!namedPart(card, part).name_box,
-    prompt: (card, part) => `Name the ${partType(card, part)}`,
-    answer: partName,
+    asks: (card, part) => !!partOf(card, part).nameBox,
+    prompt: (card, part) => `Name the ${partOf(card, part).type}`,
+    answer: (card, part) => partOf(card, part).name,
     options: nameOptions,
     cover: {
       boxes: (card, part) => {
-        const named = namedPart(card, part);
-        return [
-          named.name_box ?? [0, 0, 0, 0],
-          // A split card's half has none: one whose name may be printed
-          // in a text box too is never asked by its picture
-          ...('name_text_boxes' in named ? named.name_text_boxes : []),
-        ];
+        const { nameBox, nameTextBoxes } = partOf(card, part);
+        return [nameBox ?? [0, 0, 0, 0], ...nameTextBoxes];
       },
       rightSide: 'past',
       alt: 'Card with its name hidden',
@@ -106,7 +93,7 @@ export const KINDS: Record<QuestionKind, Kind> = {
   artwork: {
     asks: (_card, part) => part !== 'spell',
     prompt: () => 'What is this art from?',
-    answer: partName,
+    answer: (card, part) => partOf(card, part).name,
     options: nameOptions,
     cover: null,
   },
@@ -161,19 +148,6 @@ export const KINDS: Record<QuestionKind, Kind> = {
 export const QUESTION_KINDS = Object.keys(KINDS) as QuestionKind[];
 
 /**
- * The side, half or spell asked about, whose name a question about the
- * full picture covers: its name_box is null or missing when the name
- * can't be covered (see name_box in cards.ts)
- */
-function namedPart(card: Card, part: Part) {
-  const half = halfIndex(part);
-  if (half !== null && card.halves) return card.halves[half];
-  if (part === 'spell' && card.spell) return card.spell;
-  if (part === 'back' && card.back) return card.back;
-  return card;
-}
-
-/**
  * The answers to a question asking for the card's name, in the order
  * shown: the part asked about's and OPTION_COUNT - 1 wrong ones.
  *
@@ -183,9 +157,9 @@ function namedPart(card: Card, part: Part) {
  * type do cards of other types fill in (see wrongOptions).
  */
 function nameOptions(card: Card, part: Part, pools: Pools, random: Random): Option[] {
-  const right = { card, name: partName(card, part) };
-  const wrong = wrongOptions(card, partType(card, part), pools, random);
-  return shuffle([right, ...wrong], random);
+  const { name, type } = partOf(card, part);
+  const wrong = wrongOptions(card, type, pools, random);
+  return shuffle([{ card, name }, ...wrong], random);
 }
 
 /**
@@ -321,11 +295,11 @@ function creatureTypeOptions(
 }
 
 /**
- * The parts of a card that can be asked about (see partsOf), each with
- * its name, as its answer button shows it, and its type
+ * The parts of a card that can be asked about (see partsOf): a wrong
+ * answer is one of them, by its name and type
  */
-function answerParts(card: Card): { name: string; type: string }[] {
-  return partsOf(card).map((part) => ({ name: partName(card, part), type: partType(card, part) }));
+function answerParts(card: Card): CardPart[] {
+  return partsOf(card).map((part) => partOf(card, part));
 }
 
 /**

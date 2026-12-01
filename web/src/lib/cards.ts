@@ -277,7 +277,7 @@ export const SIDEWAYS_ART_BOX = [0.145, 0.05, 0.39, 0.85];
  * half's artwork is the lower one, as stored. Measured on Wear // Tear,
  * whose two artworks have a gap between them, on 2026-11-16.
  */
-export const SIDEWAYS_HALF_ART_BOXES = [
+const SIDEWAYS_HALF_ART_BOXES = [
   [0.145, 0.5, 0.39, 0.4],
   [0.145, 0.05, 0.39, 0.4],
 ];
@@ -345,32 +345,99 @@ export function partsOf(card: Card): Part[] {
   return ['main'];
 }
 
-/** Which of a split card's halves the part is, 0 or 1; null for any other part */
-export function halfIndex(part: Part): 0 | 1 | null {
-  return part === 'first' ? 0 : part === 'second' ? 1 : null;
+/**
+ * Everything about the part of a card a question asks about that hangs
+ * on which part it is (see Part), worked out in one place by partOf
+ */
+export interface CardPart {
+  /**
+   * Its name, on its answer button: one side's on a double-faced card
+   * (see visibleName), the spell's or the main part's alone on a card
+   * with a spell, one half's on a split card. Any other card's whole
+   * name.
+   */
+  name: string;
+  /** Its own type, which the question about its full picture names: "Name the creature" */
+  type: string;
+  /**
+   * Where its name sits on its picture, which the question about the
+   * full picture covers, like Card's name_box: null when the name can't
+   * be covered everywhere it shows, and then it isn't asked that way
+   */
+  nameBox: [number, number, number, number] | null;
+  /** Where else its name is printed on its picture, like Card's name_text_boxes */
+  nameTextBoxes: [number, number, number, number][];
+  /** Its artwork, as the question about the artwork shows it */
+  artwork: ArtSide;
+  /**
+   * Where its artwork sits on its picture, where the artwork lands
+   * after an answer: its art box, or on a side printed sideways, the
+   * art area as stored, a split card's half's alone. Null when not
+   * known.
+   */
+  artBox: number[] | null;
+  /** Whether it is on a double-faced card's back, the second of `images` */
+  back: boolean;
+  /** The picture of the side it is on */
+  picture: string;
+  /** Whether that side is printed sideways (see Card's horizontal) */
+  sideways: boolean;
 }
 
 /**
- * The name of the part a question asks about, for its answer button:
- * one side's of a double-faced card (see visibleName), and of a card with
- * a spell, the spell's or the main part's alone, and of a split card,
- * the half's. Any other card's whole name.
+ * What a question shows and names for this part of the card (see
+ * CardPart). A spell shares the main part's picture and artwork; a split
+ * card's halves share the one picture, each with its half of the
+ * artwork (see halfArt).
  */
-export function partName(card: Card, part: Part): string {
-  const half = halfIndex(part);
-  if (card.halves && half !== null) return card.halves[half].name;
-  if (card.spell) return part === 'spell' ? card.spell.name : card.name.split(' // ')[0];
-  return visibleName(card, part === 'back');
-}
-
-/**
- * The type of the part a question asks about, as partName picks the
- * part, for the question about its full picture: "Name the creature".
- */
-export function partType(card: Card, part: Part): string {
-  const half = halfIndex(part);
-  if (card.halves && half !== null) return card.halves[half].type;
-  if (card.spell && part === 'spell') return card.spell.type;
-  if (part === 'back' && card.back) return card.back.type;
-  return card.type;
+export function partOf(card: Card, part: Part): CardPart {
+  const back = part === 'back' ? card.back : null;
+  const side = back ? 1 : 0;
+  const sideways = card.horizontal[side];
+  const half = part === 'first' ? 0 : part === 'second' ? 1 : null;
+  let artBox: number[] | null = (back ?? card).art_box;
+  if (sideways) artBox = half === null ? SIDEWAYS_ART_BOX : SIDEWAYS_HALF_ART_BOXES[half];
+  const onSide = { back: back !== null, picture: card.images[side], sideways, artBox };
+  if (half !== null && card.halves) {
+    const { name, type, name_box } = card.halves[half];
+    return {
+      ...onSide,
+      name,
+      type,
+      nameBox: name_box,
+      // Never in the text box: a half whose name may be printed there
+      // too has no name_box, so it is never asked about by its picture
+      nameTextBoxes: [],
+      artwork: halfArt(card, half),
+    };
+  }
+  if (part === 'spell' && card.spell) {
+    const { name, type, name_box, name_text_boxes } = card.spell;
+    return {
+      ...onSide,
+      name,
+      type,
+      nameBox: name_box,
+      nameTextBoxes: name_text_boxes,
+      artwork: card,
+    };
+  }
+  if (back) {
+    return {
+      ...onSide,
+      name: visibleName(card, true),
+      type: back.type,
+      nameBox: back.name_box,
+      nameTextBoxes: back.name_text_boxes,
+      artwork: back,
+    };
+  }
+  return {
+    ...onSide,
+    name: card.spell ? card.name.split(' // ')[0] : visibleName(card, false),
+    type: card.type,
+    nameBox: card.name_box,
+    nameTextBoxes: card.name_text_boxes,
+    artwork: card,
+  };
 }
