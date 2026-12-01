@@ -45,7 +45,7 @@ import {
 } from '../lib/quiz';
 import { useLargeView } from '../lib/largeView';
 import { type Cover, KINDS, type Option } from '../lib/questionKinds';
-import { FILL_REACH, fillName } from '../lib/nameFill';
+import { cutBox, paintCover } from '../lib/pictureCanvas';
 import { playAnswerSound } from '../lib/sounds';
 import './Lesson.css';
 
@@ -356,8 +356,9 @@ function AnswerLabel({ question, option }: { question: Question; option: Option 
 /**
  * The artwork asked about: Scryfall's, or for a side whose artwork from
  * Scryfall catches text around it, its art box cut from the side's large
- * picture (see art_from in cards.ts). Nothing shows until the cut is
- * made; if the picture's pixels can't be read, Scryfall's shows instead.
+ * picture (see art_from in cards.ts, and cutBox in lib/pictureCanvas.ts).
+ * Nothing shows until the cut is made; if the picture's pixels can't be
+ * read, Scryfall's shows instead.
  */
 function Artwork({ side, transition }: { side: ArtSide; transition: string }) {
   const from = side.art_from;
@@ -367,45 +368,16 @@ function Artwork({ side, transition }: { side: ArtSide; transition: string }) {
     if (!from) return;
     let cancelled = false;
     let cut: string | null = null;
-    const fallBack = () => {
-      if (!cancelled) setSrc(side.art);
-    };
-    const picture = new Image();
-    // Lets its pixels be read, and the copy saved on the device be used
-    picture.crossOrigin = 'anonymous';
-    picture.onerror = fallBack;
-    picture.onload = () => {
-      const [left, top, width, height] = from.box;
-      const across = picture.naturalWidth;
-      const down = picture.naturalHeight;
-      const canvas = document.createElement('canvas');
-      canvas.width = Math.round(width * across);
-      canvas.height = Math.round(height * down);
-      const context = canvas.getContext('2d');
-      if (!context) return fallBack();
-      context.drawImage(
-        picture,
-        Math.round(left * across),
-        Math.round(top * down),
-        canvas.width,
-        canvas.height,
-        0,
-        0,
-        canvas.width,
-        canvas.height,
-      );
-      try {
-        canvas.toBlob((blob) => {
-          if (cancelled || !blob) return fallBack();
-          cut = URL.createObjectURL(blob);
-          setSrc(cut);
-        });
-      } catch {
-        // The browser won't share the picture's pixels
-        fallBack();
+    void cutBox(from.picture, from.box).then((blob) => {
+      // Gone from the screen meanwhile, or a new cut started
+      if (cancelled) return;
+      if (blob === null) {
+        setSrc(side.art);
+        return;
       }
-    };
-    picture.src = from.picture;
+      cut = URL.createObjectURL(blob);
+      setSrc(cut);
+    });
     return () => {
       cancelled = true;
       if (cut) URL.revokeObjectURL(cut);
@@ -428,7 +400,8 @@ function Artwork({ side, transition }: { side: ArtSide; transition: string }) {
  * The question's full card with what it asks for hidden, as `hides`, its
  * kind's cover (see questionKinds.ts), says: the name, the mana cost, the
  * power and toughness, or the type line up to its set symbol. The first
- * box is painted over by the bar around it (see lib/nameFill.ts); a name
+ * box is painted over by the bar around it (see paintCover in
+ * lib/pictureCanvas.ts); a name
  * also printed in the text box gets a plain bar there (see NameCovers).
  * Everything else on the card stays in sight. The paint is a layer over
  * the picture, which stays as it is, and never covers the artist or
@@ -457,66 +430,11 @@ function CoveredCard({ card, part, hides }: { card: Card; part: Part; hides: Cov
   const turn = useOpenOnTurn(sideways, cardBox, large);
 
   function paint() {
-    const image = picture.current;
-    if (!image?.naturalWidth) return;
-    const across = image.naturalWidth;
-    const down = image.naturalHeight;
-    const reach = Math.round(FILL_REACH * across);
-    const box = boxes[0];
-    const [x, w] = [box[0], box[2]].map((share) => Math.round(share * across));
-    const [y, h] = [box[1], box[3]].map((share) => Math.round(share * down));
-    // Along the name and across it: a name printed sideways runs up the
-    // picture, and is painted turned a quarter clockwise, as it reads
-    const [along, crosswise] = sideways ? [h, w] : [w, h];
-    try {
-      // The area with a row more above and below it, and room to each side
-      const around = document.createElement('canvas');
-      around.width = along + 2 * reach;
-      around.height = crosswise + 2;
-      const context = around.getContext('2d', { willReadFrequently: true });
-      if (!context) return;
-      if (sideways) {
-        context.translate(around.width, 0);
-        context.rotate(Math.PI / 2);
-      }
-      // The same area of the picture either way, turned or not
-      const [fromX, fromY] = sideways ? [x - 1, y - reach] : [x - reach, y - 1];
-      const [fromW, fromH] = sideways
-        ? [around.height, around.width]
-        : [around.width, around.height];
-      context.drawImage(image, fromX, fromY, fromW, fromH, 0, 0, fromW, fromH);
-      const pixels = context.getImageData(0, 0, around.width, around.height).data;
-      const filled = new ImageData(
-        fillName(pixels, around.width, reach, Math.random, hides.rightSide),
-        along,
-        crosswise,
-      );
-      // The paint, kept as a picture: the large view lays it over its own
-      // copy of the card too
-      const target = document.createElement('canvas');
-      target.width = w;
-      target.height = h;
-      const out = target.getContext('2d');
-      if (!out) return;
-      if (sideways) {
-        // Turned back: putImageData ignores turning, drawImage doesn't
-        const flat = document.createElement('canvas');
-        flat.width = along;
-        flat.height = crosswise;
-        flat.getContext('2d')?.putImageData(filled, 0, 0);
-        out.translate(0, h);
-        out.rotate(-Math.PI / 2);
-        out.drawImage(flat, 0, 0);
-      } else {
-        out.putImageData(filled, 0, 0);
-      }
-      setCover({
-        places: [[x / across, y / down, w / across, h / down], ...boxes.slice(1)],
-        painted: target.toDataURL(),
-      });
-    } catch {
-      // The browser won't share the picture's pixels: the plain bar stays
-    }
+    if (!picture.current) return;
+    const layer = paintCover(picture.current, boxes[0], sideways, hides.rightSide);
+    // Not painted: the plain bar stays
+    if (layer === null) return;
+    setCover({ places: [layer.place, ...boxes.slice(1)], painted: layer.painted });
   }
 
   // A picture already saved on the device may have loaded before onLoad
