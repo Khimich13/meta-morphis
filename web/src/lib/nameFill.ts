@@ -1,7 +1,7 @@
 // Paints over a card's name with its own title bar, for the question that
-// shows the full card (paintCover in pictureCanvas.ts, for CoveredCard in
-// Lesson.tsx). No React and no canvas in here, so it can be tested
-// without a browser.
+// shows the full card (paintCover in pictureCanvas.ts, for
+// CoveredCard.tsx). No React and no canvas in here, so it can be
+// tested without a browser.
 
 /** Returns a number from 0 up to, but not including, 1 - like Math.random */
 export type Random = () => number;

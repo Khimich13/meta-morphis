@@ -1,9 +1,9 @@
 // Cutting and painting a card's picture on a canvas, for the lesson
-// screen: the artwork cut out of a large picture (Artwork in Lesson.tsx),
-// and the paint over what a question hides on the full card (CoveredCard
-// in Lesson.tsx). No React in here. The web tests run without a canvas,
-// so this has no tests; the colors of the paint are worked out in
-// nameFill.ts, which does.
+// screen: the artwork cut out of a large picture (Artwork.tsx), and the
+// paint over what a question hides on the full card (CoveredCard.tsx).
+// No React in here. The web tests run without a canvas, so this has no
+// tests; the colors of the paint are worked out in nameFill.ts, which
+// does.
 
 import { FILL_REACH, fillName, type RightSide } from './nameFill';
 

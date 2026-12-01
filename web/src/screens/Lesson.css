@@ -93,7 +93,7 @@
   stroke-linecap: round;
 }
 
-/* One segment per card of the lesson - see LessonProgress in Lesson.tsx */
+/* One segment per card of the lesson - see LessonProgress.tsx */
 .lesson-progress {
   display: flex;
   align-items: center;
@@ -218,7 +218,7 @@
 
 .artwork img {
   /* After a right answer, it flies into the card's art box (below); its
-     view-transition-name is set in Lesson.tsx */
+     view-transition-name is set in Artwork.tsx */
   /* Never taller than the space, never wider than the screen */
   min-height: 120px;
   max-width: 100%;
@@ -234,9 +234,9 @@
 
 /* A picture question's card with its name covered, a cost question's
    with its cost, a power and toughness question's with those, or a
-   creature type question's with its type line (CoveredCard in
-   Lesson.tsx): as large as fits in the space left, at the top, like the
-   full card after answering. */
+   creature type question's with its type line (CoveredCard.tsx): as
+   large as fits in the space left, at the top, like the full card after
+   answering. */
 .covered-card {
   flex: 1;
   min-height: 160px;
@@ -297,7 +297,7 @@
 }
 
 /* The view itself shows: before an answer, it is inside the question,
-   hidden above (see CoveredCard in Lesson.tsx) */
+   hidden above (see CoveredCard.tsx) */
 .lesson:has(.enlarged.opened-by-turn[open]:not(.leaving)) .enlarged {
   visibility: visible;
 }
@@ -348,9 +348,9 @@
    checked on 2026-11-03: the verdict at least 5:1 on its tint in both
    modes, white on the red Continue 5:1. */
 .feedback {
-  /* As wide as the card above it (--card-width, set in Lesson.tsx), which
-     is narrower than the screen when the height runs out first. Never so
-     narrow that Continue and the words don't fit. */
+  /* As wide as the card above it (--card-width, set in Feedback.tsx),
+     which is narrower than the screen when the height runs out first.
+     Never so narrow that Continue and the words don't fit. */
   box-sizing: border-box;
   width: min(100%, max(var(--card-width, 100%), 260px));
   align-self: center;
@@ -488,7 +488,7 @@
   width: 100%;
 }
 
-/* Where the artwork lands after an answer (see pick in Lesson.tsx):
+/* Where the artwork lands after an answer (ArtTarget in Artwork.tsx):
    an invisible box over the art of the full card. The card's size is set
    the same way as .picture > .card-picture above; the art box's place on
    it, as shares of its width and height, comes from the card's file. */

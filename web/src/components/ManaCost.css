@@ -1,6 +1,6 @@
 /* A mana cost's symbols in a row (ManaCost.tsx), each a little larger
    than the text, as on a card. Sized before the pictures arrive, so a
-   button holding them is measured right (OptionButton in Lesson.tsx). */
+   button holding them is measured right (OptionButton.tsx). */
 .mana-cost {
   display: inline-flex;
   gap: 0.12em;

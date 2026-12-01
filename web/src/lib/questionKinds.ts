@@ -30,8 +30,11 @@ export interface Option {
 /** Where wrong answers come from, each list in turn (see makeQuestion in quiz.ts) */
 export type Pools = readonly (readonly Card[])[];
 
-/** How one kind of question asks about a card */
-export interface Kind {
+/** How one kind of question asks about a card, and what it shows (see Shows) */
+export type Kind = Asking & Shows;
+
+/** What a kind asks, and how its answers are made */
+interface Asking {
   /** Whether the card, on the part chosen, can be asked this way */
   asks(card: Card, part: Part): boolean;
   /** The question over the card: "Name the cost" */
@@ -40,16 +43,23 @@ export interface Kind {
   answer(card: Card, part: Part): string;
   /** Every answer to choose from, the right one among them, in the order shown */
   options(card: Card, part: Part, pools: Pools, random: Random): Option[];
-  /**
-   * What is hidden on the full card, which the question shows; null for
-   * a question that shows the artwork alone instead
-   */
-  cover: Cover | null;
   /** Its answers are mana costs, drawn as their symbols (see ManaCost) */
   symbols?: boolean;
 }
 
-/** What a question that shows the full card hides on it (see CoveredCard in Lesson.tsx) */
+/**
+ * What a question shows above its answers, the part of the card asked
+ * about's: the lesson screen draws it with the component of the same
+ * name (see Shown in Lesson.tsx). A new thing to show is a new member
+ * here, with its own component.
+ */
+type Shows =
+  /** The full card, with what is asked hidden on it */
+  | { shows: 'coveredCard'; cover: Cover }
+  /** The artwork alone */
+  | { shows: 'artwork' };
+
+/** What a question that shows the full card hides on it (see CoveredCard.tsx) */
 export interface Cover {
   /**
    * Where on the picture of the side asked about, as [left, top, width,
@@ -80,6 +90,7 @@ export const KINDS: Record<QuestionKind, Kind> = {
     prompt: (card, part) => `Name the ${partOf(card, part).type}`,
     answer: (card, part) => partOf(card, part).name,
     options: nameOptions,
+    shows: 'coveredCard',
     cover: {
       boxes: (card, part) => {
         const { nameBox, nameTextBoxes } = partOf(card, part);
@@ -95,7 +106,7 @@ export const KINDS: Record<QuestionKind, Kind> = {
     prompt: () => 'What is this art from?',
     answer: (card, part) => partOf(card, part).name,
     options: nameOptions,
-    cover: null,
+    shows: 'artwork',
   },
   // The full card with its mana cost covered (see cost in cards.ts),
   // asking what it costs
@@ -105,6 +116,7 @@ export const KINDS: Record<QuestionKind, Kind> = {
     answer: (card) => card.cost?.mana_cost ?? '',
     options: (card, _part, _pools, random) =>
       card.cost ? costOptions(card, card.cost.mana_cost, random) : [],
+    shows: 'coveredCard',
     cover: {
       boxes: (card) => (card.cost ? [card.cost.box] : []),
       // A mana cost ends where the title bar does
@@ -121,6 +133,7 @@ export const KINDS: Record<QuestionKind, Kind> = {
     answer: (card) => (card.power_toughness ? printedPowerToughness(card.power_toughness) : ''),
     options: (card, _part, _pools, random) =>
       card.power_toughness ? powerToughnessOptions(card, card.power_toughness, random) : [],
+    shows: 'coveredCard',
     cover: {
       boxes: (card) => (card.power_toughness ? [card.power_toughness.box] : []),
       rightSide: 'past',
@@ -135,6 +148,7 @@ export const KINDS: Record<QuestionKind, Kind> = {
     answer: (card) => card.creature_type?.types.join(' ') ?? '',
     options: (card, _part, pools, random) =>
       card.creature_type ? creatureTypeOptions(card, card.creature_type.types, pools, random) : [],
+    shows: 'coveredCard',
     cover: {
       boxes: (card) => (card.creature_type ? [card.creature_type.box] : []),
       // A type line ends a few pixels before its set symbol

@@ -1,42 +1,24 @@
-import {
-  type CSSProperties,
-  type ReactNode,
-  type RefObject,
-  useEffect,
-  useLayoutEffect,
-  useRef,
-  useState,
-} from 'react';
+import { type RefObject, useLayoutEffect, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 
-import CardPicture, { standsIn, TurningLargeView, useOpenOnTurn } from '../components/CardPicture';
-import ManaCost from '../components/ManaCost';
-import NameCovers, { type NameCover } from '../components/NameCovers';
-import StandingLabel, { type PipChange } from '../components/StandingLabel';
-import { type ArtSide, type Card, type Part, partOf } from '../lib/cards';
-import {
-  backWhen,
-  type CardProgress,
-  cardStanding,
-  localDay,
-  MASTERED_LEVEL,
-  type Progress,
-  shownLevel,
-  type Standing,
-} from '../lib/progress';
+import Artwork, { ArtTarget } from '../components/Artwork';
+import CardPicture from '../components/CardPicture';
+import CoveredCard from '../components/CoveredCard';
+import Feedback, { type Before } from '../components/Feedback';
+import LessonProgress from '../components/LessonProgress';
+import OptionButton, { AnswerLabel } from '../components/OptionButton';
+import { type Card, partOf } from '../lib/cards';
+import { cardStanding, localDay, type Progress, type Standing } from '../lib/progress';
 import {
   afterAnswer,
   isCorrect,
   isFinished,
   isFirstTry,
   type Question,
-  type Segment,
   segments,
   startLesson,
 } from '../lib/quiz';
-import { useLargeView } from '../lib/largeView';
-import { type Cover, KINDS, type Option } from '../lib/questionKinds';
-import { cutBox, paintCover } from '../lib/pictureCanvas';
+import { KINDS, type Option } from '../lib/questionKinds';
 import { playAnswerSound } from '../lib/sounds';
 import './Lesson.css';
 
@@ -215,35 +197,14 @@ export default function Lesson({
           {/* The question and what it asks about, together, so the line
               can span exactly the card's width (see Lesson.css) */}
           <div
-            className={`question-body ${question.kind}-question${kind.cover ? ' covered-question' : ''}`}
+            className={`question-body ${question.kind}-question${kind.shows === 'coveredCard' ? ' covered-question' : ''}`}
           >
             {/* The question over the left edge, its label over the right */}
             <div className="question-line">
               <h2 className="question">{kind.prompt(card, question.part)}</h2>
               <QuestionLabel repeat={repeat} standing={cardStanding(record)} />
             </div>
-            {kind.cover ? (
-              <CoveredCard
-                key={`${card.oracle_id}-${question.kind}-${question.part}`}
-                card={card}
-                part={question.part}
-                hides={kind.cover}
-              />
-            ) : (
-              /* A figure ties the credit to the artwork, for screen readers too */
-              <figure className="artwork">
-                <Artwork
-                  // Its own for each question, so a cut never shows on another
-                  key={`${card.oracle_id}-${question.part}`}
-                  side={asked.artwork}
-                  transition={artTransition(asked.artBox)}
-                />
-                {/* Scryfall asks for this whenever the artwork is shown by itself */}
-                <figcaption className="credit">
-                  Illustrated by {asked.artwork.artist} · © Wizards of the Coast
-                </figcaption>
-              </figure>
-            )}
+            <Shown question={question} />
           </div>
           <ul className="options">
             {question.options.map((option) => (
@@ -260,7 +221,10 @@ export default function Lesson({
         <>
           {/* After a question about the full card, the covered card turns
               into this one (see Lesson.css), uncovering what it asked for */}
-          <div ref={pictureBox} className={kind.cover ? 'picture after-picture' : 'picture'}>
+          <div
+            ref={pictureBox}
+            className={kind.shows === 'coveredCard' ? 'picture after-picture' : 'picture'}
+          >
             {/* One side at a time, which a double-faced card can turn over:
                 first the side asked about. The full card shows its own
                 artist and copyright. */}
@@ -272,13 +236,7 @@ export default function Lesson({
               startOnBack={asked.back}
             />
             {/* Where the artwork lands after an answer: the side's art box */}
-            {!kind.cover && (
-              <div
-                className={asked.sideways ? 'art-target sideways' : 'art-target'}
-                aria-hidden="true"
-                style={artTarget(asked.artBox)}
-              />
-            )}
+            {kind.shows === 'artwork' && <ArtTarget part={asked} />}
           </div>
           <Feedback
             question={question}
@@ -295,194 +253,26 @@ export default function Lesson({
 }
 
 /**
- * An answer button, its name or cost always on one line: one too long
- * for the button gets text just small enough to fit. Measured before the
- * button is first shown, and again whenever its width changes, as when
- * the phone turns.
+ * What the question shows above its answers, as its kind says (see Shows
+ * in questionKinds.ts). Each is its own for each question, so nothing of
+ * one, such as a cut or a cover's paint, ever shows on another.
  */
-function OptionButton({ children, onPick }: { children: ReactNode; onPick: () => void }) {
-  const button = useRef<HTMLButtonElement>(null);
-  const text = useRef<HTMLSpanElement>(null);
-
-  useLayoutEffect(() => {
-    const box = button.current;
-    const span = text.current;
-    if (!box || !span) return;
-    let width = -1;
-    const fit = () => {
-      // Only a new width can change the fit; the text's own size changes
-      // the button's height, which must not measure it again
-      if (box.clientWidth === width) return;
-      width = box.clientWidth;
-      // The size is the button's own, not the span's: a smaller span alone
-      // would sit low, on the line of the full-size text
-      box.style.fontSize = '';
-      const style = getComputedStyle(box);
-      const room = width - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
-      const needed = span.getBoundingClientRect().width;
-      if (needed > room) box.style.fontSize = `${Math.floor((room / needed) * 1000) / 1000}em`;
-    };
-    fit();
-    const observer = new ResizeObserver(fit);
-    observer.observe(box);
-    return () => observer.disconnect();
-  }, []);
-
-  return (
-    <button ref={button} onClick={onPick}>
-      <span ref={text}>{children}</span>
-    </button>
-  );
-}
-
-/** What an answer shows: a card's name, a cost's symbols, or a power and toughness */
-function AnswerLabel({ question, option }: { question: Question; option: Option }) {
-  return KINDS[question.kind].symbols ? <ManaCost cost={option.name} /> : option.name;
-}
-
-/**
- * The artwork asked about: Scryfall's, or for a side whose artwork from
- * Scryfall catches text around it, its art box cut from the side's large
- * picture (see art_from in cards.ts, and cutBox in lib/pictureCanvas.ts).
- * Nothing shows until the cut is made; if the picture's pixels can't be
- * read, Scryfall's shows instead.
- */
-function Artwork({ side, transition }: { side: ArtSide; transition: string }) {
-  const from = side.art_from;
-  const [src, setSrc] = useState<string | null>(from ? null : side.art);
-
-  useEffect(() => {
-    if (!from) return;
-    let cancelled = false;
-    let cut: string | null = null;
-    void cutBox(from.picture, from.box).then((blob) => {
-      // Gone from the screen meanwhile, or a new cut started
-      if (cancelled) return;
-      if (blob === null) {
-        setSrc(side.art);
-        return;
-      }
-      cut = URL.createObjectURL(blob);
-      setSrc(cut);
-    });
-    return () => {
-      cancelled = true;
-      if (cut) URL.revokeObjectURL(cut);
-    };
-  }, [from, side.art]);
-
-  if (src === null) return null;
-  return (
-    /* The alt text must not give the answer away */
-    <img
-      src={src}
-      alt="Card artwork"
-      crossOrigin="anonymous"
-      style={{ viewTransitionName: transition }}
-    />
-  );
-}
-
-/**
- * The question's full card with what it asks for hidden, as `hides`, its
- * kind's cover (see questionKinds.ts), says: the name, the mana cost, the
- * power and toughness, or the type line up to its set symbol. The first
- * box is painted over by the bar around it (see paintCover in
- * lib/pictureCanvas.ts); a name
- * also printed in the text box gets a plain bar there (see NameCovers).
- * Everything else on the card stays in sight. The paint is a layer over
- * the picture, which stays as it is, and never covers the artist or
- * copyright. Until it is painted - or if the picture's pixels can't be
- * read - a plain bar covers the first box too. `part` picks what is
- * asked about: a transform card's back, with its own name hidden, a
- * card's spell, with the spell's name hidden instead of its own, or a
- * split card's half, with that half's name hidden. A name printed
- * sideways is painted along its own line, as it reads.
- *
- * A card printed sideways opens in the large view when the phone turns
- * sideways, the right way up and its name still hidden, as the answer
- * card does (see useOpenOnTurn in CardPicture.tsx).
- */
-function CoveredCard({ card, part, hides }: { card: Card; part: Part; hides: Cover }) {
-  const { back, picture: src, sideways } = partOf(card, part);
-  const boxes = hides.boxes(card, part);
-  const picture = useRef<HTMLImageElement>(null);
-  const cardBox = useRef<HTMLDivElement>(null);
-  // Where each cover sits, as shares of the card: the name's box, then,
-  // once the title is painted, the whole pixels it was painted on, so the
-  // paint lines up with the picture's own pixels exactly
-  const [cover, setCover] = useState<NameCover>({ places: boxes, painted: null });
-  const large = useLargeView();
-  const turn = useOpenOnTurn(sideways, cardBox, large);
-
-  function paint() {
-    if (!picture.current) return;
-    const layer = paintCover(picture.current, boxes[0], sideways, hides.rightSide);
-    // Not painted: the plain bar stays
-    if (layer === null) return;
-    setCover({ places: [layer.place, ...boxes.slice(1)], painted: layer.painted });
-  }
-
-  // A picture already saved on the device may have loaded before onLoad
-  // was listening. Each card gets its own CoveredCard (see its key), so
-  // this runs once per card.
-  useEffect(() => {
-    if (picture.current?.complete) paint();
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- runs once on purpose
-  }, []);
-
-  return (
-    <div className="covered-card">
-      <div
-        ref={cardBox}
-        className="covered-card-box"
-        // The large view's copy stands in for it as it eases back
-        style={{ visibility: standsIn(turn, large) ? 'hidden' : undefined }}
-      >
-        {/* The alt text must not give the answer away. crossOrigin lets
-            the picture's pixels be read, and the saved copy be used. */}
-        <img
-          ref={picture}
-          className="card-side"
-          src={src}
-          alt={hides.alt}
-          crossOrigin="anonymous"
-          onLoad={paint}
+function Shown({ question }: { question: Question }) {
+  const { card, part } = question;
+  const kind = KINDS[question.kind];
+  switch (kind.shows) {
+    case 'coveredCard':
+      return (
+        <CoveredCard
+          key={`${card.oracle_id}-${question.kind}-${part}`}
+          card={card}
+          part={part}
+          hides={kind.cover}
         />
-        <NameCovers cover={cover} />
-      </div>
-      <TurningLargeView
-        card={card}
-        showingBack={back}
-        onFlip={() => {}}
-        large={large}
-        turn={turn}
-        cover={cover}
-      />
-    </div>
-  );
-}
-
-/**
- * The view transition the artwork takes part in after an answer (see
- * Lesson.css): flying into the card's art, at artBox (see CardPart in
- * cards.ts), or, for a card without a known place for it, shrinking
- * towards the card's middle and fading
- */
-function artTransition(artBox: number[] | null): string {
-  return artBox ? 'card-art' : 'card-art-soft';
-}
-
-/** Where on the card the artwork lands: its art, or the card's middle */
-function artTarget(artBox: number[] | null): CSSProperties {
-  const [left, top, width, height] = artBox ?? [0.3, 0.3, 0.4, 0.4];
-  return {
-    viewTransitionName: artTransition(artBox),
-    '--box-left': left,
-    '--box-top': top,
-    '--box-width': width,
-    '--box-height': height,
-  } as CSSProperties;
+      );
+    case 'artwork':
+      return <Artwork key={`${card.oracle_id}-${part}`} part={partOf(card, part)} />;
+  }
 }
 
 /** The device asks for less motion: no animations after answering */
@@ -538,44 +328,6 @@ function cardPictureReady(): Promise<unknown> {
   ]);
 }
 
-const SEGMENT_NAMES = {
-  todo: 'not answered yet',
-  right: 'right on the first try',
-  wrong: 'missed',
-  fixed: 'right on a second try',
-};
-
-/**
- * The lesson's progress: one segment per card, green when answered right
- * on the first try, red while missed, amber once right on a repeat, gray
- * when not reached yet. The card on screen has a taller, outlined one.
- */
-function LessonProgress({ bar, done }: { bar: Segment[]; done: number }) {
-  const position = bar.findIndex((segment) => segment.current) + 1;
-  const missed = bar.filter((segment) => segment.state === 'wrong').length;
-  const summary =
-    (position > 0 ? `Card ${position} of ${bar.length}` : `${done} of ${bar.length} done`) +
-    (missed > 0 ? `, ${missed} missed` : '');
-  return (
-    <div
-      className="lesson-progress"
-      role="progressbar"
-      aria-valuemin={0}
-      aria-valuemax={bar.length}
-      aria-valuenow={done}
-      aria-valuetext={summary}
-    >
-      {bar.map((segment, i) => (
-        <span
-          key={i}
-          className={`segment ${segment.state}${segment.current ? ' current' : ''}`}
-          title={`Card ${i + 1}: ${SEGMENT_NAMES[segment.state]}`}
-        />
-      ))}
-    </div>
-  );
-}
-
 /** A label beside the question: a card missed earlier in the lesson, or a
  *  card never seen before. It names the card's state, not an action, so it
  *  doesn't read as a button. */
@@ -583,40 +335,6 @@ function QuestionLabel({ repeat, standing }: { repeat: boolean; standing: Standi
   if (repeat) return <p className="label again">Missed</p>;
   if (standing === 'new') return <p className="label new">New</p>;
   return null;
-}
-
-/** A card's record before an answer */
-interface Before {
-  /** undefined for a card never seen before */
-  record: CardProgress | undefined;
-  /**
-   * False when the card was already answered today, in this lesson or
-   * another: only the first answer of a day counts (see recordAnswer)
-   */
-  counted: boolean;
-}
-
-/** How a counted answer changed the pips, to animate them */
-function pipChange(before: Before, after: CardProgress | undefined, correct: boolean) {
-  if (!before.counted) return null;
-  const from = shownLevel(before.record);
-  const to = shownLevel(after);
-  if (to > from) return 'up';
-  if (to < from) return 'down';
-  // Wrong with no pip to take away: at ○○○, or mastered above level 3
-  return correct ? null : 'miss';
-}
-
-interface FeedbackProps {
-  question: Question;
-  picked: Option;
-  /** The card's record before this answer */
-  before: Before | null;
-  /** The card's saved record, with this answer counted */
-  record: CardProgress | undefined;
-  /** The full card's width above, in pixels; null until measured */
-  cardWidth: number | null;
-  onContinue: () => void;
 }
 
 /**
@@ -638,51 +356,4 @@ function useCardWidth(box: RefObject<HTMLDivElement | null>, shown: boolean): nu
     return () => observer.disconnect();
   }, [box, shown]);
   return width;
-}
-
-function Feedback({ question, picked, before, record, cardWidth, onContinue }: FeedbackProps) {
-  const correct = isCorrect(question, picked);
-  const change: PipChange | null = before === null ? null : pipChange(before, record, correct);
-  // This answer made the card mastered: the moment to celebrate
-  const justMastered = change === 'up' && cardStanding(record) === 'mastered';
-  const toGo = MASTERED_LEVEL - shownLevel(record);
-  // Already answered today: practice, the pips stay as they were
-  const practice = before !== null && !before.counted && record !== undefined;
-  let line: ReactNode = '';
-  if (!correct)
-    line = (
-      <>
-        You picked <AnswerLabel question={question} option={picked} />
-      </>
-    );
-  else if (justMastered) line = '⭐ Mastered!';
-  else if (change === 'up' && toGo > 0)
-    line = `${toGo} more ${toGo === 1 ? 'day' : 'days'} to Mastered`;
-  else if (practice) line = `Counts once a day: back ${backWhen(record.due, localDay())}`;
-  return (
-    <div
-      className={correct ? 'feedback correct' : 'feedback wrong'}
-      // As wide as the card above it (see .feedback in Lesson.css)
-      style={
-        cardWidth === null ? undefined : ({ '--card-width': `${cardWidth}px` } as CSSProperties)
-      }
-    >
-      {/* role="status" makes screen readers announce the result */}
-      <div role="status" className="feedback-body">
-        <p className="verdict">
-          {correct ? 'Correct' : 'Not quite'}
-          {practice && <span className="practice-tag"> · practice</span>}
-        </p>
-        {/* The card's pips, big, animating how this answer changed them */}
-        <StandingLabel record={record} change={change} />
-        {/* The card is in full view above, with its name, so the words
-            only say what the pips can't. One line, always there, so the
-            box is the same size after every answer. */}
-        <p className="feedback-line">{line}</p>
-      </div>
-      <button className="primary" onClick={onContinue} autoFocus>
-        Continue
-      </button>
-    </div>
-  );
 }
