@@ -48,9 +48,9 @@ export function mostColumns(width: number): number {
 const CARD_SHAPE = 680 / 488;
 
 /**
- * How wide each card is at this many per row, as App.css lays them out
- * (.card-grid.chosen): at most 480px, with less space between them the
- * more there are
+ * How wide each card is at this many per row, as screens/CardList.css
+ * lays them out (.card-grid.chosen): at most 480px, with less space
+ * between them the more there are
  */
 function cardWidth(rowWidth: number, columns: number): number {
   const gap = Math.min(16, 32 / columns);
@@ -70,7 +70,10 @@ export function fewestColumns(rowWidth: number, screenHeight: number): number {
   return most;
 }
 
-/** The space between rows of cards, and between a card's record and its picture (App.css) */
+/**
+ * The space between rows of cards, and between a card's record and its
+ * picture (screens/CardList.css)
+ */
 const ROW_GAP = 16;
 const RECORD_GAP = 6;
 

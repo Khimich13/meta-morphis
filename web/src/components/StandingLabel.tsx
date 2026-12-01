@@ -5,9 +5,10 @@ import {
   shownLevel,
   standingDetails,
 } from '../lib/progress';
+import './StandingLabel.css';
 
 /**
- * How an answer just changed the pips, to animate it (see App.css):
+ * How an answer just changed the pips, to animate it (see StandingLabel.css):
  *   up   - one more pip painted green
  *   down - the last green pip unpainted
  *   miss - wrong, but no pip to take away: the pips flash red and shake

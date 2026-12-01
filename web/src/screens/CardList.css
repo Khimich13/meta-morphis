@@ -1,0 +1,177 @@
+/* The "See all cards" screen */
+.card-list {
+  max-width: 1100px;
+  margin: 0 auto;
+  /* At the bottom, room for the iPhone's home indicator too
+     (--bottom-room, see App.css). The top is the bar's. */
+  padding: 0 16px calc(16px + var(--bottom-room));
+}
+
+/* Held at the top while the large view is open (see useScrollHeld in
+   CardList.tsx): the app's box is only as tall as the screen, so the
+   page has nothing to scroll, and the list is moved up by as much as it
+   was scrolled, to stay where it was on the screen */
+html.scroll-held #app {
+  height: 100dvh;
+  overflow: clip;
+}
+
+html.scroll-held .card-list {
+  translate: 0 calc(-1 * var(--held-scroll));
+}
+
+/* Back, and the list's name: laid out like the lesson's bar, and kept at
+   the top while the cards scroll under it. Its background lets them show
+   through, blurred so the name stays readable over any art.
+
+   It touches the top edge everywhere. In Safari, iOS 27 then paints its
+   own solid band behind the time and battery, in the bar's color. With
+   the bar floating a little lower instead, the cards scrolled into the
+   gap above it and showed again there. */
+.card-list-bar {
+  position: sticky;
+  top: 0;
+  /* The whole width of the screen, past the list's side padding; the
+     padding keeps the arrow lined up with the cards */
+  margin: 0 -16px;
+  /* Above the cards, which may be turning over */
+  z-index: 1;
+  display: grid;
+  grid-template-columns: 44px 1fr 44px;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 16px;
+  /* Frosted glass: mostly the page's own color, with the cards behind
+     blurred and their colors brightened showing faintly through */
+  background: color-mix(in srgb, var(--page) 90%, transparent);
+  -webkit-backdrop-filter: blur(12px) saturate(180%);
+  backdrop-filter: blur(12px) saturate(180%);
+}
+
+/* The same glass in a strip under the bar, fading out downward, so the
+   cards blur gradually as they scroll up rather than at a sharp line */
+.card-list-bar::after {
+  content: '';
+  position: absolute;
+  top: 100%;
+  left: 0;
+  right: 0;
+  height: 24px;
+  background: inherit;
+  -webkit-backdrop-filter: inherit;
+  backdrop-filter: inherit;
+  -webkit-mask-image: linear-gradient(black, transparent);
+  mask-image: linear-gradient(black, transparent);
+  /* Only a look: taps go through to the cards */
+  pointer-events: none;
+}
+
+/* Hidden behind the large view: even dimmed (.page-dim, see
+   LargeView.css), its title showed behind the close button and the card
+   count. Hidden rather than removed, so the list doesn't shift under
+   the view.
+
+   It fades out as the view fades in, and is hidden (no taps) once faded.
+   Back at once as the view starts closing, under the page's dimming,
+   brightening with the page: the transition is only here, so leaving
+   this rule has none. */
+html:has(.enlarged[open]:not(.closing)) .card-list-bar {
+  opacity: 0;
+  visibility: hidden;
+  transition:
+    opacity 0.4s ease-out,
+    visibility 0s 0.4s;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html:has(.enlarged[open]:not(.closing)) .card-list-bar {
+    transition: none;
+  }
+}
+
+.card-list-bar h1 {
+  margin: 0;
+  font-size: 1.2rem;
+  text-align: center;
+}
+
+/* How recent the list is: "Decks to Nov 19" */
+.card-list-bar p {
+  margin: 0;
+  font-size: 0.9rem;
+  text-align: center;
+  opacity: 0.7;
+}
+
+.card-list-bar .back {
+  min-height: 44px;
+  /* The bar only as tall as the name and the arrow, leaving more of the
+     screen to the cards; the button's 44px reach past it, above and
+     below, so it is still easy to tap (as in the lesson's bar) */
+  margin-block: -8px;
+  /* The arrow at the left edge, lined up with the cards; the whole 44px
+     stays tappable */
+  padding: 0;
+  text-align: left;
+  border: none;
+  font-size: 1.5rem;
+}
+
+.card-grid {
+  list-style: none;
+  padding: 0;
+  display: grid;
+  /* As many columns as fit, each at least 150px wide */
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 16px;
+}
+
+/* Cards per row chosen by pinching (see lib/pinch.ts), each card at most
+   480px wide, so one per row stays card-sized on a wide screen. The
+   space between them shrinks as they do: 16px for up to two per row,
+   about 5px for six. */
+.card-grid.chosen {
+  grid-template-columns: repeat(var(--columns), minmax(0, 480px));
+  justify-content: center;
+  column-gap: min(16px, calc(32px / var(--columns)));
+}
+
+/* Each card's record (its labels and "N of M right") and its picture are
+   two rows of the grid itself (subgrid), so the cards in a row share row
+   heights: a record on two lines makes the record row taller for the
+   whole row, and all the pictures in it still start at the same height.
+   The card's name is printed on the card, so it isn't repeated. */
+.card-grid li {
+  display: grid;
+  grid-row: span 2;
+  grid-template-rows: subgrid;
+  row-gap: 6px;
+  font-size: 0.9rem;
+  text-align: center;
+  /* Scrolled into view below the bar, not under it - see useBarHeight in
+     CardList.tsx */
+  scroll-margin-top: var(--bar-height, 0px);
+}
+
+/* A shorter record (a new card has labels only) sits right above its
+   picture, with any extra space above it */
+.card-grid li > .card-progress {
+  align-self: end;
+}
+
+/* Above each card: its standing label (StandingLabel.css), centered */
+.card-progress {
+  display: flex;
+  justify-content: center;
+  font-size: 0.8rem;
+  /* Lets the label fit itself to the card's width, below */
+  container-type: inline-size;
+}
+
+/* Cards pinched small: only the pips, without "Mastered". Its full
+   meaning is still there for screen readers and as a tooltip. */
+@container (max-width: 100px) {
+  .label.standing .name {
+    display: none;
+  }
+}

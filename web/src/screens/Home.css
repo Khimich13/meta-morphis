@@ -86,6 +86,12 @@
   width: 100%;
 }
 
+/* "Ready to use offline", or how many pictures are saved so far */
+.offline-status {
+  font-size: 0.8rem;
+  opacity: 0.7;
+}
+
 .notice {
   font-size: 0.7rem;
   opacity: 0.6;

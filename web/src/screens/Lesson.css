@@ -161,8 +161,8 @@
 /* The question centered over the card or artwork, "Missed" or "New" over
    its top right. Equal side columns keep the question in the middle
    whether or not a label shows. On a short screen the card shrinks and sits in the
-   middle, and the line shrinks with it. The colors come from .label in
-   App.css. */
+   middle, and the line shrinks with it. The label's rounded shape is
+   .label, in App.css. */
 .question-line {
   flex: none;
   height: var(--line);
@@ -201,6 +201,16 @@
 .question-line .label {
   grid-column: 3;
   justify-self: end;
+}
+
+/* Only on this line: a card's level label is "label standing new" too
+   (see StandingLabel.tsx), and keeps its own colors */
+.question-line .label.new {
+  color: #3b82f6;
+}
+
+.question-line .label.again {
+  color: #d64545;
 }
 
 /* The artwork and its credit, kept together at the top of the space

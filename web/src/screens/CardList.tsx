@@ -24,6 +24,7 @@ import type { Progress } from '../lib/progress';
 import { loadColumns, saveColumns } from '../lib/storage';
 import { type Direction, step } from '../lib/swipe';
 import { topCard } from '../lib/topCard';
+import './CardList.css';
 
 // The large view's card, with the zoom library: loaded the first time the
 // large view opens, so the list starts without it
@@ -272,7 +273,7 @@ function scrollHeld(): boolean {
 /**
  * Holds the page at the top while the large view is open, with the list
  * moved up by as much as it was scrolled, so nothing moves on the screen
- * (see .scroll-held in App.css). Back as it was as the view starts
+ * (see .scroll-held in CardList.css). Back as it was as the view starts
  * closing, in the same frame.
  *
  * As an iPhone turns, it scrolls the page by the status bar's height,
@@ -388,7 +389,7 @@ function useKeepPlaceOnResize(grid: RefObject<HTMLElement | null>, largeViewOpen
  * stays at the top while the cards scroll under it. A long list name
  * takes two lines, so the height isn't known ahead. The cards use it to
  * be scrolled into view below the bar, not under it (see .card-grid li
- * in App.css).
+ * in CardList.css).
  */
 function useBarHeight(bar: RefObject<HTMLElement | null>) {
   useEffect(() => {
