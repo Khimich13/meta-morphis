@@ -278,7 +278,7 @@ function scrollHeld(): boolean {
  * As an iPhone turns, it scrolls the page by the status bar's height,
  * 47px, so the page stays put on the glass: the status bar shows upright
  * and hides sideways. The turning card's copy is in the page (see
- * EaseNewSize in LargeCard.tsx), so it moved with that scroll for a frame,
+ * EaseNewSize.tsx), so it moved with that scroll for a frame,
  * down and back up, before it was put back. A page at the top, with
  * nothing to scroll, isn't scrolled: a short list turned smoothly.
  */
@@ -309,7 +309,7 @@ const RESIZE_LAYOUT_TIME = 500;
  *
  * Not while the large view is open: closing it brings its last card into
  * view anyway. And as the phone turns, the large view's card moves as a
- * copy in the page (see EaseNewSize in LargeCard.tsx), which a long scroll
+ * copy in the page (see EaseNewSize.tsx), which a long scroll
  * made here carried off the screen for a moment: on an iPhone, the scroll
  * reaches the screen a frame or two after the copy is drawn.
  */
@@ -482,7 +482,7 @@ function CardRow({
 
 /**
  * Marks which card the row is on, for the large view's cards (see
- * EaseNewSize in LargeCard.tsx): as the phone turns, the row's scroll
+ * EaseNewSize.tsx): as the phone turns, the row's scroll
  * position may show another card for a moment, before keepCard brings it
  * back. Near the end of the list, the browser first stops it at the last
  * card, since the new width leaves less room to scroll.

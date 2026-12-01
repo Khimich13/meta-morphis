@@ -12,7 +12,7 @@ export const CLOSE_TIME = 300;
  * Closing, the view stays for a moment (`closing`) as it fades out and
  * the page brightens back (see .closing in LargeView.css), the opening
  * reversed. closeAtOnce skips that, for a view that has already faded
- * out in its own way (see useOpenOnTurn in CardPicture.tsx).
+ * out in its own way (see useOpenOnTurn in components/OpenOnTurn.tsx).
  */
 export function useLargeView() {
   const [state, setState] = useState<'closed' | 'open' | 'closing'>('closed');

@@ -66,7 +66,7 @@ html:has(.enlarged[open]) {
   background: color-mix(in srgb, #000 calc(var(--dimming) * 85%), var(--page));
 }
 
-/* Opened by turning the phone (see useOpenOnTurn in CardPicture.tsx),
+/* Opened by turning the phone (see useOpenOnTurn in OpenOnTurn.tsx),
    or by a tap in the card list (see CardList.tsx): everything dims
    together (.dims-late), as the card begins to move into the view
    (.arrived) - the glide from the card's place on the page, frame by
@@ -136,7 +136,7 @@ html:has(.enlarged[open]) #app {
    closing.
 
    Below only the card's copy that moves as the phone turns (see
-   EaseNewSize in LargeCard.tsx). Above everything the page keeps over
+   EaseNewSize.tsx). Above everything the page keeps over
    its cards (z-index 1): the
    page's strip at the top (see .top-strip in App.css) and the card
    list's and the lesson's bars. Below it, they dim with the page.
@@ -176,7 +176,7 @@ html:has(.enlarged[open]) #app {
   }
 }
 
-/* Opened by turning the phone (see useOpenOnTurn in CardPicture.tsx):
+/* Opened by turning the phone (see useOpenOnTurn in OpenOnTurn.tsx):
    the card glides in from its place on the page instead. Growing in too,
    it was still a little small when the glide ended, and grew. */
 .enlarged.opened-by-turn[open] > .zoom-area {
@@ -350,7 +350,7 @@ html:has(.enlarged[open]) #app {
   }
 
   /* The copy of the card that turns with the phone, outside the view
-     (see EaseNewSize in LargeCard.tsx), too */
+     (see EaseNewSize.tsx), too */
   .enlarged .zoom-content.horizontal > .card-picture,
   .turn-copy.horizontal > .card-picture {
     position: absolute;
@@ -368,7 +368,7 @@ html:has(.enlarged[open]) #app {
 
 /* Turned back upright, a view that the turn opened eases its card back
    into the page, then fades out and closes (see useOpenOnTurn in
-   CardPicture.tsx). Meanwhile the view's buttons and hints are gone; the
+   OpenOnTurn.tsx). Meanwhile the view's buttons and hints are gone; the
    card's copy, in the page, stays. */
 .enlarged.leaving {
   visibility: hidden;
@@ -424,7 +424,7 @@ html:has(.enlarged.closing[open]),
 }
 
 /* A lesson's sideways answer card, opened by turning the phone (see
-   useOpenOnTurn in CardPicture.tsx): while sideways, only turning the
+   useOpenOnTurn in OpenOnTurn.tsx): while sideways, only turning the
    phone upright closes the view, so no close button, and how to go on
    instead. In the strip beside the card, which fills the screen's
    height: its width is the screen's (the view's 100cqw and its 16px
@@ -502,7 +502,7 @@ html:has(.enlarged.closing[open]),
   transition: none;
 }
 
-/* While the phone turns (see EaseNewSize in LargeCard.tsx): the close
+/* While the phone turns (see EaseNewSize.tsx): the close
    button and the card count, which have other spots upright and sideways,
    are hidden at once rather than jumping, and fade back in at their new
    spots once the card has turned. A fade-out would show them at their new

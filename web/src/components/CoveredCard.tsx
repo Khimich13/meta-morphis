@@ -7,8 +7,8 @@ import { type Card, type Part, partOf } from '../lib/cards';
 import { useLargeView } from '../lib/largeView';
 import { paintCover } from '../lib/pictureCanvas';
 import type { Cover } from '../lib/questionKinds';
-import { standsIn, TurningLargeView, useOpenOnTurn } from './CardPicture';
 import NameCovers, { type NameCover } from './NameCovers';
+import { standsIn, TurningLargeView, useOpenOnTurn } from './OpenOnTurn';
 
 /**
  * The question's full card with what it asks for hidden, as `hides`, its
@@ -28,7 +28,7 @@ import NameCovers, { type NameCover } from './NameCovers';
  *
  * A card printed sideways opens in the large view when the phone turns
  * sideways, the right way up and its name still hidden, as the answer
- * card does (see useOpenOnTurn in CardPicture.tsx).
+ * card does (see OpenOnTurn.tsx).
  */
 export default function CoveredCard({
   card,

@@ -35,7 +35,7 @@ interface LargeViewProps {
    * While the phone is sideways, only turning it upright closes the view:
    * no close button, and Esc and taps outside the card do nothing. For a
    * lesson's sideways answer card, whose screen is built for an upright
-   * phone (see useOpenOnTurn in CardPicture.tsx).
+   * phone (see useOpenOnTurn in OpenOnTurn.tsx).
    */
   uprightToClose?: boolean;
   /** More classes for the view, for the rules of the page it's on */
@@ -175,7 +175,7 @@ function usePageSize(dialog: RefObject<HTMLDialogElement | null>) {
     update();
     const observer = new ResizeObserver(update);
     // From the next frame: the view may open from another observer of the
-    // page, as the phone turns (see useOpenOnTurn in CardPicture.tsx), and
+    // page, as the phone turns (see useOpenOnTurn in OpenOnTurn.tsx), and
     // the browser reports one starting on the same box meanwhile as an
     // error. The size is already set for this frame.
     const start = requestAnimationFrame(() => observer.observe(root));

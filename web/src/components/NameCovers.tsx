@@ -1,7 +1,7 @@
 // The covers over a card's name, for the question that shows the full
 // card: on the card in the lesson (CoveredCard.tsx), and on its large
 // view, which a turn of the phone opens for a card printed sideways (see
-// TurningLargeView in CardPicture.tsx).
+// TurningLargeView in OpenOnTurn.tsx).
 
 import './NameCovers.css';
 
