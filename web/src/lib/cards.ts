@@ -1,6 +1,7 @@
 // The shape of web/public/data/<format>.json.
 // Mirrors ExportCard in meta_morphis/export_card.py and ExportFile in
 // meta_morphis/export.py - change the two together.
+// tests/test_web_shapes.py fails when their fields differ.
 
 /**
  * Where the app cuts a side's artwork from, when the artwork from
