@@ -14,7 +14,6 @@ import ManaCost from '../components/ManaCost';
 import NameCovers, { type NameCover } from '../components/NameCovers';
 import StandingLabel, { type PipChange } from '../components/StandingLabel';
 import {
-  type ArtFrom,
   type ArtSide,
   type Card,
   halfArt,
@@ -360,14 +359,8 @@ function AnswerLabel({ question, option }: { question: Question; option: Option 
  * picture (see art_from in cards.ts). Nothing shows until the cut is
  * made; if the picture's pixels can't be read, Scryfall's shows instead.
  */
-function Artwork({
-  side,
-  transition,
-}: {
-  side: { art: string; art_from?: ArtFrom | null };
-  transition: string;
-}) {
-  const from = side.art_from ?? null;
+function Artwork({ side, transition }: { side: ArtSide; transition: string }) {
+  const from = side.art_from;
   const [src, setSrc] = useState<string | null>(from ? null : side.art);
 
   useEffect(() => {

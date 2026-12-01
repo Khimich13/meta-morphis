@@ -122,7 +122,7 @@ export default function App() {
       .then((file) => {
         if (stale) return;
         setCards(file.cards);
-        setDecksTo(file.decks_to ?? null);
+        setDecksTo(file.decks_to);
         // Remembered only once it has loaded, so the app never reopens
         // on a list it can't show
         saveFormat(format);

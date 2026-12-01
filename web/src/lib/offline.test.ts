@@ -4,7 +4,26 @@ import type { Card } from './cards';
 import { pictureUrls, savePictures } from './offline';
 
 function card(name: string, images: string[], art: string): Card {
-  return { oracle_id: name, name, images, art, artist: 'Some Artist' };
+  return {
+    oracle_id: name,
+    name,
+    images,
+    large_images: [],
+    art_box: null,
+    name_box: null,
+    name_text_boxes: [],
+    art,
+    artist: 'Some Artist',
+    art_from: null,
+    horizontal: images.map(() => false),
+    back: null,
+    spell: null,
+    halves: null,
+    type: 'card',
+    cost: null,
+    power_toughness: null,
+    creature_type: null,
+  };
 }
 
 test('pictureUrls lists every side and the artwork of each side', () => {
@@ -15,6 +34,9 @@ test('pictureUrls lists every side and the artwork of each side', () => {
     art_box: null,
     // Its artwork cut from its large picture
     art_from: { picture: 'back-large.jpg', box: [0.5, 0.2, 0.4, 0.5] },
+    name_box: null,
+    name_text_boxes: [],
+    type: 'creature',
   };
   const cards = [card('Hydroblast', ['hydro.webp'], 'hydro-art.webp'), fable];
 

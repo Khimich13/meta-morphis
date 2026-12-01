@@ -18,13 +18,32 @@ import {
 import { OPTION_COUNT } from './questionKinds';
 import { type Random, shuffle } from './random';
 
+/**
+ * A card with one side and nothing to ask but its name, by its artwork.
+ * Its type, and that of the parts the other helpers give it, is "card"
+ * unless a test says otherwise, so any card is a wrong answer for any
+ * other.
+ */
 function card(n: number): Card {
   return {
     oracle_id: `id-${n}`,
     name: `Card ${n}`,
     images: [`${n}.webp`],
+    large_images: [],
+    art_box: null,
+    name_box: null,
+    name_text_boxes: [],
     art: `${n}-art.webp`,
     artist: 'Some Artist',
+    art_from: null,
+    horizontal: [false],
+    back: null,
+    spell: null,
+    halves: null,
+    type: 'card',
+    cost: null,
+    power_toughness: null,
+    creature_type: null,
   };
 }
 
@@ -309,8 +328,17 @@ function doubleFaced(n: number): Card {
     ...card(n),
     name: `Front ${n} // Back ${n}`,
     images: [`${n}.webp`, `${n}-back.webp`],
+    horizontal: [false, false],
     name_box: [0.16, 0.052, 0.7, 0.051],
-    back: { art: `${n}-back-art.webp`, artist: 'Some Artist', art_box: null },
+    back: {
+      art: `${n}-back-art.webp`,
+      artist: 'Some Artist',
+      art_box: null,
+      art_from: null,
+      name_box: null,
+      name_text_boxes: [],
+      type: 'card',
+    },
   };
 }
 
@@ -368,7 +396,7 @@ function withSpell(n: number, spellBox: Card['name_box'] = [0.08, 0.637, 0.29, 0
     ...card(n),
     name: `Main ${n} // Spell ${n}`,
     name_box: [0.08, 0.052, 0.7, 0.051],
-    spell: { name: `Spell ${n}`, name_box: spellBox ?? null, name_text_boxes: [] },
+    spell: { name: `Spell ${n}`, name_box: spellBox, name_text_boxes: [], type: 'card' },
   };
 }
 
@@ -422,8 +450,8 @@ function split(n: number, firstBox: Card['name_box'] = [0.077, 0.59, 0.052, 0.31
     name_box: null,
     horizontal: [true],
     halves: [
-      { name: `Left ${n}`, name_box: firstBox ?? null },
-      { name: `Right ${n}`, name_box: [0.077, 0.09, 0.052, 0.35] },
+      { name: `Left ${n}`, name_box: firstBox, type: 'card' },
+      { name: `Right ${n}`, name_box: [0.077, 0.09, 0.052, 0.35], type: 'card' },
     ],
   };
 }

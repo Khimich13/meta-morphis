@@ -1,6 +1,15 @@
 import { expect, test } from 'vitest';
 
-import { type Card, halfArt, partName, partsOf, partType, shortDay, visibleName } from './cards';
+import {
+  type BackSide,
+  type Card,
+  halfArt,
+  partName,
+  partsOf,
+  partType,
+  shortDay,
+  visibleName,
+} from './cards';
 
 test('shortDay writes the day without its year, the way of the language', () => {
   expect(shortDay('2026-11-19', 'en-US')).toBe('Nov 19');
@@ -9,7 +18,6 @@ test('shortDay writes the day without its year, the way of the language', () => 
 });
 
 test('shortDay has no answer for a missing or broken day', () => {
-  expect(shortDay(undefined)).toBeNull();
   expect(shortDay(null)).toBeNull();
   expect(shortDay('not a day')).toBeNull();
   expect(shortDay('2026-10-17T19:18:03Z')).toBeNull();
@@ -20,8 +28,34 @@ function card(name: string, sides: number): Card {
     oracle_id: name,
     name,
     images: Array.from({ length: sides }, (_, i) => `${i}.webp`),
+    large_images: [],
+    art_box: null,
+    name_box: null,
+    name_text_boxes: [],
     art: 'art.webp',
     artist: 'Some Artist',
+    art_from: null,
+    horizontal: Array.from({ length: sides }, () => false),
+    back: null,
+    spell: null,
+    halves: null,
+    type: 'card',
+    cost: null,
+    power_toughness: null,
+    creature_type: null,
+  };
+}
+
+/** A double-faced card's back of this type, with nothing else to know */
+function backSide(type: string): BackSide {
+  return {
+    art: 'back.webp',
+    artist: 'Some Artist',
+    art_box: null,
+    art_from: null,
+    name_box: null,
+    name_text_boxes: [],
+    type,
   };
 }
 
@@ -49,8 +83,8 @@ test('partName names a split card by the half asked', () => {
   const split: Card = {
     ...card('Wear // Tear', 1),
     halves: [
-      { name: 'Wear', name_box: null },
-      { name: 'Tear', name_box: null },
+      { name: 'Wear', name_box: null, type: 'instant' },
+      { name: 'Tear', name_box: null, type: 'instant' },
     ],
   };
   expect(partName(split, 'first')).toBe('Wear');
@@ -62,12 +96,12 @@ test('partType gives the type of the part asked about', () => {
   const delver: Card = {
     ...card('Delver of Secrets // Insectile Aberration', 2),
     type: 'creature',
-    back: { art: 'back.webp', artist: 'Some Artist', art_box: null, type: 'creature' },
+    back: backSide('creature'),
   };
   const azcanta: Card = {
     ...card('Search for Azcanta // Azcanta, the Sunken Ruin', 2),
     type: 'enchantment',
-    back: { art: 'back.webp', artist: 'Some Artist', art_box: null, type: 'land' },
+    back: backSide('land'),
   };
   const borrower: Card = {
     ...card('Brazen Borrower // Petty Theft', 1),
@@ -90,22 +124,10 @@ test('partType gives the type of the part asked about', () => {
   expect(partType(room, 'second')).toBe('Room');
 });
 
-test('partType says card in files written before types were added', () => {
-  const old: Card = {
-    ...card('Wear // Tear', 1),
-    halves: [
-      { name: 'Wear', name_box: null },
-      { name: 'Tear', name_box: null },
-    ],
-  };
-  expect(partType(card('Lightning Bolt', 1), 'main')).toBe('card');
-  expect(partType(old, 'first')).toBe('card');
-});
-
 test('partsOf lists the parts a question can ask about', () => {
-  const back = { art: 'back.webp', artist: 'Some Artist', art_box: null };
-  const spell = { name: 'Petty Theft', name_text_boxes: [] };
-  const half = { name: 'Wear', name_box: null };
+  const back = backSide('creature');
+  const spell = { name: 'Petty Theft', name_text_boxes: [], type: 'instant' };
+  const half = { name: 'Wear', name_box: null, type: 'instant' };
   expect(partsOf(card('Lightning Bolt', 1))).toEqual(['main']);
   expect(partsOf({ ...card('Delver', 2), back })).toEqual(['main', 'back']);
   expect(partsOf({ ...card('Borrower', 1), spell: { ...spell, name_box: [0, 0, 1, 1] } })).toEqual([

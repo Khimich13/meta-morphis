@@ -14,9 +14,29 @@ import {
   removeCard,
 } from './customLists';
 
-/** A card with only what matching names looks at */
+/** A card with nothing to it but what matching names looks at */
 function card(name: string, extra: Partial<Card> = {}): Card {
-  return { oracle_id: name, name, images: [], art: '', artist: '', ...extra };
+  return {
+    oracle_id: name,
+    name,
+    images: [],
+    large_images: [],
+    art_box: null,
+    name_box: null,
+    name_text_boxes: [],
+    art: '',
+    artist: '',
+    art_from: null,
+    horizontal: [],
+    back: null,
+    spell: null,
+    halves: null,
+    type: 'card',
+    cost: null,
+    power_toughness: null,
+    creature_type: null,
+    ...extra,
+  };
 }
 
 test('a single name is one card', () => {

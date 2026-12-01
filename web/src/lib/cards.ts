@@ -24,17 +24,16 @@ export interface BackSide {
   /** Where the artwork sits on the back's picture, like Card's art_box */
   art_box: [number, number, number, number] | null;
   /** As Card's art_from */
-  art_from?: ArtFrom | null;
+  art_from: ArtFrom | null;
   /**
    * Where the name sits on the back's picture, like Card's name_box and
    * name_text_boxes. Null for every back but a transform card's, which
-   * shows only its own name; missing in files written before it was
-   * added.
+   * shows only its own name.
    */
-  name_box?: [number, number, number, number] | null;
-  name_text_boxes?: [number, number, number, number][];
+  name_box: [number, number, number, number] | null;
+  name_text_boxes: [number, number, number, number][];
   /** The back's own type, as Card's type: Insectile Aberration's "creature" */
-  type?: string;
+  type: string;
 }
 
 /**
@@ -53,7 +52,7 @@ export interface SpellPart {
   name_box: [number, number, number, number] | null;
   name_text_boxes: [number, number, number, number][];
   /** Its own type, as Card's type: "instant" or "sorcery" */
-  type?: string;
+  type: string;
 }
 
 /**
@@ -70,7 +69,7 @@ export interface SplitHalf {
    */
   name_box: [number, number, number, number] | null;
   /** Its own type, as Card's type: "instant" on Wear, "Room" on a door */
-  type?: string;
+  type: string;
 }
 
 /** A card's mana cost, for the question about it */
@@ -105,107 +104,99 @@ export interface Card {
   images: string[];
   /**
    * The same pictures larger, loaded only when the player zooms into the
-   * card (see lib/largePictures.ts). Empty when Scryfall lacks one, and missing in
-   * files written before it was added.
+   * card (see lib/largePictures.ts). Empty when Scryfall lacks one.
    */
-  large_images?: string[];
+  large_images: string[];
   /**
    * Where the artwork sits on the front picture, as shares of its width
    * and height: [left, top, width, height]. Null for a card without a
-   * single art box (a split card), missing in files written before it
-   * was added.
+   * single art box (a split card).
    */
-  art_box?: [number, number, number, number] | null;
+  art_box: [number, number, number, number] | null;
   /**
    * Where the name sits in the title bar on the front picture, as shares of
    * its width and height: [left, top, width, height]. The app covers it,
    * and name_text_boxes, to ask which card it is from the full picture.
-   * Null when the name can't be covered everywhere it shows, missing in
-   * files written before it was added.
+   * Null when the name can't be covered everywhere it shows.
    */
-  name_box?: [number, number, number, number] | null;
+  name_box: [number, number, number, number] | null;
   /**
    * Where else the name is printed on the front picture, in the text box:
    * one [left, top, width, height] for each line a name runs over. Empty
-   * when it isn't, missing in files written before it was added.
+   * when it isn't.
    */
-  name_text_boxes?: [number, number, number, number][];
+  name_text_boxes: [number, number, number, number][];
   /** The front side's artwork alone */
   art: string;
   /** Who painted it - shown wherever the artwork appears by itself */
   artist: string;
   /**
    * Where the app cuts the front's artwork from instead of showing `art`,
-   * which then catches text around it. Null for nearly every card,
-   * missing in files written before it was added.
+   * which then catches text around it. Null for nearly every card.
    */
-  art_from?: ArtFrom | null;
+  art_from: ArtFrom | null;
   /**
    * For each picture in `images`: whether that side is printed sideways
    * (a split card, a battle's front), to be read turned a quarter
-   * clockwise. Missing in files written before it was added.
+   * clockwise.
    */
-  horizontal?: boolean[];
+  horizontal: boolean[];
   /**
    * A double-faced card's back side, which a question may show instead
    * of the front: by its artwork, or a transform card's by its full
-   * picture too. Null for a card with one side, or
-   * whose back lacks its artwork; missing in files written before it was
-   * added.
+   * picture too. Null for a card with one side, or whose back lacks its
+   * artwork.
    */
-  back?: BackSide | null;
+  back: BackSide | null;
   /**
    * An adventure's or prepare card's spell. Then name_box and
    * name_text_boxes are the main part's alone. Null for every other
-   * card; missing in files written before it was added.
+   * card.
    */
-  spell?: SpellPart | null;
+  spell: SpellPart | null;
   /**
    * A split card's two halves, first half first, each asked about by
    * itself: by its half of `art` (see halfArt), or by the full picture
    * with its name covered. Null for every other card, which is asked
-   * about whole; missing in files written before it was added.
+   * about whole.
    */
-  halves?: [SplitHalf, SplitHalf] | null;
+  halves: [SplitHalf, SplitHalf] | null;
   /**
    * The one type the question about the full picture names it by:
    * "creature", "land", "planeswalker", "battle", "artifact",
    * "enchantment", "instant", "sorcery", "Room" or "card". The front's
-   * on a double-faced card, the main part's on one with a spell. Missing
-   * in files written before it was added.
+   * on a double-faced card, the main part's on one with a spell.
    */
-  type?: string;
+  type: string;
   /**
    * The mana cost, which a question may cover on the full card to ask
    * what it costs: only on a card with one side and one cost, in a frame
-   * whose title bar is measured. Null on every other card, missing in
-   * files written before it was added.
+   * whose title bar is measured. Null on every other card.
    */
-  cost?: CostPart | null;
+  cost: CostPart | null;
   /**
    * The power and toughness, which a question may cover on the full card
    * to ask what they are: only on a card with one side whose box for
    * them is measured, and only when both are whole numbers. Null on
-   * every other card, missing in files written before it was added.
+   * every other card.
    */
-  power_toughness?: PowerToughness | null;
+  power_toughness: PowerToughness | null;
   /**
    * The creature types, which a question may cover on the full card to
    * ask what they are: only on a creature with one side whose type line
    * is measured, and whose name doesn't hold them all. Null on every
-   * other card, missing in files written before it was added.
+   * other card.
    */
-  creature_type?: CreatureType | null;
+  creature_type: CreatureType | null;
 }
 
 export interface CardFile {
   format: string;
   /**
    * The day of the newest decks the list was counted from, e.g.
-   * "2026-11-19". Null if not known, missing in files written before it
-   * was added.
+   * "2026-11-19". Null if not known.
    */
-  decks_to?: string | null;
+  decks_to: string | null;
   cards: Card[];
 }
 
@@ -248,7 +239,7 @@ export async function loadDataFile<T>(name: string): Promise<T> {
  * the year: "2026-11-19" is "Nov 19" in American English. Null if
  * there is no day or it isn't one.
  */
-export function shortDay(day: string | null | undefined, locales?: string): string | null {
+export function shortDay(day: string | null, locales?: string): string | null {
   const parts = /^(\d{4})-(\d{2})-(\d{2})$/.exec(day ?? '');
   if (parts === null) return null;
   const [, year, month, date] = parts.map(Number);
@@ -267,7 +258,7 @@ export function formatLabel(format: string): string {
 
 /** True when the side being looked at is printed sideways */
 export function isHorizontal(card: Card, showingBack: boolean): boolean {
-  return card.horizontal?.[showingBack ? 1 : 0] ?? false;
+  return card.horizontal[showingBack ? 1 : 0];
 }
 
 /**
@@ -295,7 +286,7 @@ export const SIDEWAYS_HALF_ART_BOXES = [
 export interface ArtSide {
   art: string;
   artist: string;
-  art_from?: ArtFrom | null;
+  art_from: ArtFrom | null;
 }
 
 const halfArts = new WeakMap<Card, ArtSide[]>();
@@ -375,12 +366,11 @@ export function partName(card: Card, part: Part): string {
 /**
  * The type of the part a question asks about, as partName picks the
  * part, for the question about its full picture: "Name the creature".
- * "card" in files written before types were added.
  */
 export function partType(card: Card, part: Part): string {
   const half = halfIndex(part);
-  if (card.halves && half !== null) return card.halves[half].type ?? 'card';
-  if (card.spell && part === 'spell') return card.spell.type ?? 'card';
-  if (part === 'back' && card.back) return card.back.type ?? 'card';
-  return card.type ?? 'card';
+  if (card.halves && half !== null) return card.halves[half].type;
+  if (card.spell && part === 'spell') return card.spell.type;
+  if (part === 'back' && card.back) return card.back.type;
+  return card.type;
 }

@@ -137,7 +137,7 @@ export async function savePictures(
   }
   const kept = new Set([
     ...pictureUrls(keptCards),
-    ...keptCards.flatMap((card) => card.large_images ?? []),
+    ...keptCards.flatMap((card) => card.large_images),
   ]);
   for (const url of saved) {
     if (isStopped()) return;

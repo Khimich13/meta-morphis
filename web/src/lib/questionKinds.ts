@@ -93,7 +93,9 @@ export const KINDS: Record<QuestionKind, Kind> = {
         const named = namedPart(card, part);
         return [
           named.name_box ?? [0, 0, 0, 0],
-          ...(('name_text_boxes' in named && named.name_text_boxes) || []),
+          // A split card's half has none: one whose name may be printed
+          // in a text box too is never asked by its picture
+          ...('name_text_boxes' in named ? named.name_text_boxes : []),
         ];
       },
       rightSide: 'past',
