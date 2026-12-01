@@ -6,7 +6,7 @@
 // The service worker (set up in vite.config.ts) serves pictures from
 // this same cache.
 
-import { type ArtFrom, type Card, loadCards } from './cards';
+import { type ArtSide, type Card, loadCards } from './cards';
 import { type FormatsFile, listFile, listsOf, loadFormats } from './formats';
 import { nearCosts, symbols, symbolUrl } from './manaCost';
 import { OPTION_COUNT } from './questionKinds';
@@ -36,7 +36,7 @@ function symbolUrls(cost: string): string[] {
 }
 
 /** A side's artwork, and the picture the app cuts it from, if any */
-function artworkUrls(side: { art: string; art_from?: ArtFrom | null }): string[] {
+function artworkUrls(side: ArtSide): string[] {
   return side.art_from ? [side.art, side.art_from.picture] : [side.art];
 }
 

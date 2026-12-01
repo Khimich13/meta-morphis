@@ -33,8 +33,9 @@ test("listsOf gives a format's lists in a fixed order", () => {
   expect(listsOf(file, 'pauper')).toEqual(['all', 'creatures', 'lands']);
 });
 
-test('an older formats.json without lists offers the overall list only', () => {
-  expect(listsOf({ formats: ['pauper'] }, 'pauper')).toEqual(['all']);
+test('a format the file lacks offers the overall list only', () => {
+  const file = { formats: ['pauper'], lists: { pauper: ['all', 'creatures'] } };
+  expect(listsOf(file, 'modern')).toEqual(['all']);
 });
 
 test('a saved list kind is used only if the app knows it', () => {

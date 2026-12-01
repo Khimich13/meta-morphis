@@ -25,8 +25,8 @@ export interface Selection {
 export interface FormatsFile {
   /** The formats that have card data */
   formats: string[];
-  /** Each format's lists that have card data; missing in older files */
-  lists?: Record<string, string[]>;
+  /** Each of those formats' lists that have card data */
+  lists: Record<string, string[]>;
 }
 
 export function loadFormats(): Promise<FormatsFile> {
@@ -42,9 +42,13 @@ export function listFile({ format, kind }: Selection): string {
   return kind === 'all' ? format : `${format}-${kind}`;
 }
 
-/** The lists a format offers; only the overall list for an older file */
+/**
+ * The lists a format offers. Only the overall list for a format the file
+ * lacks: one saved on the device that the export has since dropped,
+ * whose file then fails to load as any other would.
+ */
 export function listsOf(file: FormatsFile, format: string): ListKind[] {
-  const offered = file.lists?.[format] ?? ['all'];
+  const offered = file.lists[format] ?? ['all'];
   return LIST_KINDS.filter((kind) => offered.includes(kind));
 }
 
