@@ -75,6 +75,21 @@ def test_reversible_card_takes_its_oracle_id_from_its_faces() -> None:
     assert card.oracle_id == "o1"
 
 
+def test_reversible_card_takes_its_mana_value_from_its_faces() -> None:
+    card = Card.from_raw(
+        {
+            "id": "1",
+            "name": "Bolt // Bolt",
+            "layout": "reversible_card",
+            "card_faces": [
+                {"name": "Bolt", "type_line": "Instant", "cmc": 1.0},
+                {"name": "Bolt", "type_line": "Instant", "cmc": 1.0},
+            ],
+        }
+    )
+    assert card.cmc == 1.0
+
+
 def test_single_face_card_gameplay_fields() -> None:
     raw: dict[str, Any] = {
         "id": "4c9c9b16",

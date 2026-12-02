@@ -51,6 +51,10 @@ class Card:
     # The card's own gameplay fields as a face, for a card without
     # `card_faces` - lets gameplay_faces() treat every layout the same.
     single_face: CardFace | None = None
+    # The day the card was first printed, e.g. "1993-08-05", the earliest
+    # of all its printings. Set only by read_every_card, which reads them
+    # all; a printing alone doesn't say.
+    first_printed: str | None = None
 
     @classmethod
     def from_raw(cls, raw: dict[str, Any]) -> "Card":
@@ -73,6 +77,12 @@ class Card:
                 {**raw, "type_line": raw.get("type_line", "")}, raw
             )
 
+        cmc = raw.get("cmc")
+        # A reversible card - the same card on both sides - has its mana
+        # value on each face only
+        if cmc is None and faces:
+            cmc = raw["card_faces"][0].get("cmc")
+
         return cls(
             id=raw["id"],
             name=raw["name"],
@@ -83,7 +93,7 @@ class Card:
             oracle_id=oracle_id_of(raw),
             layout=raw.get("layout") or "normal",
             frame=raw.get("frame"),
-            cmc=raw.get("cmc"),
+            cmc=cmc,
             color_identity=raw.get("color_identity") or [],
             keywords=raw.get("keywords") or [],
             scryfall_uri=raw.get("scryfall_uri"),

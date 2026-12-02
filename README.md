@@ -48,7 +48,8 @@ like an app, and works offline once a list has been opened.
   which Scryfall's card data carries. It reads each card's
   data from Scryfall's daily file of every card, downloaded only when
   Scryfall has made a newer one. Its exporter writes a JSON file for each
-  format and list, and every card in `cards/`. It reads
+  format and list, every card in `cards/`, and a search file with each
+  card's colors, cost, types, legality and how much it is played. It reads
   card pictures with Tesseract to find a card's name in its text box, and
   keeps what it found in `meta_morphis/name_in_text.json`, in git.
 - **`web/`** (React, TypeScript, Vite) is the app. It reads those JSON files

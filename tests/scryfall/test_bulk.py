@@ -342,6 +342,34 @@ def test_the_card_is_built_from_the_whole_printing(tmp_path: Path) -> None:
     assert card.raw["oracle_text"] == "Deal 3 damage."
 
 
+def test_every_card_has_the_day_of_its_first_printing(tmp_path: Path) -> None:
+    printings = [
+        _printing("Lightning Bolt", "bolt", set="m10", released_at="2009-07-17"),
+        _printing("Lightning Bolt", "bolt", set="lea", released_at="1993-08-05"),
+        # A promo is never shown, and still counts
+        _printing(
+            "Lightning Bolt", "bolt", set="p1", released_at="1993-07-01", promo=True
+        ),
+        _printing("Lightning Bolt", "bolt", set="2xm", released_at="2020-08-07"),
+        # So does a printing in another language, but not one on Arena only
+        _printing("Ponder", "ponder", set="lrw", released_at="2007-10-12"),
+        _printing("Ponder", "ponder", set="jp", released_at="2007-10-01", lang="ja"),
+        _printing(
+            "Ponder", "ponder", set="ar", released_at="2000-01-01", games=["arena"]
+        ),
+        # No day at all
+        _printing("Mystery", "mystery", released_at=None),
+    ]
+    path = _bulk_file(tmp_path / "cards.jsonl.gz", printings)
+    cards = read_every_card(path)
+    assert cards["bolt"].id == "bolt-2xm"
+    assert {oracle_id: card.first_printed for oracle_id, card in cards.items()} == {
+        "bolt": "1993-07-01",
+        "ponder": "2007-10-01",
+        "mystery": None,
+    }
+
+
 def test_a_card_printed_only_in_joke_sets_is_left_out(
     tmp_path: Path, caplog: pytest.LogCaptureFixture
 ) -> None:

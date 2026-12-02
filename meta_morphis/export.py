@@ -1,6 +1,7 @@
 """Writes the card data the web app reads: one <format>.json per format,
-and every card in cards/ - see export_every_card. Each card in them is
-an ExportCard, built in export_card.py.
+every card in cards/ - see export_every_card - and a short row for each
+of those in search.json - see export_search.py. Each card in the first
+two is an ExportCard, built in export_card.py.
 
 Run with: uv run python -m meta_morphis.export
 """
@@ -12,6 +13,7 @@ import re
 import time
 from collections.abc import Iterable
 from concurrent.futures import ThreadPoolExecutor
+from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, TypedDict
 
@@ -23,6 +25,7 @@ from meta_morphis.export_card import (
     creature_types,
     image_urls,
 )
+from meta_morphis.export_search import Played, build_search, played_cards, write_search
 from meta_morphis.meta.saved_count import SavedCount
 from meta_morphis.meta.service import get_count
 from meta_morphis.models.card import Card
@@ -343,7 +346,7 @@ def export_every_card(
     out_dir: Path,
     read_text: ReadText = never_read,
     symbols: SetSymbols = NO_SYMBOLS,
-) -> Path:
+) -> dict[str, list[ExportCard]]:
     """Writes every card to EVERY_CARD_DIR in `out_dir`, for the player's
     own lists: index.json with the names in each file, e.g. {"00":
     ["Abrade", ...], "01": [...]}, and the cards themselves in 00.json to
@@ -355,7 +358,8 @@ def export_every_card(
     cards that are still in their file: a card's file never changes, as
     its oracle id doesn't. Files of an earlier run that this one has no
     cards for are removed. Fails with fewer than EXPORT_MIN_EVERY_CARD,
-    writing nothing. Returns the index's path.
+    writing nothing. Returns the cards written, by file, for the search
+    file - see export_search.py.
     """
     files = build_every_card(cards, read_text, symbols)
     count = sum(len(file_cards) for file_cards in files.values())
@@ -381,7 +385,7 @@ def export_every_card(
         if old != index and old.stem not in files:
             old.unlink()
     log.info(f"Wrote {cards_dir}: {card_count(count)} in {len(files)} files")
-    return index
+    return files
 
 
 def _check_count_age(format_name: str, count: SavedCount) -> None:
@@ -396,6 +400,20 @@ def _check_count_age(format_name: str, count: SavedCount) -> None:
         )
 
 
+@dataclass
+class ListsExported:
+    """What export_all did"""
+
+    # The lists that failed, in the order of the lists
+    failed: list[str]
+    # How much each format plays each card, for the search file: every
+    # card of its count, not only those on its lists - see played_cards.
+    # Also of a format whose count is too old for its lists: the run
+    # fails all the same, and decks of a few days ago still tell what
+    # is played.
+    played: dict[str, dict[str, Played]]
+
+
 def export_all(
     formats: list[str],
     kinds: list[str],
@@ -404,10 +422,10 @@ def export_all(
     bulk_path: Path,
     read_text: ReadText = never_read,
     symbols: SetSymbols = NO_SYMBOLS,
-) -> list[str]:
+) -> ListsExported:
     """Exports each list of each format on its own: one that fails keeps
     the file it had, and the others are still written. Then writes
-    formats.json. Returns the lists that failed.
+    formats.json.
 
     Every format's decks are counted first, each count saved in
     `counts_dir` - see get_count - so Scryfall's card data (`bulk_path`)
@@ -436,9 +454,11 @@ def export_all(
             )
             failed.update((format_name, kind) for kind in kinds)
 
+    played: dict[str, dict[str, Played]] = {}
     try:
         names = {entry.name for count in counts.values() for entry in count.cards}
         cards = read_cards(bulk_path, names)
+        played = played_cards(counts, cards)
     except Exception:
         log.exception(
             "Could not read Scryfall's card data - keeping every list's previous file"
@@ -460,8 +480,11 @@ def export_all(
                 failed.add((format_name, kind))
 
     write_formats(out_dir, formats, kinds)
-    # In the order of the lists, not of the steps they failed at
-    return [config.list_name(*key) for key in all_lists if key in failed]
+    return ListsExported(
+        # In the order of the lists, not of the steps they failed at
+        failed=[config.list_name(*key) for key in all_lists if key in failed],
+        played=played,
+    )
 
 
 def write_formats(out_dir: Path, formats: list[str], kinds: list[str]) -> Path:
@@ -578,7 +601,7 @@ def main() -> int:
                 "Could not measure new sets' symbols - their creatures aren't "
                 "asked their types"
             )
-        failed = export_all(
+        lists = export_all(
             config.FORMATS,
             config.LIST_KINDS,
             config.EXPORT_DIR,
@@ -587,18 +610,34 @@ def main() -> int:
             read_text,
             symbols,
         )
+        failed = lists.failed
         # After the lists, so their cards' pictures were read and saved.
         # Every card's picture is read by hand, by read_every_picture.py,
         # which takes hours; here only those it hasn't read, for a while.
         try:
-            cards = list(read_every_card(config.BULK_PATH).values())
+            every_card = read_every_card(config.BULK_PATH)
+            cards = list(every_card.values())
             not_read = read_new_pictures(
                 cards, read_text, config.NEW_PICTURES_TIME_LIMIT
             )
-            export_every_card(cards, config.EXPORT_DIR, read_text.saved, symbols)
+            files = export_every_card(
+                cards, config.EXPORT_DIR, read_text.saved, symbols
+            )
         except Exception:
             log.exception("Could not export every card - keeping the previous files")
             failed.append("every card")
+        else:
+            # Only after the every-card files are written, so each card in
+            # the search file can be loaded from them
+            try:
+                exported = (card for in_file in files.values() for card in in_file)
+                search = build_search(exported, every_card, lists.played)
+                write_search(search, config.EXPORT_DIR)
+            except Exception:
+                log.exception(
+                    "Could not write the search file - keeping the previous one"
+                )
+                failed.append("the search file")
     finally:
         # Even after a failure: the pictures read so far took their time
         if read_text.changed:

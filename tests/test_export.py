@@ -27,6 +27,7 @@ from meta_morphis.export import (
     sides_to_read,
 )
 from meta_morphis.export_card import build_card, image_urls
+from meta_morphis.export_search import Played
 from meta_morphis.meta.saved_count import SavedCount
 from meta_morphis.models.card import Card
 from meta_morphis.models.meta import MetaEntry
@@ -217,7 +218,8 @@ def test_export_every_card_writes_the_index_and_each_file(
     cards = _every(
         ("Pyroblast", "a1-p"), ("Hydroblast", "a1-h"), ("Counterspell", "07-c")
     )
-    assert export_every_card(cards, tmp_path) == cards_dir / "index.json"
+    files = export_every_card(cards, tmp_path)
+    assert files == build_every_card(cards)
 
     assert sorted(f.name for f in cards_dir.iterdir()) == [
         "07.json",
@@ -443,7 +445,7 @@ def test_export_all_keeps_going_when_one_list_fails(
 
     failed = export_all(
         ["pauper", "modern", "standard"], ["all", "lands"], tmp_path, COUNTS, BULK
-    )
+    ).failed
 
     assert failed == ["modern-lands", "standard"]
     # The lists after the failed ones were still written
@@ -493,7 +495,8 @@ def test_export_all_reports_no_failures(
     _lists_and_cards(monkeypatch)
     monkeypatch.setattr("meta_morphis.export.export_format", _fake_export())
 
-    assert export_all(["pauper"], ["all", "creatures"], tmp_path, COUNTS, BULK) == []
+    done = export_all(["pauper"], ["all", "creatures"], tmp_path, COUNTS, BULK)
+    assert done.failed == []
     assert (tmp_path / "pauper-creatures.json").exists()
     formats = json.loads((tmp_path / "formats.json").read_text(encoding="utf-8"))
     assert formats == {"formats": ["pauper"], "lists": {"pauper": ["all", "creatures"]}}
@@ -513,6 +516,26 @@ def test_export_all_reads_the_card_data_once_for_every_format(
     assert asked == [{"Lightning Bolt", "Bojuka Bog", "Ragavan"}]
 
 
+def test_export_all_tells_what_each_format_plays(
+    tmp_path: Path, monkeypatch: MonkeyPatch
+) -> None:
+    _lists_and_cards(
+        monkeypatch, {"pauper": ["Lightning Bolt", "Unknown"], "modern": ["Bolt"]}
+    )
+    bolt = Card.from_raw(_raw("Lightning Bolt", oracle_id="bolt"))
+    found = {"lightning bolt": bolt, "bolt": bolt}
+    monkeypatch.setattr("meta_morphis.export.read_cards", lambda path, names: found)
+    monkeypatch.setattr("meta_morphis.export.export_format", _fake_export())
+
+    done = export_all(["pauper", "modern"], ["all"], tmp_path, COUNTS, BULK)
+
+    # Every card of each count, not only those on its lists
+    assert done.played == {
+        "pauper": {"bolt": Played(rank=1, percent=None)},
+        "modern": {"bolt": Played(rank=1, percent=None)},
+    }
+
+
 def test_export_all_keeps_going_when_a_format_cant_be_counted(
     tmp_path: Path, monkeypatch: MonkeyPatch
 ) -> None:
@@ -524,7 +547,9 @@ def test_export_all_keeps_going_when_a_format_cant_be_counted(
     monkeypatch.setattr("meta_morphis.export.export_format", _fake_export())
 
     # Every list of the format fails, reported in the order of the lists
-    failed = export_all(["pauper", "modern"], ["all", "lands"], tmp_path, COUNTS, BULK)
+    failed = export_all(
+        ["pauper", "modern"], ["all", "lands"], tmp_path, COUNTS, BULK
+    ).failed
 
     assert failed == ["pauper", "pauper-lands"]
     assert asked == [{"Ragavan, Nimble Pilferer"}]
@@ -544,9 +569,10 @@ def test_export_all_without_card_data_keeps_every_file(
     monkeypatch.setattr("meta_morphis.export.read_cards", read_cards_without_a_file)
     monkeypatch.setattr("meta_morphis.export.export_format", _fake_export())
 
-    failed = export_all(["pauper"], ["all", "lands"], tmp_path, COUNTS, BULK)
+    done = export_all(["pauper"], ["all", "lands"], tmp_path, COUNTS, BULK)
 
-    assert failed == ["pauper", "pauper-lands"]
+    assert done.failed == ["pauper", "pauper-lands"]
+    assert done.played == {}
     old = json.loads((tmp_path / "pauper.json").read_text(encoding="utf-8"))
     assert old == {"old": True}
     formats = json.loads((tmp_path / "formats.json").read_text(encoding="utf-8"))

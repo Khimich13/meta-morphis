@@ -199,8 +199,9 @@ def read_cards(path: Path, names: Iterable[str]) -> dict[str, Card]:
 
 def read_every_card(path: Path) -> dict[str, Card]:
     """Every card in Scryfall's data, in the printing the app shows - see
-    artwork.py - keyed by oracle id. Left out: a card with no printing to
-    show, and one printed only in the joke sets (FUNNY_SET_TYPE).
+    artwork.py - keyed by oracle id, each with the day it was first
+    printed. Left out: a card with no printing to show, and one printed
+    only in the joke sets (FUNNY_SET_TYPE).
 
     The file is read twice. Holding all 120,000 printings whole until
     each card's is chosen takes 2.3 GB, so the first reading keeps only
@@ -234,6 +235,9 @@ def read_every_card(path: Path) -> dict[str, Card]:
 
     # The id of each card's chosen printing, and the card it stands for
     chosen: dict[str, str] = {}
+    # The earliest day of each card's printings, promos and all. A day is
+    # written YYYY-MM-DD, so the least as text is the earliest.
+    first_printed: dict[str, str | None] = {}
     no_printing = 0
     for oracle_id, its_printings in printings.items():
         if oracle_id not in serious:
@@ -243,6 +247,10 @@ def read_every_card(path: Path) -> dict[str, Card]:
             no_printing += 1
             continue
         chosen[printing["id"]] = oracle_id
+        days = (p.get("released_at") for p in its_printings)
+        first_printed[oracle_id] = min(
+            (day for day in days if isinstance(day, str) and day), default=None
+        )
     jokes = len(printings) - len(serious)
     log.info(
         f"Found {card_count(len(chosen))} in Scryfall's data, leaving out "
@@ -259,7 +267,9 @@ def read_every_card(path: Path) -> dict[str, Card]:
                 continue
             card = _to_card(printing)
             if card:
-                cards[chosen[printing["id"]]] = card
+                oracle_id = chosen[printing["id"]]
+                card.first_printed = first_printed[oracle_id]
+                cards[oracle_id] = card
     return cards
 
 

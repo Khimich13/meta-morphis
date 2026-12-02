@@ -11,9 +11,10 @@ what has been done is in the commit history.
   loads card pictures from Scryfall's image servers. The app never calls
   Scryfall's API or the decklist archive itself, so its users can never
   overload them.
-- **The exporter is one command,** `meta_morphis/export.py`, with two
+- **The exporter is one command,** `meta_morphis/export.py`, with three
   modules beside it: `card_layout.py`, where things are printed on a
-  card's picture, and `export_card.py`, what the app gets for each card.
+  card's picture, `export_card.py`, what the app gets for each card, and
+  `export_search.py`, the search file below.
   It writes one file per format and list (`pauper.json`,
   `pauper-lands.json`, …) and `formats.json`, which lists what exists. It
   also writes every card, for the player's own lists, in `cards/`: an
@@ -21,6 +22,18 @@ what has been done is in the commit history.
   characters of their oracle id, so a phone loads only the files of the
   cards it adds. A card's file never changes, as its oracle id doesn't.
   Cards printed only in joke sets are left out.
+- **One search file for finding cards by what they are,** `search.json`:
+  a short row for each card in `cards/`, with its colors, mana value,
+  front type line, the app's formats it is legal in, the day of its first
+  printing, EDHREC's rank, and each format's rank and share of decks for
+  every card played there, not only the 50 on its lists. Lists made from
+  filters pick and order cards by these; the files in `cards/` hold none
+  of it, and a filter would have to load all 256 of them (4.6 MB
+  compressed). Each row is an array rather than an object, so field names
+  aren't repeated on 32,000 cards: 4.8 MB, 1.5 MB as GitHub Pages sends
+  it compressed (2026-12-01), most of it the oracle ids, which stay, as
+  progress is kept by them. A card's colors are its own, not its color
+  identity, and a double-faced card's are its front's.
 - **The data refreshes once a day** on GitHub Actions, at 21:17 UTC. The
   decklist archive updates once a day, usually around 18:30 UTC; from
   2026-10-27 to 2026-11-20 its latest update came at 20:42.
