@@ -1,0 +1,62 @@
+/* A row of on-off buttons: the browser's frame around a group taken off */
+.toggles {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: none;
+}
+
+.toggles legend {
+  padding: 0;
+  margin-bottom: 4px;
+}
+
+.toggles > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.toggles button {
+  min-height: 44px;
+  padding: 0 14px;
+  font-size: 0.95rem;
+}
+
+/* On: filled, as the chosen list on Home, so it reads as on without the color too */
+.toggles button[aria-pressed='true'] {
+  background: #2e9e5b;
+  border-color: #2e9e5b;
+  color: #fff;
+  font-weight: bold;
+}
+
+/* The colors and the mana values each fit one row on a phone, the
+   buttons sharing its width */
+.color-toggles > div {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+}
+
+.mana-value-toggles > div {
+  display: grid;
+  grid-template-columns: repeat(8, 1fr);
+  gap: 6px;
+}
+
+.color-toggles button,
+.mana-value-toggles button {
+  padding: 0;
+}
+
+/* The mana symbol, centered in its button */
+.color-toggles img {
+  display: block;
+  width: 28px;
+  height: 28px;
+  margin: 0 auto;
+}
+
+.found {
+  margin: 0;
+}

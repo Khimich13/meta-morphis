@@ -1,5 +1,5 @@
 import { formatLabel } from '../lib/cards';
-import { type CustomList } from '../lib/customLists';
+import { isFilterList, type SavedList } from '../lib/filterLists';
 import './Formats.css';
 
 interface FormatsProps {
@@ -10,11 +10,12 @@ interface FormatsProps {
   /** The format chosen now; null on the very first visit, or with a list of the player's open */
   current: string | null;
   onChoose: (format: string) => void;
-  /** The player's own lists, and the one open now, if any */
-  lists: CustomList[];
+  /** The player's own lists, of cards and of filters, and the one open now, if any */
+  lists: SavedList[];
   currentList: string | null;
   onChooseList: (id: string) => void;
   onAddCards: () => void;
+  onNewFilterList: () => void;
   /** Only when a format is already chosen: back without changing it */
   onBack: (() => void) | null;
 }
@@ -28,6 +29,7 @@ export default function Formats({
   currentList,
   onChooseList,
   onAddCards,
+  onNewFilterList,
   onBack,
 }: FormatsProps) {
   return (
@@ -73,13 +75,21 @@ export default function Formats({
               aria-current={list.id === currentList}
               onClick={() => onChooseList(list.id)}
             >
-              {list.name} · {list.cards.length} {list.cards.length === 1 ? 'card' : 'cards'}
+              {list.name}
+              {/* A filter list's cards aren't known until it opens */}
+              {!isFilterList(list) &&
+                ` · ${list.cards.length} ${list.cards.length === 1 ? 'card' : 'cards'}`}
             </button>
           </li>
         ))}
         <li>
           <button className="link" onClick={onAddCards}>
             + Add cards
+          </button>
+        </li>
+        <li>
+          <button className="link" onClick={onNewFilterList}>
+            + New list from filters
           </button>
         </li>
       </ul>

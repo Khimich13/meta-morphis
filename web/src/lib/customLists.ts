@@ -135,10 +135,14 @@ export function removeCard(list: CustomList, oracleId: string): CustomList {
 
 /** A new, empty list; an empty or blank name becomes DEFAULT_LIST_NAME */
 export function newList(name: string): CustomList {
+  return { id: newListId(), name: name.trim() || DEFAULT_LIST_NAME, cards: [] };
+}
+
+/** An id for a new list of the player's, of cards or of filters */
+export function newListId(): string {
   // Not crypto.randomUUID: it exists only on https pages, and the app is
   // also opened over plain http on the local network to test on a phone
-  const id = `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
-  return { id, name: name.trim() || DEFAULT_LIST_NAME, cards: [] };
+  return `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
 }
 
 /**
@@ -205,4 +209,24 @@ export async function cardsNamed(
   }
   const files = await Promise.all([...keys].map(load));
   return cardsByName(files.flatMap((file) => file.cards));
+}
+
+/**
+ * The cards with these oracle ids, in the order given, from the files
+ * they are in: each card is in the file named by the first two
+ * characters of its oracle id. Loads each file once. An id no file has
+ * is left out. Fails if a file can't be loaded (e.g. offline, for one
+ * never loaded before).
+ */
+export async function cardsWithIds(
+  ids: readonly string[],
+  load: (key: string) => Promise<CardsFile> = (key) => loadDataFile(`cards/${key}`),
+): Promise<Card[]> {
+  const keys = new Set(ids.map((id) => id.slice(0, 2)));
+  const files = await Promise.all([...keys].map(load));
+  const byId = new Map<string, Card>();
+  for (const file of files) {
+    for (const card of file.cards) byId.set(card.oracle_id, card);
+  }
+  return ids.flatMap((id) => byId.get(id) ?? []);
 }

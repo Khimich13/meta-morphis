@@ -239,6 +239,22 @@ what has been done is in the commit history.
   1,000 highest ranked cards legal in Commander stand in for its count,
   and each list takes its 50 from them as for the other formats (issue
   #2).
+- **The player's own lists are of two kinds,** both saved on the device:
+  a list of cards, typed or pasted from a decklist, which keeps each
+  card's full data, about 1.3 KB a card; and a list made from filters,
+  which keeps only its filters. A filter list takes its cards from a
+  format's count, the cards legal in a format, or every card, and picks
+  them by colors, types and mana value. Its 50 most played are worked
+  out from the search file each time it opens: a filter can match
+  thousands of cards, whose data wouldn't fit in the browser's storage,
+  and new sets and changes in what is played come in by themselves. A
+  card shows when it has any chosen color, any chosen type on its front
+  and any chosen mana value: with blue and red chosen, blue cards, red
+  cards and cards that are both, as a player facing a blue-red deck
+  needs. Taking only cards with every chosen color left too few: 6 of
+  Pauper's played cards against 238 (2026-12-01). Most played means a
+  format's count first, then, for the cards legal there, the others by
+  EDHREC's rank; for every card, EDHREC's rank (issue #57).
 
 ## Rules to follow
 

@@ -8,8 +8,8 @@ interface HomeProps {
   selection: Selection;
   /** The name of the player's own list that is open, if one is; then selection is not shown */
   listName: string | null;
-  /** Only with one of the player's own lists open */
-  onAddCards: () => void;
+  /** Only with one of the player's own lists open: null for a filter list, which can't take cards */
+  onAddCards: (() => void) | null;
   onEditList: () => void;
   /** The lists the format offers; null while not known yet */
   offered: ListKind[] | null;
@@ -72,7 +72,11 @@ export default function Home({
       )}
 
       {failed ? (
-        <LoadFailed selection={selection} fallback={fallback} onChoose={onChooseFallback} />
+        <LoadFailed
+          label={listName ?? selectionLabel(selection)}
+          fallback={fallback}
+          onChoose={onChooseFallback}
+        />
       ) : cards === null ? (
         <p className="home-middle">Loading…</p>
       ) : (
@@ -81,7 +85,7 @@ export default function Home({
           <div className="home-actions">
             {/* A question needs as many cards as it has answers to choose from */}
             {cards.length < OPTION_COUNT ? (
-              <p>Add at least {OPTION_COUNT} cards to start a lesson.</p>
+              <p>A lesson needs at least {OPTION_COUNT} cards.</p>
             ) : (
               <button className="primary" onClick={onStartLesson}>
                 Start lesson
@@ -90,15 +94,15 @@ export default function Home({
             <button className="link" onClick={onSeeCards}>
               See all cards
             </button>
+            {onAddCards !== null && (
+              <button className="link" onClick={onAddCards}>
+                Add cards
+              </button>
+            )}
             {listName !== null && (
-              <>
-                <button className="link" onClick={onAddCards}>
-                  Add cards
-                </button>
-                <button className="link" onClick={onEditList}>
-                  Edit list
-                </button>
-              </>
+              <button className="link" onClick={onEditList}>
+                Edit list
+              </button>
             )}
             <button className="link" aria-pressed={soundsOn} onClick={onToggleSounds}>
               {soundsOn ? '🔊 Sounds on' : '🔇 Sounds off'}
@@ -192,11 +196,12 @@ function ListChoice({
 }
 
 function LoadFailed({
-  selection,
+  label,
   fallback,
   onChoose,
 }: {
-  selection: Selection;
+  /** The list that failed: "Pauper creatures", or a list of the player's own */
+  label: string;
   fallback: Selection | null;
   onChoose: (selection: Selection) => void;
 }) {
@@ -207,12 +212,12 @@ function LoadFailed({
       {offline ? (
         <>
           <p>
-            <strong>{selectionLabel(selection)} isn't on this device yet.</strong>
+            <strong>{label} isn't on this device yet.</strong>
           </p>
           <p>Connect to the internet to download it.</p>
         </>
       ) : (
-        <p>Couldn't load {selectionLabel(selection)}. Try again later.</p>
+        <p>Couldn't load {label}. Try again later.</p>
       )}
       {fallback !== null && (
         <button className="primary" onClick={() => onChoose(fallback)}>

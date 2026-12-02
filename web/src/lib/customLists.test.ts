@@ -7,6 +7,7 @@ import {
   cardsByName,
   cardsNamed,
   type CardsFile,
+  cardsWithIds,
   DEFAULT_LIST_NAME,
   indexByName,
   nameKey,
@@ -126,6 +127,20 @@ test('a file that fails to load fails the whole lookup', async () => {
   await expect(
     cardsNamed(['Counterspell'], index, () => Promise.reject(new Error('offline'))),
   ).rejects.toThrow('offline');
+});
+
+test('cards are found by oracle id in the files their ids start with, in the order asked', async () => {
+  const files: Record<string, CardsFile> = {
+    '0a': { cards: [card('0a-bolt'), card('0a-opt')] },
+    '1b': { cards: [card('1b-spell')] },
+  };
+  const loaded: string[] = [];
+  const found = await cardsWithIds(['1b-spell', '0a-bolt', '1b-gone', '0a-opt'], (key) => {
+    loaded.push(key);
+    return Promise.resolve(files[key]);
+  });
+  expect(loaded.sort()).toEqual(['0a', '1b']);
+  expect(found.map((each) => each.oracle_id)).toEqual(['1b-spell', '0a-bolt', '0a-opt']);
 });
 
 test('adding sorts the names into added, already there and unknown', () => {

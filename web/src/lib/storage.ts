@@ -3,7 +3,7 @@
 // survives closing the page. It belongs to this browser on this device
 // only.
 
-import { type CustomList, isCustomList } from './customLists';
+import { isSavedList, type SavedList } from './filterLists';
 import { parseProgress, type Progress } from './progress';
 
 const KEY = 'meta-morphis-progress';
@@ -110,11 +110,14 @@ export function saveSoundsOn(on: boolean): void {
 
 const CUSTOM_LISTS_KEY = 'meta-morphis-custom-lists';
 
-/** The player's own lists of cards, see customLists.ts */
-export function loadCustomLists(): CustomList[] {
+/**
+ * The player's own lists, of cards (see customLists.ts) and of filters
+ * (see filterLists.ts), in the order they were made
+ */
+export function loadLists(): SavedList[] {
   try {
     const saved: unknown = JSON.parse(localStorage.getItem(CUSTOM_LISTS_KEY) ?? '[]');
-    return Array.isArray(saved) ? saved.filter(isCustomList) : [];
+    return Array.isArray(saved) ? saved.filter(isSavedList) : [];
   } catch {
     // Switched off, or not readable: as if there were none
     return [];
@@ -123,9 +126,10 @@ export function loadCustomLists(): CustomList[] {
 
 /**
  * False when the lists could not be saved: storage is full or switched
- * off. They hold every card's data, so a long list takes room.
+ * off. A list of cards holds every card's data, so a long one takes
+ * room; a filter list holds only its filters.
  */
-export function saveCustomLists(lists: readonly CustomList[]): boolean {
+export function saveLists(lists: readonly SavedList[]): boolean {
   try {
     localStorage.setItem(CUSTOM_LISTS_KEY, JSON.stringify(lists));
     return true;

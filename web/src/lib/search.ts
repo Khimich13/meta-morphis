@@ -1,9 +1,11 @@
 // The shape of web/public/data/search.json: a short row for every card in
 // data/cards/, for lists made from filters - what they pick and order
-// cards by.
+// cards by (see filterLists.ts).
 // Mirrors SearchFile, SearchRow and Played in meta_morphis/export_search.py:
 // change them together. tests/test_web_shapes.py fails when their fields
 // differ.
+
+import { loadDataFile } from './cards';
 
 /** How much one format plays one card, from the format's count of its decks */
 export type Played = [
@@ -53,4 +55,13 @@ export type SearchRow = [
 export interface SearchFile {
   /** Sorted by name */
   cards: SearchRow[];
+}
+
+/**
+ * Loads the search file, 1.5 MB as the server sends it compressed. Not
+ * kept in memory once used: it changes every day, and a lesson has no
+ * need of it. Fails offline if it was never loaded.
+ */
+export function loadSearchFile(): Promise<SearchFile> {
+  return loadDataFile('search');
 }

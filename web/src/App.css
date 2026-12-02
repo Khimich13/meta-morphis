@@ -340,3 +340,8 @@ button {
 .form-screen textarea {
   resize: vertical;
 }
+
+.form-screen button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
