@@ -13609,7 +13609,7 @@
   },
   "0c08ed44-2c13-4029-af2e-68585a76bb03": {
     "name": "Kraul Whipcracker",
-    "picture": "https://cards.scryfall.io/png/front/0/c/0c08ed44-2c13-4029-af2e-68585a76bb03.png?1783912845",
+    "picture": "https://cards.scryfall.io/png/front/0/c/0c08ed44-2c13-4029-af2e-68585a76bb03.png?1795434422",
     "reader": 12,
     "boxes": [
       [
@@ -38445,7 +38445,7 @@
   },
   "22bbf709-d8e9-4e3b-8ec8-206f1b2162b3": {
     "name": "Torch the Witness",
-    "picture": "https://cards.scryfall.io/png/front/2/2/22bbf709-d8e9-4e3b-8ec8-206f1b2162b3.png?1783912874",
+    "picture": "https://cards.scryfall.io/png/front/2/2/22bbf709-d8e9-4e3b-8ec8-206f1b2162b3.png?1795434392",
     "reader": 12,
     "boxes": [
       [
@@ -51717,7 +51717,7 @@
   },
   "2e069de0-3218-456c-b191-93e755634783": {
     "name": "Clandestine Meddler",
-    "picture": "https://cards.scryfall.io/png/front/2/e/2e069de0-3218-456c-b191-93e755634783.png?1783912902",
+    "picture": "https://cards.scryfall.io/png/front/2/e/2e069de0-3218-456c-b191-93e755634783.png?1795434378",
     "reader": 12,
     "boxes": [
       [
@@ -80435,7 +80435,7 @@
   },
   "4939bedb-c6e2-4eca-b6a3-e8d3c917c2fd": {
     "name": "Court of Grace",
-    "picture": "https://cards.scryfall.io/png/front/4/9/4939bedb-c6e2-4eca-b6a3-e8d3c917c2fd.png?1787700375",
+    "picture": "https://cards.scryfall.io/png/front/4/9/4939bedb-c6e2-4eca-b6a3-e8d3c917c2fd.png?1795507251",
     "reader": 12,
     "boxes": [
       [
@@ -83918,6 +83918,12 @@
         0.0368
       ]
     ]
+  },
+  "4c2abf39-90f5-46c2-b52c-49f2f43fce22": {
+    "name": "Case of the Lost Witness",
+    "picture": "https://cards.scryfall.io/png/front/4/c/4c2abf39-90f5-46c2-b52c-49f2f43fce22.png?1795448717",
+    "reader": 12,
+    "boxes": []
   },
   "4c2b326b-d177-4a03-a0a3-fe2c2d4af272": {
     "name": "Molten Influence",
@@ -91223,7 +91229,7 @@
   },
   "52e4c0f8-d5f0-4224-9974-190606911480": {
     "name": "Wildgrowth Walker",
-    "picture": "https://cards.scryfall.io/png/front/5/2/52e4c0f8-d5f0-4224-9974-190606911480.png?1783935714",
+    "picture": "https://cards.scryfall.io/png/front/5/2/52e4c0f8-d5f0-4224-9974-190606911480.png?1796037979",
     "reader": 12,
     "boxes": [
       [
@@ -92606,7 +92612,7 @@
   },
   "541b9d55-f237-4ff2-9e47-c58a381f0633": {
     "name": "Geist of Saint Traft",
-    "picture": "https://cards.scryfall.io/png/front/5/4/541b9d55-f237-4ff2-9e47-c58a381f0633.png?1783924944",
+    "picture": "https://cards.scryfall.io/png/front/5/4/541b9d55-f237-4ff2-9e47-c58a381f0633.png?1796047325",
     "reader": 12,
     "boxes": [
       [
@@ -163490,7 +163496,7 @@
   },
   "92fb4d1b-ffc1-4fb4-9834-428952348abb": {
     "name": "Orvar, the All-Form",
-    "picture": "https://cards.scryfall.io/png/front/9/2/92fb4d1b-ffc1-4fb4-9834-428952348abb.png?1793154033",
+    "picture": "https://cards.scryfall.io/png/front/9/2/92fb4d1b-ffc1-4fb4-9834-428952348abb.png?1795507314",
     "reader": 12,
     "boxes": []
   },
@@ -172291,7 +172297,7 @@
   },
   "9acf80a5-f2ca-45b4-aca8-fbc690e35401": {
     "name": "Amalia Benavides Aguirre",
-    "picture": "https://cards.scryfall.io/png/front/9/a/9acf80a5-f2ca-45b4-aca8-fbc690e35401.png?1783913735",
+    "picture": "https://cards.scryfall.io/png/front/9/a/9acf80a5-f2ca-45b4-aca8-fbc690e35401.png?1796037811",
     "reader": 12,
     "boxes": [
       [
@@ -179307,7 +179313,7 @@
   },
   "a178cfe8-f9fa-4255-88d0-54a0bed079f5": {
     "name": "Malevolent Rumble",
-    "picture": "https://cards.scryfall.io/png/front/a/1/a178cfe8-f9fa-4255-88d0-54a0bed079f5.png?1783911259",
+    "picture": "https://cards.scryfall.io/png/front/a/1/a178cfe8-f9fa-4255-88d0-54a0bed079f5.png?1796038092",
     "reader": 12,
     "boxes": []
   },
@@ -199083,6 +199089,12 @@
         0.0233
       ]
     ]
+  },
+  "b21ff8d7-4c3e-4634-bb6b-835ded25a6c7": {
+    "name": "Perforator Crocodile",
+    "picture": "https://cards.scryfall.io/png/front/b/2/b21ff8d7-4c3e-4634-bb6b-835ded25a6c7.png?1795448698",
+    "reader": 12,
+    "boxes": []
   },
   "b223d673-79da-4e2e-84a4-db917fbbd7dd": {
     "name": "Secret Plans",
@@ -228892,7 +228904,7 @@
   },
   "cc2287da-495a-4b48-9e4f-43792d3bccbb": {
     "name": "B'Elanna Torres, Scrapper",
-    "picture": "https://cards.scryfall.io/png/front/c/c/cc2287da-495a-4b48-9e4f-43792d3bccbb.png?1794242772",
+    "picture": "https://cards.scryfall.io/png/front/c/c/cc2287da-495a-4b48-9e4f-43792d3bccbb.png?1795410864",
     "reader": 12,
     "boxes": [
       [
@@ -274319,6 +274331,12 @@
   "f51a010d-641c-413f-8f91-0c8ff3b2085c": {
     "name": "Rory Williams",
     "picture": "https://cards.scryfall.io/png/front/f/5/f51a010d-641c-413f-8f91-0c8ff3b2085c.png?1783914624",
+    "reader": 12,
+    "boxes": []
+  },
+  "f51d8822-1d4d-417c-a281-8b011b978de2": {
+    "name": "Oracle of the Alpha",
+    "picture": "https://cards.scryfall.io/png/front/f/5/f51d8822-1d4d-417c-a281-8b011b978de2.png?1795448708",
     "reader": 12,
     "boxes": []
   },
