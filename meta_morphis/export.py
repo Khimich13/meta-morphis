@@ -9,7 +9,6 @@ import json
 import logging
 import os
 import re
-import sqlite3
 import time
 from collections.abc import Iterable
 from concurrent.futures import ThreadPoolExecutor
@@ -17,8 +16,6 @@ from pathlib import Path
 from typing import Any, TypedDict
 
 from meta_morphis import config
-from meta_morphis.db.connection import get_connection
-from meta_morphis.db.init_db import init_db
 from meta_morphis.export_card import (
     NO_SYMBOLS,
     ExportCard,
@@ -26,8 +23,8 @@ from meta_morphis.export_card import (
     creature_types,
     image_urls,
 )
-from meta_morphis.meta.repo import get_decks_to, get_meta_timestamp
-from meta_morphis.meta.service import get_meta_cards
+from meta_morphis.meta.saved_count import SavedCount
+from meta_morphis.meta.service import get_count
 from meta_morphis.models.card import Card
 from meta_morphis.models.meta import MetaEntry
 from meta_morphis.name_in_text import (
@@ -46,6 +43,7 @@ from meta_morphis.scryfall.bulk import (
     update_bulk_file,
 )
 from meta_morphis.set_symbols import SetSymbols, symbol_left, symbol_set
+from meta_morphis.utils.files import write_json
 from meta_morphis.utils.text import card_count, normalize_name
 
 log = logging.getLogger(__name__)
@@ -104,27 +102,6 @@ def build_export(
     # Sorted so the file doesn't reshuffle between runs
     exported = sorted((built for _, built in kept.values()), key=lambda c: c["name"])
     return {"format": format_name, "decks_to": decks_to, "cards": exported}
-
-
-def write_json(path: Path, data: object) -> None:
-    """Writes the whole file under a temporary name first, then swaps it
-    in for the old one. A run that stops halfway - killed, or the disk
-    full - leaves the old file whole, never a cut-off one the app can't
-    read. The temporary file is removed below when the write fails; one
-    left by a killed run is removed by export_all at the start of the
-    next.
-    """
-    temp = path.with_name(path.name + ".tmp")
-    try:
-        temp.write_text(
-            json.dumps(data, indent=2, ensure_ascii=False) + "\n",
-            encoding="utf-8",
-        )
-        temp.replace(path)
-    finally:
-        # Gone already after the swap; after a failed write, don't leave
-        # the half-written file to be published
-        temp.unlink(missing_ok=True)
 
 
 def load_name_in_text(path: Path) -> dict[str, Any]:
@@ -250,25 +227,22 @@ def pick_cards(meta: list[MetaEntry], cards: dict[str, Card], kind: str) -> list
 
 
 def export_format(
-    conn: sqlite3.Connection,
     format_name: str,
     kind: str,
-    meta: list[MetaEntry],
+    count: SavedCount,
     cards: dict[str, Card],
     out_dir: Path,
     read_text: ReadText = never_read,
     symbols: SetSymbols = NO_SYMBOLS,
 ) -> Path:
     """Exports one list of one format, e.g. "pauper" and "lands", to a
-    file named after the list - see list_name in config.py. `meta` is the
-    format's count of its decks, and `cards` the cards from read_cards,
-    each in the printing it is shown with - see pick_cards."""
+    file named after the list - see list_name in config.py. `count` is
+    the format's count of its decks, and `cards` the cards from
+    read_cards, each in the printing it is shown with - see pick_cards."""
     name = config.list_name(format_name, kind)
-    _check_count_age(conn, format_name)
-    on_list = pick_cards(meta, cards, kind)
-    data = build_export(
-        name, on_list, get_decks_to(conn, format_name), read_text, symbols
-    )
+    _check_count_age(format_name, count)
+    on_list = pick_cards(count.cards, cards, kind)
+    data = build_export(name, on_list, count.decks_to, read_text, symbols)
     if len(data["cards"]) < config.EXPORT_MIN_CARDS:
         raise RuntimeError(
             f"Only {len(data['cards'])} usable cards for {name}, "
@@ -410,13 +384,10 @@ def export_every_card(
     return index
 
 
-def _check_count_age(conn: sqlite3.Connection, format_name: str) -> None:
+def _check_count_age(format_name: str, count: SavedCount) -> None:
     """Fails if the format's decks were last counted longer ago than
     EXPORT_STALE_AFTER - see config.py"""
-    counted = get_meta_timestamp(conn, format_name)
-    if counted is None:
-        raise RuntimeError(f"The {format_name} decks were never counted")
-    age = int(time.time()) - counted
+    age = int(time.time()) - count.counted_at
     if age > config.EXPORT_STALE_AFTER:
         raise RuntimeError(
             f"The {format_name} decks were last counted "
@@ -426,10 +397,10 @@ def _check_count_age(conn: sqlite3.Connection, format_name: str) -> None:
 
 
 def export_all(
-    conn: sqlite3.Connection,
     formats: list[str],
     kinds: list[str],
     out_dir: Path,
+    counts_dir: Path,
     bulk_path: Path,
     read_text: ReadText = never_read,
     symbols: SetSymbols = NO_SYMBOLS,
@@ -438,10 +409,11 @@ def export_all(
     the file it had, and the others are still written. Then writes
     formats.json. Returns the lists that failed.
 
-    Every format's decks are counted first, so Scryfall's card data
-    (`bulk_path`) is read only once, for the names in all of them; an
-    EDHREC_FORMATS format reads it once more before, for its ranks. Each
-    format's lists are then picked from its count - see pick_cards.
+    Every format's decks are counted first, each count saved in
+    `counts_dir` - see get_count - so Scryfall's card data (`bulk_path`)
+    is read only once, for the names in all of them; an EDHREC_FORMATS
+    format reads it once more before, for its ranks. Each format's lists
+    are then picked from its count - see pick_cards.
     """
     # A run killed while write_json was writing - out of memory, or over
     # the time limit - leaves its half-written .tmp file, and the daily
@@ -452,10 +424,10 @@ def export_all(
 
     all_lists = [(format_name, kind) for format_name in formats for kind in kinds]
     failed: set[tuple[str, str]] = set()
-    counts: dict[str, list[MetaEntry]] = {}
+    counts: dict[str, SavedCount] = {}
     for format_name in formats:
         try:
-            counts[format_name] = get_meta_cards(conn, format_name, bulk_path)
+            counts[format_name] = get_count(counts_dir, format_name, bulk_path)
         except Exception:
             # With the full error, so the log says why
             log.exception(
@@ -465,7 +437,7 @@ def export_all(
             failed.update((format_name, kind) for kind in kinds)
 
     try:
-        names = {entry.name for meta in counts.values() for entry in meta}
+        names = {entry.name for count in counts.values() for entry in count.cards}
         cards = read_cards(bulk_path, names)
     except Exception:
         log.exception(
@@ -474,11 +446,11 @@ def export_all(
         failed.update(all_lists)
         counts = {}
 
-    for format_name, meta in counts.items():
+    for format_name, count in counts.items():
         for kind in kinds:
             try:
                 export_format(
-                    conn, format_name, kind, meta, cards, out_dir, read_text, symbols
+                    format_name, kind, count, cards, out_dir, read_text, symbols
                 )
             except Exception:
                 name = config.list_name(format_name, kind)
@@ -606,17 +578,15 @@ def main() -> int:
                 "Could not measure new sets' symbols - their creatures aren't "
                 "asked their types"
             )
-        with get_connection() as conn:
-            init_db(conn)
-            failed = export_all(
-                conn,
-                config.FORMATS,
-                config.LIST_KINDS,
-                config.EXPORT_DIR,
-                config.BULK_PATH,
-                read_text,
-                symbols,
-            )
+        failed = export_all(
+            config.FORMATS,
+            config.LIST_KINDS,
+            config.EXPORT_DIR,
+            config.COUNTS_DIR,
+            config.BULK_PATH,
+            read_text,
+            symbols,
+        )
         # After the lists, so their cards' pictures were read and saved.
         # Every card's picture is read by hand, by read_every_picture.py,
         # which takes hours; here only those it hasn't read, for a while.

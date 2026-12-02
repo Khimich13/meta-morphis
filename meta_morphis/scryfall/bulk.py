@@ -93,7 +93,7 @@ def update_bulk_file(path: Path) -> None:
 def _download(url: str, size: int, path: Path, made: float) -> None:
     """Downloads under a temporary name and checks the whole file unpacks
     before swapping it in, so a download cut short never replaces a good
-    copy - the same as write_json in export.py."""
+    copy - the same as write_json in utils/files.py."""
     path.parent.mkdir(parents=True, exist_ok=True)
     temp = path.with_name(path.name + ".tmp")
     try:

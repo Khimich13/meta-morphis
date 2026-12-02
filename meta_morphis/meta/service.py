@@ -1,43 +1,37 @@
 import logging
-import sqlite3
 from pathlib import Path
 
 from meta_morphis import config
-from meta_morphis.models.meta import MetaEntry
 from meta_morphis.scryfall.bulk import read_edhrec_ranks
 
 from .decklists import DeckCount, count_meta_cards
-from .repo import (
-    get_meta_from_cache,
-    save_meta_to_cache,
-    should_refresh_meta,
-    update_meta_timestamp,
-)
+from .saved_count import SavedCount, is_fresh, read_count, save_count
 
 log = logging.getLogger(__name__)
 
 
-def get_meta_cards(
-    conn: sqlite3.Connection, format_name: str, bulk_path: Path = config.BULK_PATH
-) -> list[MetaEntry]:
-    """Every card played in the format's decks, most played first - see
-    count_meta_cards - or for EDHREC_FORMATS the cards EDHREC ranks
-    highest, from Scryfall's card data at `bulk_path` - see
-    read_edhrec_ranks. It is saved in the database under the format's
-    name, with the day of its newest decks, and counted again after
-    META_REFRESH_RATE; a run that can't count the decks uses the last
-    count instead.
+def get_count(
+    counts_dir: Path, format_name: str, bulk_path: Path = config.BULK_PATH
+) -> SavedCount:
+    """The format's count of its decks: every card played in them, most
+    played first - see count_meta_cards - or for EDHREC_FORMATS the cards
+    EDHREC ranks highest, from Scryfall's card data at `bulk_path` - see
+    read_edhrec_ranks. It is saved in `counts_dir`, with the day of its
+    newest decks, and counted again after META_REFRESH_RATE. A run that
+    can't count the decks uses the last count instead, which keeps the
+    time it was made, so the export can tell how old it is.
     """
-    # Validated before the cache check, so an unknown format always fails
-    # the same way - otherwise a leftover cache row for it would be served
-    # silently, and no row would mean an empty count
+    # Validated before the saved count is read, so an unknown format
+    # always fails the same way - otherwise a leftover count for it would
+    # be served silently, and no count would mean an empty one
     if format_name not in config.FORMATS:
         known = ", ".join(config.FORMATS)
         raise ValueError(f"Unknown format {format_name!r}, expected one of: {known}")
 
-    if not should_refresh_meta(conn, format_name):
+    saved = read_count(counts_dir, format_name)
+    if saved is not None and is_fresh(saved):
         log.info(f"Using the {format_name} decks counted earlier")
-        return get_meta_from_cache(conn, format_name)
+        return saved
 
     if format_name in config.EDHREC_FORMATS:
         # With no day of its newest decks: Scryfall doesn't say how
@@ -49,13 +43,9 @@ def get_meta_cards(
     if count is None or not count.cards:
         # Why was logged by count_meta_cards or read_edhrec_ranks
         log.warning(f"Could not count the {format_name} decks")
-        cached = get_meta_from_cache(conn, format_name)
-        if cached:
+        if saved is not None:
             log.warning("Using the last count instead")
-            return cached
+            return saved
         raise RuntimeError(f"The {format_name} decks were never counted")
 
-    with conn:
-        save_meta_to_cache(conn, count.cards, format_name)
-        update_meta_timestamp(conn, format_name, count.decks_to)
-    return count.cards
+    return save_count(counts_dir, format_name, count)

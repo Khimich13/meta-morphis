@@ -37,7 +37,7 @@ jobs:
 
       # Keep the data folder and the exported card files between runs.
       # The data folder holds the last 30 days of decklists, downloaded
-      # once each, the database of each format's count, and Scryfall's
+      # once each, each format's last count of them, and Scryfall's
       # card data, downloaded again only when Scryfall has made a newer
       # file; the card files let a format that fails today keep
       # publishing its last good list. Each run saves under its own name; the next run

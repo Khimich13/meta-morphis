@@ -1,4 +1,3 @@
-import os
 from pathlib import Path
 
 DAY = 24 * 60 * 60
@@ -104,11 +103,14 @@ EXPORT_STALE_AFTER = 3 * DAY
 # export still uses the old file: cards change little in a week.
 SCRYFALL_STALE_AFTER = 7 * DAY
 
-# Database
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
-DB_PATH = Path(os.environ.get("META_MORPHIS_DB") or PROJECT_ROOT / "data" / "cards.db")
 
-# The last downloaded copy of Scryfall's card data, next to the database,
+# Each format's last count of its decks, a JSON file each - see
+# meta/saved_count.py. Kept between runs, like everything in data/,
+# which the daily run caches and git ignores.
+COUNTS_DIR = PROJECT_ROOT / "data" / "counts"
+
+# The last downloaded copy of Scryfall's card data, next to the counts,
 # so the daily run keeps it between runs too
 BULK_PATH = PROJECT_ROOT / "data" / "default-cards.jsonl.gz"
 
@@ -117,7 +119,7 @@ BULK_PATH = PROJECT_ROOT / "data" / "default-cards.jsonl.gz"
 DECKLISTS_DIR = PROJECT_ROOT / "data" / "decklists"
 
 # Where each printing's name was found in its text box, read from its
-# picture - see name_in_text.py. Kept in git, unlike the database: the
+# picture - see name_in_text.py. Kept in git, unlike data/: the
 # first reading of every card takes hours, and the daily run reads only
 # printings missing from it.
 NAME_IN_TEXT_PATH = PROJECT_ROOT / "meta_morphis" / "name_in_text.json"

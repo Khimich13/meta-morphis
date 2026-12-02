@@ -1,4 +1,3 @@
-import sqlite3
 import time
 from datetime import date
 from pathlib import Path
@@ -6,15 +5,10 @@ from pathlib import Path
 import pytest
 from pytest import MonkeyPatch
 
+from meta_morphis import config
 from meta_morphis.meta.decklists import DeckCount
-from meta_morphis.meta.repo import (
-    get_decks_to,
-    get_meta_from_cache,
-    get_meta_timestamp,
-    save_meta_to_cache,
-    update_meta_timestamp,
-)
-from meta_morphis.meta.service import get_meta_cards
+from meta_morphis.meta.saved_count import read_count, save_count
+from meta_morphis.meta.service import get_count
 from meta_morphis.models.meta import MetaEntry
 
 
@@ -31,93 +25,93 @@ def _counted(monkeypatch: MonkeyPatch, meta: list[MetaEntry] | None) -> list[str
     return asked
 
 
-def _saved(conn: sqlite3.Connection, *names: str, at: int | None = None) -> None:
-    """A count of these cards saved for Pauper, at `at` (Unix time)"""
+def _saved(
+    counts_dir: Path, monkeypatch: MonkeyPatch, *names: str, at: int | None = None
+) -> None:
+    """A count of these cards saved for Pauper, to the decks of
+    2026-11-01, at `at` (Unix time), or now"""
     meta = [MetaEntry(name, rank, 0, 0) for rank, name in enumerate(names, start=1)]
-    with conn:
-        save_meta_to_cache(conn, meta, "pauper")
-        update_meta_timestamp(conn, "pauper", date(2026, 11, 1))
+    with monkeypatch.context() as m:
         if at is not None:
-            conn.execute("UPDATE meta_refresh SET last_updated = ?", (at,))
+            m.setattr(time, "time", lambda: at)
+        save_count(counts_dir, "pauper", DeckCount(meta, date(2026, 11, 1)))
 
 
 def test_a_recent_count_is_used_without_counting_again(
-    conn: sqlite3.Connection, monkeypatch: MonkeyPatch
+    tmp_path: Path, monkeypatch: MonkeyPatch
 ) -> None:
-    _saved(conn, "Hydroblast")
+    _saved(tmp_path, monkeypatch, "Hydroblast")
     asked = _counted(monkeypatch, [MetaEntry("Ponder", 1)])
 
-    result = get_meta_cards(conn, "pauper")
+    result = get_count(tmp_path, "pauper")
 
-    assert [m.name for m in result] == ["Hydroblast"]
+    assert [m.name for m in result.cards] == ["Hydroblast"]
     assert asked == []
 
 
-def test_an_old_count_is_replaced(
-    conn: sqlite3.Connection, monkeypatch: MonkeyPatch
-) -> None:
-    _saved(conn, "Hydroblast", at=int(time.time()) - 2 * 24 * 60 * 60)
+def test_an_old_count_is_replaced(tmp_path: Path, monkeypatch: MonkeyPatch) -> None:
+    _saved(tmp_path, monkeypatch, "Hydroblast", at=int(time.time()) - 2 * config.DAY)
     asked = _counted(monkeypatch, [MetaEntry("Ponder", 1, 40.0, 3.9)])
 
-    result = get_meta_cards(conn, "pauper")
+    result = get_count(tmp_path, "pauper")
 
     assert asked == ["pauper"]
-    assert result == [MetaEntry("Ponder", 1, 40.0, 3.9)]
-    assert get_meta_from_cache(conn, "pauper") == result
-    assert abs(time.time() - (get_meta_timestamp(conn, "pauper") or 0)) < 60
-    assert get_decks_to(conn, "pauper") == "2026-11-19"
+    assert result.cards == [MetaEntry("Ponder", 1, 40.0, 3.9)]
+    assert result.decks_to == "2026-11-19"
+    assert abs(time.time() - result.counted_at) < 60
+    assert read_count(tmp_path, "pauper") == result
 
 
 @pytest.mark.parametrize("count", [None, []])
 def test_a_failed_or_empty_count_uses_the_last_one(
-    conn: sqlite3.Connection,
+    tmp_path: Path,
     monkeypatch: MonkeyPatch,
     caplog: pytest.LogCaptureFixture,
     count: list[MetaEntry] | None,
 ) -> None:
     # None: the archive couldn't be listed; []: it had no decks
-    counted_at = int(time.time()) - 2 * 24 * 60 * 60
-    _saved(conn, "Hydroblast", at=counted_at)
+    counted_at = int(time.time()) - 2 * config.DAY
+    _saved(tmp_path, monkeypatch, "Hydroblast", at=counted_at)
     _counted(monkeypatch, count)
 
-    result = get_meta_cards(conn, "pauper")
+    result = get_count(tmp_path, "pauper")
 
-    assert [m.name for m in result] == ["Hydroblast"]
+    assert [m.name for m in result.cards] == ["Hydroblast"]
     # Still the old time, so the export can tell how old the count is,
     # and still the day of the old count's newest decks
-    assert get_meta_timestamp(conn, "pauper") == counted_at
-    assert get_decks_to(conn, "pauper") == "2026-11-01"
+    assert result.counted_at == counted_at
+    assert result.decks_to == "2026-11-01"
+    # Nor is the saved count replaced
+    assert read_count(tmp_path, "pauper") == result
     assert "Could not count the pauper decks" in caplog.text
 
 
 def test_a_failed_count_with_none_before_fails(
-    conn: sqlite3.Connection, monkeypatch: MonkeyPatch
+    tmp_path: Path, monkeypatch: MonkeyPatch
 ) -> None:
     _counted(monkeypatch, None)
 
     with pytest.raises(RuntimeError, match="pauper decks were never counted"):
-        get_meta_cards(conn, "pauper")
+        get_count(tmp_path, "pauper")
 
 
-# Validated before the cache check, so a leftover row for a format no
-# longer in config can't be served silently
+# Validated before the saved count is read, so a leftover count for a
+# format no longer in config can't be served silently
 @pytest.mark.parametrize("saved", [False, True])
 def test_an_unknown_format_fails(
-    conn: sqlite3.Connection, monkeypatch: MonkeyPatch, saved: bool
+    tmp_path: Path, monkeypatch: MonkeyPatch, saved: bool
 ) -> None:
     if saved:
-        with conn:
-            save_meta_to_cache(conn, [MetaEntry("Brainstorm", 1)], "legacy")
-            update_meta_timestamp(conn, "legacy", None)
+        save_count(tmp_path, "legacy", DeckCount([MetaEntry("Brainstorm", 1)], None))
     asked = _counted(monkeypatch, [MetaEntry("Brainstorm", 1)])
 
     with pytest.raises(ValueError, match="legacy"):
-        get_meta_cards(conn, "legacy")
+        get_count(tmp_path, "legacy")
     assert asked == []
 
 
 def test_commander_is_ranked_from_scryfalls_card_data(
-    conn: sqlite3.Connection, monkeypatch: MonkeyPatch
+    tmp_path: Path, monkeypatch: MonkeyPatch
 ) -> None:
     asked = _counted(monkeypatch, [MetaEntry("Ponder", 1)])
     read: list[tuple[Path, str, int]] = []
@@ -128,44 +122,12 @@ def test_commander_is_ranked_from_scryfalls_card_data(
 
     monkeypatch.setattr("meta_morphis.meta.service.read_edhrec_ranks", fake_ranks)
 
-    result = get_meta_cards(conn, "commander", Path("cards.jsonl.gz"))
+    result = get_count(tmp_path, "commander", Path("cards.jsonl.gz"))
 
-    assert [m.name for m in result] == ["Sol Ring", "Command Tower"]
+    assert [m.name for m in result.cards] == ["Sol Ring", "Command Tower"]
     assert read == [(Path("cards.jsonl.gz"), "commander", 1000)]
     # Not counted from Magic Online's decklists
     assert asked == []
-    assert get_meta_from_cache(conn, "commander") == result
     # Scryfall doesn't say how recent EDHREC's rank is
-    assert get_meta_timestamp(conn, "commander") is not None
-    assert get_decks_to(conn, "commander") is None
-
-
-def test_a_card_with_no_numbers_is_saved_too(
-    conn: sqlite3.Connection, monkeypatch: MonkeyPatch
-) -> None:
-    _counted(monkeypatch, [MetaEntry("Weird Row")])
-
-    get_meta_cards(conn, "pauper")
-
-    row = conn.execute(
-        "SELECT rank, percent, avg_copies FROM meta WHERE name = ?", ("Weird Row",)
-    ).fetchone()
-    assert row == (None, None, None)
-
-
-# Read back through a second connection, which only sees committed data -
-# the shared `conn` fixture can't tell whether a write was ever committed
-def test_a_new_count_is_committed(db_file: Path, monkeypatch: MonkeyPatch) -> None:
-    _counted(monkeypatch, [MetaEntry("Lightning Bolt", 1, 25.0, 3.5)])
-
-    writer = sqlite3.connect(db_file)
-    get_meta_cards(writer, "pauper")
-    writer.close()
-
-    reader = sqlite3.connect(db_file)
-    cached = get_meta_from_cache(reader, "pauper")
-    last_updated = get_meta_timestamp(reader, "pauper")
-    reader.close()
-
-    assert [m.name for m in cached] == ["Lightning Bolt"]
-    assert abs(time.time() - (last_updated or 0)) < 60
+    assert result.decks_to is None
+    assert read_count(tmp_path, "commander") == result

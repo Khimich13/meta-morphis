@@ -43,7 +43,7 @@ like an app, and works offline once a list has been opened.
 - **`meta_morphis/`** (Python) counts the most played cards of each
   format in the last 30 days of decklists Magic Online publishes, from
   [fbettega's archive](https://github.com/fbettega/MTG_decklistcache) on
-  GitHub, keeping the count in a SQLite database. Commander's, which
+  GitHub, keeping each format's last count in a JSON file. Commander's, which
   Magic Online publishes no decks of, follow EDHREC's rank of each card,
   which Scryfall's card data carries. It reads each card's
   data from Scryfall's daily file of every card, downloaded only when

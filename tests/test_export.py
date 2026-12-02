@@ -1,8 +1,6 @@
-import errno
 import io
 import json
 import logging
-import sqlite3
 from collections.abc import Callable
 from pathlib import Path
 from typing import Any
@@ -27,9 +25,9 @@ from meta_morphis.export import (
     read_new_pictures,
     report_left_out,
     sides_to_read,
-    write_json,
 )
 from meta_morphis.export_card import build_card, image_urls
+from meta_morphis.meta.saved_count import SavedCount
 from meta_morphis.models.card import Card
 from meta_morphis.models.meta import MetaEntry
 from meta_morphis.name_in_text import READER_VERSION, NameInText, ReadText
@@ -42,17 +40,12 @@ FETCHED = 1792264683
 
 
 def _list_fetched(
-    monkeypatch: MonkeyPatch, fetched: int | None, now: int = FETCHED + 60
-) -> None:
-    """The format's decks were counted at `fetched`, to the decks of the
-    day before, and it is `now`"""
-    monkeypatch.setattr(
-        "meta_morphis.export.get_meta_timestamp", lambda conn, name: fetched
-    )
-    monkeypatch.setattr(
-        "meta_morphis.export.get_decks_to", lambda conn, name: "2026-10-16"
-    )
+    monkeypatch: MonkeyPatch, meta: list[MetaEntry], now: int = FETCHED + 60
+) -> SavedCount:
+    """The format's count of these cards, made at FETCHED to the decks of
+    the day before; it is `now`"""
     monkeypatch.setattr("meta_morphis.export.time.time", lambda: now)
+    return SavedCount(counted_at=FETCHED, decks_to="2026-10-16", cards=meta)
 
 
 def _symbol_picture(
@@ -262,17 +255,16 @@ def _on_list(*cards: Card) -> tuple[list[MetaEntry], dict[str, Card]]:
 
 
 def test_export_format_writes_the_file(
-    conn: sqlite3.Connection,
     tmp_path: Path,
     monkeypatch: MonkeyPatch,
     caplog: pytest.LogCaptureFixture,
 ) -> None:
     meta, cards = _on_list(Card.from_raw(_raw("Lórien Revealed", oracle_id="l")))
-    _list_fetched(monkeypatch, FETCHED)
+    count = _list_fetched(monkeypatch, meta)
     monkeypatch.setattr(config, "EXPORT_MIN_CARDS", 1)
 
     caplog.set_level(logging.INFO)
-    path = export_format(conn, "pauper", "all", meta, cards, tmp_path / "data")
+    path = export_format("pauper", "all", count, cards, tmp_path / "data")
 
     assert path == tmp_path / "data" / "pauper.json"
     assert f"Wrote {path}: 1 card" in caplog.text
@@ -309,41 +301,20 @@ def test_export_format_writes_the_file(
 
 # A failed fetch must not replace the file with an empty or half-empty one
 def test_export_format_fails_with_too_few_cards(
-    conn: sqlite3.Connection, tmp_path: Path, monkeypatch: MonkeyPatch
+    tmp_path: Path, monkeypatch: MonkeyPatch
 ) -> None:
     meta, cards = _on_list(Card.from_raw(_raw("Hydroblast", oracle_id="h")))
-    _list_fetched(monkeypatch, FETCHED)
+    count = _list_fetched(monkeypatch, meta)
     monkeypatch.setattr(config, "EXPORT_MIN_CARDS", 2)
 
     with pytest.raises(RuntimeError, match="Only 1 usable cards"):
-        export_format(conn, "pauper", "all", meta, cards, tmp_path / "data")
+        export_format("pauper", "all", count, cards, tmp_path / "data")
 
     assert not (tmp_path / "data" / "pauper.json").exists()
 
 
-def test_write_json_keeps_the_old_file_when_writing_fails(
-    tmp_path: Path, monkeypatch: MonkeyPatch
-) -> None:
-    path = tmp_path / "pauper.json"
-    path.write_text('{"old": true}', encoding="utf-8")
-    real_write_text = Path.write_text
-
-    def disk_full(self: Path, text: str, *args: Any, **kwargs: Any) -> int:
-        # Half the file gets written, then the disk is full
-        real_write_text(self, text[: len(text) // 2], *args, **kwargs)
-        raise OSError(errno.ENOSPC, "No space left on device")
-
-    monkeypatch.setattr(Path, "write_text", disk_full)
-    with pytest.raises(OSError, match="No space left"):
-        write_json(path, {"format": "pauper", "cards": []})
-
-    assert json.loads(path.read_text(encoding="utf-8")) == {"old": True}
-    # Nor is the half-written file left behind to be published
-    assert list(tmp_path.iterdir()) == [path]
-
-
 def test_export_format_exports_the_cards_on_its_list(
-    conn: sqlite3.Connection, tmp_path: Path, monkeypatch: MonkeyPatch
+    tmp_path: Path, monkeypatch: MonkeyPatch
 ) -> None:
     # read_cards found cards for every list; this list has two of them,
     # one spelled another way, and a name no card was found for
@@ -357,10 +328,10 @@ def test_export_format_exports_the_cards_on_its_list(
         MetaEntry(name="Lightning Bolt"),
         MetaEntry(name="Lightnig Bolt"),
     ]
-    _list_fetched(monkeypatch, FETCHED)
+    count = _list_fetched(monkeypatch, meta)
     monkeypatch.setattr(config, "EXPORT_MIN_CARDS", 1)
 
-    path = export_format(conn, "pauper", "all", meta, cards, tmp_path)
+    path = export_format("pauper", "all", count, cards, tmp_path)
 
     written = json.loads(path.read_text(encoding="utf-8"))["cards"]
     assert [card["name"] for card in written] == ["Lightning Bolt", "Lórien Revealed"]
@@ -368,7 +339,6 @@ def test_export_format_exports_the_cards_on_its_list(
 
 @pytest.mark.parametrize("age_days, publishes", [(2, True), (3, True), (4, False)])
 def test_export_format_refuses_an_old_list(
-    conn: sqlite3.Connection,
     tmp_path: Path,
     monkeypatch: MonkeyPatch,
     age_days: int,
@@ -378,32 +348,22 @@ def test_export_format_refuses_an_old_list(
     # so GitHub reports it, rather than publish the old list again
     meta, cards = _on_list(Card.from_raw(_raw("Hydroblast", oracle_id="h")))
     monkeypatch.setattr(config, "EXPORT_MIN_CARDS", 1)
-    _list_fetched(monkeypatch, FETCHED, now=FETCHED + age_days * 24 * 60 * 60)
+    count = _list_fetched(monkeypatch, meta, now=FETCHED + age_days * config.DAY)
 
     if publishes:
-        export_format(conn, "pauper", "all", meta, cards, tmp_path)
+        export_format("pauper", "all", count, cards, tmp_path)
         assert (tmp_path / "pauper.json").exists()
     else:
         with pytest.raises(RuntimeError, match="4 days ago - not publishing"):
-            export_format(conn, "pauper", "all", meta, cards, tmp_path)
+            export_format("pauper", "all", count, cards, tmp_path)
         assert not (tmp_path / "pauper.json").exists()
-
-
-def test_export_format_fails_without_any_list(
-    conn: sqlite3.Connection, tmp_path: Path, monkeypatch: MonkeyPatch
-) -> None:
-    _list_fetched(monkeypatch, None)
-
-    with pytest.raises(RuntimeError, match="pauper decks were never counted"):
-        export_format(conn, "pauper", "all", [], {}, tmp_path)
 
 
 FakeExport = Callable[
     [
-        sqlite3.Connection,
         str,
         str,
-        list[MetaEntry],
+        SavedCount,
         dict[str, Card],
         Path,
         ReadText,
@@ -417,10 +377,9 @@ def _fake_export(fails: tuple[str, ...] = ()) -> FakeExport:
     """export_format that writes an empty file, or fails for the named lists"""
 
     def fake_export(
-        conn: sqlite3.Connection,
         format_name: str,
         kind: str,
-        meta: list[MetaEntry],
+        count: SavedCount,
         cards: dict[str, Card],
         out_dir: Path,
         read_text: ReadText,
@@ -436,7 +395,9 @@ def _fake_export(fails: tuple[str, ...] = ()) -> FakeExport:
     return fake_export
 
 
-# Where export_all is told Scryfall's card data is; read_cards is faked
+# Where export_all is told the counts and Scryfall's card data are;
+# get_count and read_cards are faked
+COUNTS = Path("counts")
 BULK = Path("cards.jsonl.gz")
 
 
@@ -449,11 +410,13 @@ def _lists_and_cards(
     the formats in `unreachable`; read_cards finds nothing. Returns the
     names read_cards was asked about, a set for each time it was called."""
 
-    def fake_meta(conn: sqlite3.Connection, format_name: str, bulk_path: Path) -> Any:
+    def fake_count(counts_dir: Path, format_name: str, bulk_path: Path) -> SavedCount:
+        assert counts_dir == COUNTS
         assert bulk_path == BULK
         if format_name in unreachable:
             raise RuntimeError("The pauper decks were never counted")
-        return [MetaEntry(name=card) for card in (counts or {}).get(format_name, [])]
+        meta = [MetaEntry(name=card) for card in (counts or {}).get(format_name, [])]
+        return SavedCount(counted_at=FETCHED, decks_to=None, cards=meta)
 
     asked: list[set[str]] = []
 
@@ -462,13 +425,13 @@ def _lists_and_cards(
         asked.append(set(names))
         return {}
 
-    monkeypatch.setattr("meta_morphis.export.get_meta_cards", fake_meta)
+    monkeypatch.setattr("meta_morphis.export.get_count", fake_count)
     monkeypatch.setattr("meta_morphis.export.read_cards", fake_read)
     return asked
 
 
 def test_export_all_keeps_going_when_one_list_fails(
-    conn: sqlite3.Connection, tmp_path: Path, monkeypatch: MonkeyPatch
+    tmp_path: Path, monkeypatch: MonkeyPatch
 ) -> None:
     # Modern's lands list was exported before and now fails; Standard's
     # "all" list never worked
@@ -479,7 +442,7 @@ def test_export_all_keeps_going_when_one_list_fails(
     )
 
     failed = export_all(
-        conn, ["pauper", "modern", "standard"], ["all", "lands"], tmp_path, BULK
+        ["pauper", "modern", "standard"], ["all", "lands"], tmp_path, COUNTS, BULK
     )
 
     assert failed == ["modern-lands", "standard"]
@@ -497,7 +460,7 @@ def test_export_all_keeps_going_when_one_list_fails(
 
 
 def test_export_all_removes_a_half_written_file_of_a_killed_run(
-    conn: sqlite3.Connection, tmp_path: Path, monkeypatch: MonkeyPatch
+    tmp_path: Path, monkeypatch: MonkeyPatch
 ) -> None:
     # The last run was killed while writing pauper.json; its temporary
     # file is still there, and the finished file from the run before
@@ -509,7 +472,7 @@ def test_export_all_removes_a_half_written_file_of_a_killed_run(
     _lists_and_cards(monkeypatch)
     monkeypatch.setattr("meta_morphis.export.export_format", _fake_export(("pauper",)))
 
-    export_all(conn, ["pauper"], ["all"], tmp_path, BULK)
+    export_all(["pauper"], ["all"], tmp_path, COUNTS, BULK)
 
     # The half-written file is gone, not published; the old file stays
     assert sorted(f.name for f in tmp_path.iterdir()) == [
@@ -525,19 +488,19 @@ def test_export_all_removes_a_half_written_file_of_a_killed_run(
 
 
 def test_export_all_reports_no_failures(
-    conn: sqlite3.Connection, tmp_path: Path, monkeypatch: MonkeyPatch
+    tmp_path: Path, monkeypatch: MonkeyPatch
 ) -> None:
     _lists_and_cards(monkeypatch)
     monkeypatch.setattr("meta_morphis.export.export_format", _fake_export())
 
-    assert export_all(conn, ["pauper"], ["all", "creatures"], tmp_path, BULK) == []
+    assert export_all(["pauper"], ["all", "creatures"], tmp_path, COUNTS, BULK) == []
     assert (tmp_path / "pauper-creatures.json").exists()
     formats = json.loads((tmp_path / "formats.json").read_text(encoding="utf-8"))
     assert formats == {"formats": ["pauper"], "lists": {"pauper": ["all", "creatures"]}}
 
 
 def test_export_all_reads_the_card_data_once_for_every_format(
-    conn: sqlite3.Connection, tmp_path: Path, monkeypatch: MonkeyPatch
+    tmp_path: Path, monkeypatch: MonkeyPatch
 ) -> None:
     asked = _lists_and_cards(
         monkeypatch,
@@ -545,13 +508,13 @@ def test_export_all_reads_the_card_data_once_for_every_format(
     )
     monkeypatch.setattr("meta_morphis.export.export_format", _fake_export())
 
-    export_all(conn, ["pauper", "modern"], ["all", "lands"], tmp_path, BULK)
+    export_all(["pauper", "modern"], ["all", "lands"], tmp_path, COUNTS, BULK)
 
     assert asked == [{"Lightning Bolt", "Bojuka Bog", "Ragavan"}]
 
 
 def test_export_all_keeps_going_when_a_format_cant_be_counted(
-    conn: sqlite3.Connection, tmp_path: Path, monkeypatch: MonkeyPatch
+    tmp_path: Path, monkeypatch: MonkeyPatch
 ) -> None:
     asked = _lists_and_cards(
         monkeypatch,
@@ -561,7 +524,7 @@ def test_export_all_keeps_going_when_a_format_cant_be_counted(
     monkeypatch.setattr("meta_morphis.export.export_format", _fake_export())
 
     # Every list of the format fails, reported in the order of the lists
-    failed = export_all(conn, ["pauper", "modern"], ["all", "lands"], tmp_path, BULK)
+    failed = export_all(["pauper", "modern"], ["all", "lands"], tmp_path, COUNTS, BULK)
 
     assert failed == ["pauper", "pauper-lands"]
     assert asked == [{"Ragavan, Nimble Pilferer"}]
@@ -570,7 +533,7 @@ def test_export_all_keeps_going_when_a_format_cant_be_counted(
 
 
 def test_export_all_without_card_data_keeps_every_file(
-    conn: sqlite3.Connection, tmp_path: Path, monkeypatch: MonkeyPatch
+    tmp_path: Path, monkeypatch: MonkeyPatch
 ) -> None:
     # No copy of Scryfall's card data was ever downloaded
     def read_cards_without_a_file(path: Path, names: set[str]) -> dict[str, Card]:
@@ -581,7 +544,7 @@ def test_export_all_without_card_data_keeps_every_file(
     monkeypatch.setattr("meta_morphis.export.read_cards", read_cards_without_a_file)
     monkeypatch.setattr("meta_morphis.export.export_format", _fake_export())
 
-    failed = export_all(conn, ["pauper"], ["all", "lands"], tmp_path, BULK)
+    failed = export_all(["pauper"], ["all", "lands"], tmp_path, COUNTS, BULK)
 
     assert failed == ["pauper", "pauper-lands"]
     old = json.loads((tmp_path / "pauper.json").read_text(encoding="utf-8"))
@@ -763,7 +726,6 @@ def test_list_changes_ignores_spelling_and_order() -> None:
 
 
 def _export_twice(
-    conn: sqlite3.Connection,
     tmp_path: Path,
     monkeypatch: MonkeyPatch,
     before: list[str],
@@ -771,25 +733,23 @@ def _export_twice(
 ) -> None:
     """Exports Pauper's "all" list with the cards `before`, if any, and
     then with the cards `after`"""
-    _list_fetched(monkeypatch, FETCHED)
     monkeypatch.setattr(config, "EXPORT_MIN_CARDS", 1)
     for names in (before, after):
         if names:
             meta, cards = _on_list(
                 *(Card.from_raw(_raw(name, oracle_id=name)) for name in names)
             )
-            export_format(conn, "pauper", "all", meta, cards, tmp_path)
+            count = _list_fetched(monkeypatch, meta)
+            export_format("pauper", "all", count, cards, tmp_path)
 
 
 def test_export_format_logs_cards_that_entered_and_left(
-    conn: sqlite3.Connection,
     tmp_path: Path,
     monkeypatch: MonkeyPatch,
     caplog: pytest.LogCaptureFixture,
 ) -> None:
     caplog.set_level(logging.INFO)
     _export_twice(
-        conn,
         tmp_path,
         monkeypatch,
         ["Hydroblast", "Ponder"],
@@ -801,26 +761,24 @@ def test_export_format_logs_cards_that_entered_and_left(
 
 
 def test_export_format_logs_an_unchanged_list(
-    conn: sqlite3.Connection,
     tmp_path: Path,
     monkeypatch: MonkeyPatch,
     caplog: pytest.LogCaptureFixture,
 ) -> None:
     caplog.set_level(logging.INFO)
-    _export_twice(conn, tmp_path, monkeypatch, ["Hydroblast"], ["Hydroblast"])
+    _export_twice(tmp_path, monkeypatch, ["Hydroblast"], ["Hydroblast"])
 
     assert "The pauper list did not change" in caplog.text
 
 
 def test_a_first_export_logs_no_changes(
-    conn: sqlite3.Connection,
     tmp_path: Path,
     monkeypatch: MonkeyPatch,
     caplog: pytest.LogCaptureFixture,
 ) -> None:
     # No file yet: every card would count as "entered", which says nothing
     caplog.set_level(logging.INFO)
-    _export_twice(conn, tmp_path, monkeypatch, [], ["Hydroblast", "Ponder"])
+    _export_twice(tmp_path, monkeypatch, [], ["Hydroblast", "Ponder"])
 
     assert "entered" not in caplog.text
     assert "did not change" not in caplog.text

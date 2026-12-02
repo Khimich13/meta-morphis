@@ -23,9 +23,10 @@ import time
 from concurrent.futures import ThreadPoolExecutor, as_completed
 
 from meta_morphis import config
-from meta_morphis.export import load_name_in_text, sides_to_read, write_json
+from meta_morphis.export import load_name_in_text, sides_to_read
 from meta_morphis.name_in_text import NameInText, fetch_game_words
 from meta_morphis.scryfall.bulk import read_every_card
+from meta_morphis.utils.files import write_json
 from meta_morphis.utils.text import card_count
 
 log = logging.getLogger(__name__)
