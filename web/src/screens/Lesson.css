@@ -179,7 +179,7 @@
 
 /* The full card is upright: as wide as fits in the height left */
 .covered-question .question-line {
-  width: min(100cqw, (100cqh - var(--line) - 8px) * 488 / 680);
+  width: min(100cqw, (100cqh - var(--line) - 8px) * var(--card-ratio));
 }
 
 /* Landscape artwork is as wide as the screen except on the shortest
@@ -258,7 +258,7 @@
 
 .covered-card-box {
   position: relative;
-  width: min(100cqw, 100cqh * 488 / 680);
+  width: min(100cqw, 100cqh * var(--card-ratio));
   /* Turns into the full card after answering, see below */
   view-transition-name: card-whole;
 }
@@ -291,10 +291,9 @@
 /* Only the picture itself, not the enlarged one opened from it */
 .picture > .card-picture {
   /* Exactly the card's size: the full width of the box, or less if the
-     height runs out first (the height is 680/488 of the width). Because
-     the picture's box matches the card, its rounded corners land on the
-     card's own corners. */
-  width: min(100cqw, 100cqh * 488 / 680);
+     height runs out first. Because the picture's box matches the card,
+     its rounded corners land on the card's own corners. */
+  width: min(100cqw, 100cqh * var(--card-ratio));
 }
 
 /* Behind the large view that turning the phone opened (see useOpenOnTurn
@@ -503,8 +502,8 @@
    the same way as .picture > .card-picture above; the art box's place on
    it, as shares of its width and height, comes from the card's file. */
 .art-target {
-  --width: min(100cqw, 100cqh * 488 / 680);
-  --height: calc(var(--width) * 680 / 488);
+  --width: min(100cqw, 100cqh * var(--card-ratio));
+  --height: calc(var(--width) / (var(--card-ratio)));
   position: absolute;
   left: calc((100cqw - var(--width)) / 2 + var(--width) * var(--box-left));
   top: calc(var(--height) * var(--box-top));

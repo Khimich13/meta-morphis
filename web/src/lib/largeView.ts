@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 
+import { prefersLessMotion } from './motion';
+
 /** How long the large view takes to close; keep in step with .closing in LargeView.css */
 export const CLOSE_TIME = 300;
 
@@ -37,7 +39,7 @@ export function useLargeView() {
   useEffect(() => {
     if (state !== 'open') return;
     const onBack = () => {
-      const still = atOnce.current || matchMedia('(prefers-reduced-motion: reduce)').matches;
+      const still = atOnce.current || prefersLessMotion();
       setState(still ? 'closed' : 'closing');
     };
     window.addEventListener('popstate', onBack);

@@ -15,7 +15,7 @@
   width: 100%;
   height: auto;
   /* A card's proportions, so nothing jumps while pictures load */
-  aspect-ratio: 488 / 680;
+  aspect-ratio: var(--card-ratio);
   /* Real cards have rounded corners; this hides the scan's background in them */
   border-radius: 4.75% / 3.5%;
   /* A faint card shape while the picture loads, instead of a gap that

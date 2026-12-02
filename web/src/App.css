@@ -14,6 +14,13 @@ html {
      in dark mode. No tint, so it suits cards of every color. */
   --page: #eef0f2;
   background: var(--page);
+  /* A card's shape, its width over its height: Scryfall's pictures are
+     488 by 680 (CARD_RATIO in lib/cards.ts is the same). Left as two
+     numbers, not a calc(), so it works as an aspect-ratio too. Times a
+     height, it gives a card's width; a width divided by it gives the
+     height, but only with it in brackets: x / (var(--card-ratio)).
+     Without them, the width is divided by 488 and then by 680. */
+  --card-ratio: 488 / 680;
 }
 
 @media (prefers-color-scheme: dark) {

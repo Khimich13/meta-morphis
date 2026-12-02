@@ -4,6 +4,7 @@
 
 import { useTransformInit } from 'react-zoom-pan-pinch';
 
+import { prefersLessMotion } from '../lib/motion';
 import type { TurnBack, TurnedFrom } from './OpenOnTurn';
 
 /** How long the card takes to reach its new size, about as long as the phone's own turn, in ms */
@@ -162,7 +163,7 @@ export default function EaseNewSize({
       // change of size, as the screen settles.
       const back = turnBack !== undefined && !landscape && (turned || goingBack);
       const target = back ? turnBack.place() : null;
-      if (matchMedia('(prefers-reduced-motion: reduce)').matches || (back && target === null)) {
+      if (prefersLessMotion() || (back && target === null)) {
         if (back) turnBack.onDone();
         return;
       }
@@ -205,7 +206,7 @@ export default function EaseNewSize({
     const startFromTurn = () => {
       if (turnedFrom === undefined || startedFromTurn || width === 0) return;
       startedFromTurn = true;
-      if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      if (prefersLessMotion()) {
         turnBack?.onArrived();
         return;
       }

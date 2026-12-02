@@ -231,8 +231,8 @@ html:has(.enlarged[open]) #app {
 /* An empty slot while skimming fast: a faint card shape, the same as a
    picture still loading, instead of a gap */
 .card-placeholder {
-  width: min(100%, 100cqh * 488 / 680);
-  aspect-ratio: 488 / 680;
+  width: min(100%, 100cqh * var(--card-ratio));
+  aspect-ratio: var(--card-ratio);
   border-radius: 4.75% / 3.5%;
   background: rgb(128 128 128 / 20%);
 }
@@ -313,10 +313,9 @@ html:has(.enlarged[open]) #app {
 }
 
 /* The card: as large as fits inside the view's padding - its full
-   width, or less if the height runs out first (a card is 680/488 times
-   as tall as it is wide) */
+   width, or less if the height runs out first */
 .enlarged .zoom-content {
-  width: min(100cqw, 100cqh * 488 / 680);
+  width: min(100cqw, 100cqh * var(--card-ratio));
 }
 
 /* A screen wider than tall (a computer, or a phone turned sideways):
@@ -345,7 +344,9 @@ html:has(.enlarged[open]) #app {
 @media (orientation: landscape) {
   .enlarged .zoom-content.horizontal {
     position: relative;
-    width: min(100cqw, 100cqh * 680 / 488);
+    width: min(100cqw, 100cqh / (var(--card-ratio)));
+    /* --card-ratio the other way up, written out: an aspect-ratio can't
+       divide by it */
     aspect-ratio: 680 / 488;
   }
 
@@ -356,7 +357,7 @@ html:has(.enlarged[open]) #app {
     position: absolute;
     top: 50%;
     left: 50%;
-    width: calc(100% * 488 / 680);
+    width: calc(100% * var(--card-ratio));
     transform: translate(-50%, -50%) rotate(90deg);
   }
 
@@ -446,7 +447,7 @@ html:has(.enlarged.closing[open]),
     position: absolute;
     right: 16px;
     bottom: calc(16px + var(--bottom-room));
-    max-width: calc((100cqw + 32px - min(100cqw, 100cqh * 680 / 488)) / 2 - 16px - 12px);
+    max-width: calc((100cqw + 32px - min(100cqw, 100cqh / (var(--card-ratio)))) / 2 - 16px - 12px);
     margin: 0;
     text-align: right;
     font-size: 0.9rem;
@@ -542,8 +543,11 @@ html:has(.enlarged.closing[open]),
    reaches the top, so the ✕ stays in the corner. */
 @media (orientation: portrait) {
   .enlarged .close {
-    --card-width: min(100cqw, 100cqh * 488 / 680);
-    top: max(8px, (var(--page-height, 100dvh) - var(--card-width) * 680 / 488) / 2 - 48px);
+    --card-width: min(100cqw, 100cqh * var(--card-ratio));
+    top: max(
+      8px,
+      (var(--page-height, 100dvh) - var(--card-width) / (var(--card-ratio))) / 2 - 48px
+    );
     right: calc((100cqw + 32px - var(--card-width)) / 2 - 12px);
   }
 }

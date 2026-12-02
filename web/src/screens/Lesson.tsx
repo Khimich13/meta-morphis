@@ -7,7 +7,8 @@ import CoveredCard from '../components/CoveredCard';
 import Feedback, { type Before } from '../components/Feedback';
 import LessonProgress from '../components/LessonProgress';
 import OptionButton, { AnswerLabel } from '../components/OptionButton';
-import { type Card, partOf } from '../lib/cards';
+import { type Card, CARD_RATIO, partOf } from '../lib/cards';
+import { prefersLessMotion } from '../lib/motion';
 import { cardStanding, localDay, type Progress, type Standing } from '../lib/progress';
 import {
   afterAnswer,
@@ -275,11 +276,6 @@ function Shown({ question }: { question: Question }) {
   }
 }
 
-/** The device asks for less motion: no animations after answering */
-function prefersLessMotion(): boolean {
-  return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-}
-
 /**
  * After a right answer: the full card grows a little and back, as if
  * settling into place. It only grows; the picture itself is untouched.
@@ -350,7 +346,7 @@ function useCardWidth(box: RefObject<HTMLDivElement | null>, shown: boolean): nu
     if (!shown || element === null) return;
     const observer = new ResizeObserver(([entry]) => {
       const room = entry.contentRect;
-      setWidth(Math.min(room.width, (room.height * 488) / 680));
+      setWidth(Math.min(room.width, room.height * CARD_RATIO));
     });
     observer.observe(element);
     return () => observer.disconnect();

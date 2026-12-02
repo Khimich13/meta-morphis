@@ -263,6 +263,12 @@ export function isHorizontal(card: Card, showingBack: boolean): boolean {
 }
 
 /**
+ * A card's shape, its width over its height: Scryfall's pictures are 488
+ * by 680. The CSS has the same as --card-ratio, in App.css.
+ */
+export const CARD_RATIO = 488 / 680;
+
+/**
  * Where the artwork is on a side printed sideways (split cards, Rooms),
  * in the picture as it is stored - upright, with the card's writing
  * running up the side: left, top, width, height, as shares of the

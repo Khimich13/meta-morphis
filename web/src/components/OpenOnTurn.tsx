@@ -10,6 +10,7 @@ import { flushSync } from 'react-dom';
 import type { Card } from '../lib/cards';
 import { useLandscape, useLandscapeAllowed } from '../lib/landscape';
 import type { useLargeView } from '../lib/largeView';
+import { prefersLessMotion } from '../lib/motion';
 import LargeView from './LargeView';
 import type { NameCover } from './NameCovers';
 
@@ -118,7 +119,7 @@ export function useOpenOnTurn(
   // LargeView.css), then the view closes
   useEffect(() => {
     if (goingBack !== 'landed' || !isOpen) return;
-    const fading = matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : FADE_IN_TIME;
+    const fading = prefersLessMotion() ? 0 : FADE_IN_TIME;
     // At once: the page has already brightened
     const timer = setTimeout(closeAtOnce, fading);
     return () => clearTimeout(timer);

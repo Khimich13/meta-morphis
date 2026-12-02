@@ -5,6 +5,9 @@
 
 import { type RefObject, useEffect, useLayoutEffect, useRef, useState } from 'react';
 
+import { CARD_RATIO } from './cards';
+import { prefersLessMotion } from './motion';
+
 /**
  * True while the page is zoomed in, which the app tries never to allow -
  * but should a browser zoom it anyway, the player must be able to undo it
@@ -44,9 +47,6 @@ export function mostColumns(width: number): number {
   return Math.min(MAX_COLUMNS, Math.max(1, Math.floor(width / MIN_CARD_ROOM)));
 }
 
-/** A card is this many times as tall as it is wide */
-const CARD_SHAPE = 680 / 488;
-
 /**
  * How wide each card is at this many per row, as screens/CardList.css
  * lays them out (.card-grid.chosen): at most 480px, with less space
@@ -65,7 +65,7 @@ function cardWidth(rowWidth: number, columns: number): number {
 export function fewestColumns(rowWidth: number, screenHeight: number): number {
   const most = mostColumns(rowWidth);
   for (let columns = 1; columns < most; columns++) {
-    if (cardWidth(rowWidth, columns) * CARD_SHAPE <= screenHeight) return columns;
+    if (cardWidth(rowWidth, columns) / CARD_RATIO <= screenHeight) return columns;
   }
   return most;
 }
@@ -94,7 +94,7 @@ export function usefulColumns(
 ): number {
   for (let columns = fewest; columns < most; columns++) {
     const rows = Math.ceil(count / columns);
-    const rowHeight = recordHeight + RECORD_GAP + cardWidth(rowWidth, columns) * CARD_SHAPE;
+    const rowHeight = recordHeight + RECORD_GAP + cardWidth(rowWidth, columns) / CARD_RATIO;
     // A pixel to spare, for rounding
     if (rows * rowHeight + (rows - 1) * ROW_GAP <= room + 1) return columns;
   }
@@ -175,7 +175,7 @@ function cardsOnScreen(grid: HTMLElement): Map<Element, DOMRect> {
  * its new one, and fades in the cards that have just come into view
  */
 function animateCards(grid: HTMLElement, before: Map<Element, DOMRect>): void {
-  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  if (prefersLessMotion()) return;
   for (const [card, now] of cardsOnScreen(grid)) {
     // A card still moving from the last step starts again from where it is
     for (const animation of card.getAnimations()) animation.cancel();

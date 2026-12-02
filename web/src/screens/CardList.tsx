@@ -19,6 +19,7 @@ import { type Card, formatLabel, shortDay } from '../lib/cards';
 import { LIST_LABELS, type Selection } from '../lib/formats';
 import { isLandscape, useLandscape, useLandscapeAllowed } from '../lib/landscape';
 import { useLargeView } from '../lib/largeView';
+import { prefersLessMotion } from '../lib/motion';
 import { useColumnLimits, usePinchColumns } from '../lib/pinch';
 import type { Progress } from '../lib/progress';
 import { loadColumns, saveColumns } from '../lib/storage';
@@ -90,7 +91,7 @@ export default function CardList({
   const open = useCallback(
     (position: number) => {
       setIndex(position);
-      setArrived(matchMedia('(prefers-reduced-motion: reduce)').matches);
+      setArrived(prefersLessMotion());
       openLarge();
     },
     [openLarge],
@@ -145,10 +146,9 @@ export default function CardList({
     const element = row.current;
     const target = step(index, direction, cards.length);
     if (element === null || target === index) return;
-    const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     element.scrollTo({
       left: target * element.clientWidth,
-      behavior: reduceMotion ? 'auto' : 'smooth',
+      behavior: prefersLessMotion() ? 'auto' : 'smooth',
     });
   }
 
