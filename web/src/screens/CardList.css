@@ -93,6 +93,8 @@ html:has(.enlarged[open]:not(.closing)) .card-list-bar {
   margin: 0;
   font-size: 1.2rem;
   text-align: center;
+  /* A long list's name runs over two lines: as even as they can be */
+  text-wrap: balance;
 }
 
 /* How recent the list is: "Decks to Nov 19" */

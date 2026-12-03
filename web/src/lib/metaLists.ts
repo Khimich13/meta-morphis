@@ -7,12 +7,12 @@
 
 import { type Card, formatLabel } from './cards';
 import {
-  type CardType,
   cardWords,
   type Color,
   COLORS,
   hasColors,
   hasTypes,
+  type TypeChoice,
   TYPES,
 } from './filterLists';
 
@@ -20,8 +20,8 @@ import {
 export const META_SIZES = [50, 100, 200] as const;
 export type MetaSize = (typeof META_SIZES)[number];
 
-/** Which of a format's most played cards its list takes */
-export interface MetaChoice {
+/** Which of a format's most played cards its list takes: its types as a filter list's */
+export interface MetaChoice extends TypeChoice {
   /** The list takes the first this many of the cards that match */
   size: MetaSize;
   /**
@@ -30,10 +30,6 @@ export interface MetaChoice {
    * every card.
    */
   colors: Color[];
-  /** The types on a card's front, any of which it must have: none chosen takes every card */
-  types: CardType[];
-  /** The types it must have none of: noncreature artifacts leave out creature */
-  typesLeftOut: CardType[];
 }
 
 /**

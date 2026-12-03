@@ -1,0 +1,26 @@
+.meta-fields {
+  display: grid;
+  gap: 16px;
+}
+
+.meta-fields p {
+  margin: 0;
+}
+
+/* The formats three to a row, and the sizes in one, the buttons sharing
+   its width */
+.format-toggles > div,
+.size-toggles > div {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+}
+
+.format-toggles button {
+  padding: 0;
+}
+
+/* Dimmed when the choice can't be learned, as on the filters screen */
+.meta-fields button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}

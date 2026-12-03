@@ -5,7 +5,7 @@ import { type Card, loadCards } from './lib/cards';
 import { isCustomList } from './lib/customLists';
 import { filterListCards, type Filters, isFilterList, type SavedList } from './lib/filterLists';
 import { type FormatsFile, loadFormats, startFormat } from './lib/formats';
-import { metaCards, metaListName } from './lib/metaLists';
+import { type MetaChoice, metaCards, metaListName } from './lib/metaLists';
 import { cardsByFormat, formatCards, savePictures } from './lib/offline';
 import { localDay, recordAnswer, recordLesson } from './lib/progress';
 import {
@@ -17,6 +17,7 @@ import {
   loadSoundsOn,
   saveFormat,
   saveLists,
+  saveMetaChoice,
   saveOpenList,
   saveProgress,
   saveSoundsOn,
@@ -42,7 +43,7 @@ export default function App() {
   );
   // Which of that format's most played cards to learn: how many, of
   // which colors and types (see lib/metaLists.ts)
-  const [metaChoice] = useState(loadMetaChoice);
+  const [metaChoice, setMetaChoice] = useState(loadMetaChoice);
   // The player's own lists, of cards (lib/customLists.ts) and of filters
   // (lib/filterLists.ts)
   const [lists, setLists] = useState(loadLists);
@@ -211,6 +212,13 @@ export default function App() {
     setScreen('home');
   }
 
+  /** Opens a format's most played cards, as chosen on the Formats screen */
+  function learnMeta(chosen: string, choice: MetaChoice) {
+    setMetaChoice(choice);
+    saveMetaChoice(choice);
+    chooseFormat(chosen);
+  }
+
   /** Opens one of the player's own lists, or with null, the format's again */
   function openOwnList(id: string | null) {
     setOpenId(id);
@@ -301,8 +309,9 @@ export default function App() {
       <Formats
         formats={formats === null ? null : formats.formats}
         failed={formatsFailed}
-        current={openList === null ? format : null}
-        onChoose={chooseFormat}
+        format={format}
+        choice={metaChoice}
+        onLearn={learnMeta}
         lists={lists}
         currentList={openList?.id ?? null}
         onChooseList={openOwnList}

@@ -1,24 +1,20 @@
 // The filters of a list made from filters, and how many cards they
 // match: on the screen that makes one, and on Edit list for one.
 
-import { type ReactNode, useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 
 import { formatLabel } from '../lib/cards';
 import {
-  COLOR_NAMES,
-  COLORS,
   FILTER_LIST_SIZE,
   type Filters,
   MANA_VALUES,
   matchCount,
   type Source,
   SOURCES,
-  toggle,
-  TYPES,
 } from '../lib/filterLists';
-import { symbolUrl } from '../lib/manaCost';
 import { OPTION_COUNT } from '../lib/questionKinds';
 import { loadSearchFile, type SearchRow } from '../lib/search';
+import { ColorToggles, Toggles, TypeToggles } from './Toggles';
 import './FilterFields.css';
 
 /** How many cards the filters match, as the player changes them */
@@ -64,11 +60,6 @@ const SOURCE_LABELS: Record<Source, string> = {
   legal: 'Legal in a format',
   every: 'Every card',
 };
-
-/** "creature" as its button shows it: "Creature" */
-function typeLabel(type: string): string {
-  return type.charAt(0).toUpperCase() + type.slice(1);
-}
 
 interface FilterFieldsProps {
   /** The formats a list can take its cards from */
@@ -127,30 +118,12 @@ export default function FilterFields({ formats, filters, onChange, count }: Filt
         </label>
       )}
 
-      <Toggles
-        legend="Colors"
-        className="color-toggles"
-        values={COLORS}
+      <ColorToggles
         chosen={filters.colors}
         onChange={(colors) => onChange({ ...filters, colors })}
-        show={(color) => (
-          <img
-            src={symbolUrl(color)}
-            alt={COLOR_NAMES[color]}
-            title={COLOR_NAMES[color]}
-            // Lets the saved copy of the picture be used, as for card pictures
-            crossOrigin="anonymous"
-          />
-        )}
       />
 
-      <Toggles
-        legend="Types"
-        values={TYPES}
-        chosen={filters.types}
-        onChange={(types) => onChange({ ...filters, types })}
-        show={typeLabel}
-      />
+      <TypeToggles choice={filters} onChange={(types) => onChange({ ...filters, ...types })} />
 
       <Toggles
         legend="Mana value"
@@ -165,40 +138,6 @@ export default function FilterFields({ formats, filters, onChange, count }: Filt
         <Found count={count} />
       </p>
     </>
-  );
-}
-
-/** A row of buttons, each on or off: the colors, the types or the mana values */
-function Toggles<T extends string | number>({
-  legend,
-  className = '',
-  values,
-  chosen,
-  onChange,
-  show,
-}: {
-  legend: string;
-  className?: string;
-  values: readonly T[];
-  chosen: readonly T[];
-  onChange: (chosen: T[]) => void;
-  show: (value: T) => ReactNode;
-}) {
-  return (
-    <fieldset className={`toggles ${className}`}>
-      <legend>{legend}</legend>
-      <div>
-        {values.map((value) => (
-          <button
-            key={value}
-            aria-pressed={chosen.includes(value)}
-            onClick={() => onChange(toggle(values, chosen, value))}
-          >
-            {show(value)}
-          </button>
-        ))}
-      </div>
-    </fieldset>
   );
 }
 

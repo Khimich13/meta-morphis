@@ -3,6 +3,7 @@ import { expect, test } from 'vitest';
 import { type Played } from './cards';
 import { newList } from './customLists';
 import {
+  cycleType,
   describe,
   FILTER_LIST_SIZE,
   type Filters,
@@ -98,6 +99,34 @@ test("a card shows when its front has any chosen type, before the type line's da
   ).toBe(false);
 });
 
+test('a card with a type left out never shows', () => {
+  const noncreature = only({ types: ['artifact'], typesLeftOut: ['creature'] });
+  const myr = row('Myr Enforcer', { typeLine: 'Artifact Creature — Myr' });
+  expect(matches(myr, noncreature)).toBe(false);
+  expect(matches(row('Prophetic Prism', { typeLine: 'Artifact' }), noncreature)).toBe(true);
+  // With no type chosen, every other card shows
+  expect(matches(row('Opt'), only({ typesLeftOut: ['creature'] }))).toBe(true);
+  expect(matches(myr, only({ typesLeftOut: ['creature'] }))).toBe(false);
+});
+
+test('tapping a type chooses it, then leaves it out, then neither', () => {
+  const none = { types: [], typesLeftOut: [] };
+  const chosen = cycleType(none, 'land');
+  expect(chosen).toEqual({ types: ['land'], typesLeftOut: [] });
+  const leftOut = cycleType(chosen, 'land');
+  expect(leftOut).toEqual({ types: [], typesLeftOut: ['land'] });
+  expect(cycleType(leftOut, 'land')).toEqual(none);
+  // In the order of the types, whatever order they were tapped in
+  expect(cycleType({ types: ['land'], typesLeftOut: [] }, 'creature')).toEqual({
+    types: ['creature', 'land'],
+    typesLeftOut: [],
+  });
+  expect(cycleType({ types: ['creature'], typesLeftOut: ['land'] }, 'creature')).toEqual({
+    types: [],
+    typesLeftOut: ['creature', 'land'],
+  });
+});
+
 test('a card shows when it has any chosen mana value, the last taking the larger ones', () => {
   const filters = only({ manaValues: [0, 7] });
   expect(matches(row('Ornithopter', { manaValue: 0 }), filters)).toBe(true);
@@ -154,6 +183,7 @@ test('a list is named after its filters', () => {
       format: 'pioneer',
       colors: ['W', 'U', 'B'],
       types: ['creature', 'sorcery'],
+      typesLeftOut: [],
       manaValues: [],
     }),
   ).toBe('Pioneer-legal white, blue or black creatures or sorceries');
@@ -163,6 +193,9 @@ test('a list is named after its filters', () => {
   expect(describe(newFilters(null))).toBe('Every card');
   expect(describe(only({ manaValues: [2] }))).toBe('Every card, mana value 2');
   expect(describe(only({ colors: ['C'], types: ['artifact'] }))).toBe('Colorless artifacts');
+  expect(describe({ ...newFilters('pauper'), typesLeftOut: ['creature', 'land'] })).toBe(
+    'Pauper noncreature, nonland cards',
+  );
 });
 
 test('tapping a value takes it out or puts it in, in the order of all values', () => {
@@ -178,5 +211,9 @@ test('a filter list read back from storage is told from a list of cards', () => 
   expect(isSavedList(filterList)).toBe(true);
   expect(isSavedList(cardList)).toBe(true);
   expect(isSavedList({ id: 'b', name: 'Broken', filters: { source: 'nowhere' } })).toBe(false);
+  // Saved before types could be left out
+  const older: Record<string, unknown> = { ...newFilters('pauper') };
+  delete older.typesLeftOut;
+  expect(isFilterList({ ...filterList, filters: older })).toBe(false);
   expect(isSavedList(null)).toBe(false);
 });

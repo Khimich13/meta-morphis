@@ -1,5 +1,6 @@
-import { formatLabel } from '../lib/cards';
+import MetaFields from '../components/MetaFields';
 import { isFilterList, type SavedList } from '../lib/filterLists';
+import { type MetaChoice } from '../lib/metaLists';
 import './Formats.css';
 
 interface FormatsProps {
@@ -7,9 +8,13 @@ interface FormatsProps {
   formats: string[] | null;
   /** The list of formats could not be loaded */
   failed: boolean;
-  /** The format chosen now; null on the very first visit, or with a list of the player's open */
-  current: string | null;
-  onChoose: (format: string) => void;
+  /**
+   * The format and the choice of its most played cards learned last, or
+   * now; no format on the very first visit
+   */
+  format: string | null;
+  choice: MetaChoice;
+  onLearn: (format: string, choice: MetaChoice) => void;
   /** The player's own lists, of cards and of filters, and the one open now, if any */
   lists: SavedList[];
   currentList: string | null;
@@ -23,8 +28,9 @@ interface FormatsProps {
 export default function Formats({
   formats,
   failed,
-  current,
-  onChoose,
+  format,
+  choice,
+  onLearn,
   lists,
   currentList,
   onChooseList,
@@ -44,26 +50,14 @@ export default function Formats({
         <p>The most played cards of the format you play, or a list of your own.</p>
       </header>
 
-      <h2>Formats</h2>
+      <h2>Most played</h2>
 
       {failed ? (
         <p>Could not load the list of formats. Check the connection and reload.</p>
       ) : formats === null ? (
         <p>Loading…</p>
       ) : (
-        <ul>
-          {formats.map((format) => (
-            <li key={format}>
-              <button
-                className={format === current ? 'primary' : ''}
-                aria-current={format === current}
-                onClick={() => onChoose(format)}
-              >
-                {formatLabel(format)}
-              </button>
-            </li>
-          ))}
-        </ul>
+        <MetaFields formats={formats} format={format} choice={choice} onLearn={onLearn} />
       )}
 
       <h2>Your lists</h2>

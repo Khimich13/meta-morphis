@@ -4,12 +4,13 @@ An app for learning the most played cards of a Magic: The Gathering format,
 in short quiz lessons.
 
 Pick a format (Pauper, Premodern, Pioneer, Standard, Modern or Commander)
-and learn its most played cards. Each question shows a card's artwork,
-or the whole card with its name covered, and asks which card it is - or
-the whole card with its mana cost, or a creature's power and toughness
-or types, covered, and asks what they are. Cards you miss come back
-sooner, and cards you know come back later, so lessons spend their time
-where it's needed.
+and learn its 50, 100 or 200 most played cards, of the colors and types
+you choose: "Pauper's 50 most played blue creatures", or its noncreature
+artifacts. Each question shows a card's artwork, or the whole card with
+its name covered, and asks which card it is - or the whole card with its
+mana cost, or a creature's power and toughness or types, covered, and
+asks what they are. Cards you miss come back sooner, and cards you know
+come back later, so lessons spend their time where it's needed.
 
 It runs in the browser on phones and computers, installs to the home screen
 like an app, and works offline once a list has been opened.

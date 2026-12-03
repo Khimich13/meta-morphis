@@ -224,12 +224,16 @@ what has been done is in the commit history.
   from it: the first 50, 100 or 200 of the colors and types chosen, by
   the types on the card's front. A card shows when it has any type
   chosen, or none is, and none of the types left out: leaving out
-  Creature and Land gives the spells (issue #74). A new player starts on
-  the 50 most played nonland cards: lands took 4 (Pauper) to 21
-  (Commander) of each format's 50 most played on 2026-12-02. One file
-  rather than one per list, as before: 77 KB (Premodern, 535 cards) to
-  189 KB (Modern, 1,185 cards) compressed on 2026-12-02, and any list of
-  the format works offline once its file has loaded. Magic Online publishes
+  Creature and Land gives the spells (issue #74). A second tap on a
+  type's button leaves it out, and the button then says so as Magic
+  writes it, "Noncreature"; a third makes it neither. The choice is made
+  on the Formats screen and taken by a button, so the list changes once.
+  A new player starts on the 50 most played nonland cards: lands took 4
+  (Pauper) to 21 (Commander) of each format's 50 most played on
+  2026-12-02. One file rather than one per list, as before: 77 KB
+  (Premodern, 535 cards) to 189 KB (Modern, 1,185 cards) compressed on
+  2026-12-02, and any list of the format works offline once its file has
+  loaded. Magic Online publishes
   only the top finishers of its Challenges and the undefeated League
   decks, so the lists describe winning decks. The app shows the day of
   the newest decks counted, which stops moving if the archive stops.
@@ -262,7 +266,8 @@ what has been done is in the commit history.
   needs. Taking only cards with every chosen color left too few: 6 of
   Pauper's played cards against 238 (2026-12-01). Most played means a
   format's count first, then, for the cards legal there, the others by
-  EDHREC's rank; for every card, EDHREC's rank (issue #57).
+  EDHREC's rank; for every card, EDHREC's rank (issue #57). A type can
+  be left out too, as on a meta list (issue #74).
 
 ## Rules to follow
 

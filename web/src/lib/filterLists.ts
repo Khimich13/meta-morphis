@@ -49,6 +49,35 @@ export const TYPES = [
 ] as const;
 export type CardType = (typeof TYPES)[number];
 
+/**
+ * The types a list takes: a card shows when it has any of `types` - or
+ * none is chosen - and none of `typesLeftOut`
+ */
+export interface TypeChoice {
+  /** The types on a card's front: an artifact creature is both */
+  types: CardType[];
+  /** "Noncreature artifacts" leave out creature */
+  typesLeftOut: CardType[];
+}
+
+/**
+ * The types after the player taps one: each goes from neither to chosen,
+ * to left out, and back to neither. Kept in the order of TYPES, as
+ * toggle keeps them.
+ */
+export function cycleType({ types, typesLeftOut }: TypeChoice, tapped: CardType): TypeChoice {
+  if (types.includes(tapped)) {
+    return {
+      types: toggle(TYPES, types, tapped),
+      typesLeftOut: toggle(TYPES, typesLeftOut, tapped),
+    };
+  }
+  if (typesLeftOut.includes(tapped)) {
+    return { types: [...types], typesLeftOut: toggle(TYPES, typesLeftOut, tapped) };
+  }
+  return { types: toggle(TYPES, types, tapped), typesLeftOut: [...typesLeftOut] };
+}
+
 /** The mana values to choose from: the last stands for itself or more */
 export const MANA_VALUES = [0, 1, 2, 3, 4, 5, 6, 7];
 const MOST = MANA_VALUES[MANA_VALUES.length - 1];
@@ -56,9 +85,9 @@ const MOST = MANA_VALUES[MANA_VALUES.length - 1];
 /**
  * What a filter list takes. For colors, types and mana values, a card
  * shows when it has any of those chosen; none chosen lets every card
- * through.
+ * through. A card with a type left out never shows.
  */
-export interface Filters {
+export interface Filters extends TypeChoice {
   source: Source;
   /** The format a meta or legal source is of; null for every card */
   format: string | null;
@@ -67,8 +96,6 @@ export interface Filters {
    * chosen, blue cards, red cards and cards that are both
    */
   colors: Color[];
-  /** The types on a card's front: an artifact creature is both */
-  types: CardType[];
   /** MOST is that or more */
   manaValues: number[];
 }
@@ -89,6 +116,7 @@ export function newFilters(format: string | null): Filters {
     format,
     colors: [],
     types: [],
+    typesLeftOut: [],
     manaValues: [],
   };
 }
@@ -104,7 +132,7 @@ export function matches(row: SearchRow, filters: Filters): boolean {
   }
   return (
     hasColors(colors, filters.colors) &&
-    hasTypes(typeLine, filters.types, []) &&
+    hasTypes(typeLine, filters.types, filters.typesLeftOut) &&
     anyOf(filters.manaValues, (value) => value === Math.min(manaValue, MOST))
   );
 }
@@ -202,8 +230,8 @@ const TYPE_PLURALS: Record<CardType, string> = {
  * red or green creatures", "Every card, mana value 0, 1 or 2"
  */
 export function describe(filters: Filters): string {
-  const { source, format, colors, types, manaValues } = filters;
-  let name = cardWords(colors, types, []);
+  const { source, format, colors, types, typesLeftOut, manaValues } = filters;
+  let name = cardWords(colors, types, typesLeftOut);
   if (source === 'every') {
     if (name === 'cards') name = 'every card';
   } else if (format !== null) {
@@ -265,6 +293,7 @@ export function isFilterList(value: unknown): value is FilterList {
     (typeof filters.format === 'string' || filters.format === null) &&
     Array.isArray(filters.colors) &&
     Array.isArray(filters.types) &&
+    Array.isArray(filters.typesLeftOut) &&
     Array.isArray(filters.manaValues)
   );
 }
