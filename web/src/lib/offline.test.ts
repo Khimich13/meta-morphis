@@ -23,6 +23,13 @@ function card(name: string, images: string[], art: string): Card {
     cost: null,
     power_toughness: null,
     creature_type: null,
+    colors: '',
+    mana_value: 1,
+    type_line: 'Instant',
+    legal_in: [],
+    first_printed: null,
+    edhrec_rank: null,
+    played: {},
   };
 }
 
@@ -91,7 +98,7 @@ afterEach(() => {
 
 const NEW_FORMAT = [card('New', ['new.webp'], 'new-art.webp')];
 
-/** The format has no other lists */
+/** The format has no other cards */
 const NOTHING_ELSE = async () => [];
 
 test('new pictures are saved, then the old ones deleted', async () => {
@@ -140,8 +147,8 @@ test('old pictures stay after a passing server error', async () => {
   expect([...urls].sort()).toEqual(['new.webp', 'old.webp']);
 });
 
-test("pictures of the format's other lists stay", async () => {
-  // Switched from the format's creature list to its spell list
+test("pictures of the format's other cards stay", async () => {
+  // Switched from the format's most played creatures to its spells
   const creatures = [
     { ...card('Elf', ['elf.webp'], 'elf-art.webp'), large_images: ['elf-large.jpg'] },
   ];
@@ -162,7 +169,7 @@ test("pictures of the format's other lists stay", async () => {
   ]);
 });
 
-test("nothing is deleted when the format's other lists cannot load", async () => {
+test("nothing is deleted when the format's other cards cannot load", async () => {
   const urls = fakeCaches(['old.webp']);
   const offline = async () => {
     throw new Error('offline');

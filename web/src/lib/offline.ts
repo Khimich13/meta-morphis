@@ -1,14 +1,15 @@
 // Saves every card picture of the chosen list on the device, and the
 // mana symbols its questions show, so lessons work without a
 // connection. Pictures of other formats' cards are deleted, but those
-// of the format's other lists stay, so switching lists offline still
-// shows them.
+// of the format's other cards stay, so another list of the format
+// chosen offline still shows those saved before.
 // The service worker (set up in vite.config.ts) serves pictures from
 // this same cache.
 
 import { type ArtSide, type Card, loadCards } from './cards';
-import { type FormatsFile, listFile, listsOf, loadFormats } from './formats';
+import { type FormatsFile } from './formats';
 import { nearCosts, symbols, symbolUrl } from './manaCost';
+import { META_SIZES } from './metaLists';
 import { OPTION_COUNT } from './questionKinds';
 
 /** Must match the cacheName for card pictures in vite.config.ts */
@@ -41,30 +42,33 @@ function artworkUrls(side: ArtSide): string[] {
 }
 
 /**
- * The cards of all of a format's lists. Fails if a list can't be loaded
- * (e.g. offline, for a list never opened), so nothing is deleted then.
+ * Every card of a format's file. Fails if it can't be loaded (e.g.
+ * offline, for a format never opened), so nothing is deleted then.
  */
 export async function formatCards(format: string): Promise<Card[]> {
-  const kinds = listsOf(await loadFormats(), format);
-  const files = await Promise.all(kinds.map((kind) => loadCards(listFile({ format, kind }))));
-  return files.flatMap((file) => file.cards);
+  return (await loadCards(format)).cards;
 }
 
 /**
- * Every format's cards, all its lists together, by format: where a
- * lesson's wrong answers come from beyond the list being learned (see
+ * How many of each format's most played cards a lesson's wrong answers
+ * may come from: as many as its longest list takes, so they are cards
+ * a player of the format is likely to have met
+ */
+const MOST_PLAYED_ANSWERS = Math.max(...META_SIZES);
+
+/**
+ * Each format's MOST_PLAYED_ANSWERS most played cards, by format: where
+ * a lesson's wrong answers come from beyond the list being learned (see
  * makeQuestion in quiz.ts). Only names and types are needed there, so
- * no pictures are saved for them. A format whose lists can't be loaded
+ * no pictures are saved for them. A format whose file can't be loaded
  * (e.g. offline, for one never opened) is left out.
  */
 export async function cardsByFormat(formats: FormatsFile): Promise<Record<string, Card[]>> {
   const loaded = await Promise.all(
     formats.formats.map(async (format) => {
       try {
-        const files = await Promise.all(
-          listsOf(formats, format).map((kind) => loadCards(listFile({ format, kind }))),
-        );
-        return [[format, files.flatMap((file) => file.cards)]];
+        const cards = (await loadCards(format)).cards.slice(0, MOST_PLAYED_ANSWERS);
+        return [[format, cards]];
       } catch {
         return [];
       }
@@ -124,7 +128,7 @@ export async function savePictures(
     }
   }
 
-  // Pictures of cards that left the format's lists, or of another format.
+  // Pictures of cards the format no longer plays, or of another format.
   // Large pictures stay for the cards kept: they are saved only for the
   // cards the player zoomed into, and would otherwise download again.
   if (done < wanted.length - gone) return;

@@ -102,12 +102,35 @@ export function matches(row: SearchRow, filters: Filters): boolean {
     if (source === 'meta' && played[format] === undefined) return false;
     if (source === 'legal' && !legalIn.includes(format)) return false;
   }
-  // The words before the dash: "Legendary Artifact Creature"
+  return (
+    hasColors(colors, filters.colors) &&
+    hasTypes(typeLine, filters.types, []) &&
+    anyOf(filters.manaValues, (value) => value === Math.min(manaValue, MOST))
+  );
+}
+
+/**
+ * Whether a card of these colors, as Card's colors ("UR", "" when
+ * colorless), has any of those chosen; true when none is
+ */
+export function hasColors(colors: string, chosen: readonly Color[]): boolean {
+  return anyOf(chosen, (color) => (color === 'C' ? colors === '' : colors.includes(color)));
+}
+
+/**
+ * Whether a card of this type line has any of the types chosen - or
+ * none is chosen - and none of those left out: "noncreature artifacts"
+ * choose artifact and leave out creature. Its types are the words before
+ * the dash: a "Legendary Artifact Creature" is an artifact and a creature.
+ */
+export function hasTypes(
+  typeLine: string,
+  chosen: readonly CardType[],
+  leftOut: readonly CardType[],
+): boolean {
   const types = typeLine.split('—')[0].toLowerCase().split(/\s+/);
   return (
-    anyOf(filters.colors, (color) => (color === 'C' ? colors === '' : colors.includes(color))) &&
-    anyOf(filters.types, (type) => types.includes(type)) &&
-    anyOf(filters.manaValues, (value) => value === Math.min(manaValue, MOST))
+    anyOf(chosen, (type) => types.includes(type)) && !leftOut.some((type) => types.includes(type))
   );
 }
 
@@ -180,12 +203,7 @@ const TYPE_PLURALS: Record<CardType, string> = {
  */
 export function describe(filters: Filters): string {
   const { source, format, colors, types, manaValues } = filters;
-  let name = [
-    joinOr(colors.map((color) => COLOR_NAMES[color])),
-    types.length === 0 ? 'cards' : joinOr(types.map((type) => TYPE_PLURALS[type])),
-  ]
-    .filter((part) => part !== '')
-    .join(' ');
+  let name = cardWords(colors, types, []);
   if (source === 'every') {
     if (name === 'cards') name = 'every card';
   } else if (format !== null) {
@@ -196,6 +214,26 @@ export function describe(filters: Filters): string {
     name += `, mana value ${joinOr(values)}`;
   }
   return name.charAt(0).toUpperCase() + name.slice(1);
+}
+
+/**
+ * What a list's cards are, as its name says it: "blue or red creatures",
+ * "noncreature artifacts", "colorless noncreature, nonland cards", or
+ * just "cards". The types left out are written as Magic's rules text
+ * writes them.
+ */
+export function cardWords(
+  colors: readonly Color[],
+  types: readonly CardType[],
+  leftOut: readonly CardType[],
+): string {
+  return [
+    joinOr(colors.map((color) => COLOR_NAMES[color])),
+    leftOut.map((type) => `non${type}`).join(', '),
+    types.length === 0 ? 'cards' : joinOr(types.map((type) => TYPE_PLURALS[type])),
+  ]
+    .filter((part) => part !== '')
+    .join(' ');
 }
 
 /** "0, 1 or 2" */

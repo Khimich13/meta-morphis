@@ -1,13 +1,16 @@
 """What the app gets for each card: an ExportCard, built from Scryfall's
 data by build_card, with where its artwork, name, mana cost and the like
 are on its picture (card_layout.py) and where its name is in the text box
-(name_in_text.py). export.py writes these into the app's files.
+(name_in_text.py), and what filters pick it by. export.py writes these
+into the app's files.
 """
 
 import re
+from collections.abc import Mapping
 from types import MappingProxyType
-from typing import TypedDict
+from typing import NamedTuple, TypedDict
 
+from meta_morphis import config
 from meta_morphis.card_layout import (
     BACK_ART_LAYOUTS,
     BACK_ICON_RIGHT_LEFT,
@@ -34,6 +37,7 @@ from meta_morphis.card_layout import (
     title_name_box,
 )
 from meta_morphis.models.card import Card, ImageSide
+from meta_morphis.models.card_face import CardFace
 from meta_morphis.name_in_text import ReadText, may_show_name_in_text, never_read
 from meta_morphis.set_symbols import SetSymbols, symbol_set
 from meta_morphis.utils.text import normalize
@@ -122,6 +126,19 @@ class SplitHalf(TypedDict):
     type: str
 
 
+class Played(NamedTuple):
+    """How much one format plays one card, from the format's count of
+    its decks - see get_count"""
+
+    # Its place in the count, 1 for the most played. A name in the count
+    # that is no card, such as a misspelling, keeps its place, so a
+    # place may be skipped.
+    rank: int
+    # The share of decks that play it, in percent: 45.2. None for a format
+    # ranked by EDHREC (EDHREC_FORMATS), which counts no decks.
+    percent: float | None
+
+
 class ExportCard(TypedDict):
     oracle_id: str
     name: str
@@ -189,6 +206,39 @@ class ExportCard(TypedDict):
     # The creature types, for the question about them (see
     # creature_type). None for a card not asked about them.
     creature_type: CreatureType | None
+    # The rest is what the app's filters pick cards by, and its lists
+    # sort them by, also in the search file (export_search.py).
+    # The card's own colors, not its color identity, as letters in
+    # COLOR_ORDER: "UR" on Fire // Ice, "" on a colorless card. A
+    # double-faced card's are its front's, as it is in hand: Westvale
+    # Abbey is colorless, though its back is black.
+    colors: str
+    # Scryfall's mana value: both halves added up on a split card, the
+    # front's on a double-faced card. Written 3, not 3.0.
+    mana_value: float
+    # The front's whole type line: "Legendary Creature — Goblin Warrior"
+    type_line: str
+    # The formats of FORMATS it is legal in, in that order
+    legal_in: list[str]
+    # The day it was first printed, e.g. "1993-08-05"; a day still to
+    # come on a card being previewed. None if Scryfall gives no day.
+    first_printed: str | None
+    # EDHREC's rank, which Scryfall's data carries: 1 for the most
+    # played in Commander. None for a card EDHREC doesn't rank.
+    edhrec_rank: int | None
+    # How much each format plays it, by format: only the formats whose
+    # count has it, so {} for a card no format plays
+    played: dict[str, Played]
+
+
+# How much each format plays each card, by format and oracle id - see
+# played_cards in export.py
+PlayedCards = Mapping[str, Mapping[str, Played]]
+# No format's count: every card played nowhere
+NOT_PLAYED: PlayedCards = MappingProxyType({})
+
+# The colors in the order Magic writes them: "UR", never "RU"
+COLOR_ORDER = "WUBRG"
 
 
 def image_urls(card: Card) -> list[str]:
@@ -500,15 +550,38 @@ def back_side(card: Card, read_text: ReadText = never_read) -> BackSide | None:
     }
 
 
+def own_colors(front: CardFace) -> str:
+    """The colors of a card's front, in COLOR_ORDER: Scryfall gives them
+    in any order"""
+    return "".join(color for color in COLOR_ORDER if color in front.colors)
+
+
+def legal_in(card: Card) -> list[str]:
+    """The formats of FORMATS the card is legal in, in that order"""
+    legalities = card.raw.get("legalities")
+    if not isinstance(legalities, dict):
+        return []
+    return [name for name in config.FORMATS if legalities.get(name) == "legal"]
+
+
+def edhrec_rank(card: Card) -> int | None:
+    rank = card.raw.get("edhrec_rank")
+    return rank if isinstance(rank, int) else None
+
+
 def build_card(
-    card: Card, read_text: ReadText = never_read, symbols: SetSymbols = NO_SYMBOLS
+    card: Card,
+    read_text: ReadText = never_read,
+    symbols: SetSymbols = NO_SYMBOLS,
+    played: PlayedCards = NOT_PLAYED,
 ) -> ExportCard | None:
-    # Without an id the app can't tell cards apart, and without its
-    # pictures and artist it can't show or ask about the card - leave
-    # such a card out.
+    # Without an id the app can't tell cards apart, without its pictures
+    # and artist it can't show or ask about the card, and without a mana
+    # value the filters can't place it - leave such a card out. None
+    # lacked a mana value on 2026-12-01: Scryfall gives every card one.
     images = image_urls(card)
     sides = card.image_sides()
-    if not card.oracle_id or not images or not sides:
+    if not card.oracle_id or not images or not sides or card.cmc is None:
         return None
     front = sides[0]
     # "art" is the WebP version of "art_crop"
@@ -524,8 +597,13 @@ def build_card(
     front_box = art_box(card)
     faces = card.gameplay_faces()
     front_name = faces[0].name if len(sides) > 1 and faces else card.name
+    # A whole number as one, so the file has 3 rather than 3.0
+    mana_value = float(card.cmc)
+    if mana_value.is_integer():
+        mana_value = int(mana_value)
+    oracle_id = card.oracle_id
     return {
-        "oracle_id": card.oracle_id,
+        "oracle_id": oracle_id,
         "name": shown_name(card.name),
         "images": images,
         "large_images": large_image_urls(card),
@@ -543,4 +621,15 @@ def build_card(
         "cost": cost_part(card),
         "power_toughness": power_toughness(card),
         "creature_type": creature_type(card, symbols),
+        "colors": own_colors(faces[0]),
+        "mana_value": mana_value,
+        "type_line": faces[0].type_line,
+        "legal_in": legal_in(card),
+        "first_printed": card.first_printed,
+        "edhrec_rank": edhrec_rank(card),
+        "played": {
+            format_name: by_card[oracle_id]
+            for format_name, by_card in played.items()
+            if oracle_id in by_card
+        },
     }

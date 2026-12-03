@@ -20,12 +20,15 @@ from typing import Any, TypedDict
 from meta_morphis import config
 from meta_morphis.export_card import (
     NO_SYMBOLS,
+    NOT_PLAYED,
     ExportCard,
+    Played,
+    PlayedCards,
     build_card,
     creature_types,
     image_urls,
 )
-from meta_morphis.export_search import Played, build_search, played_cards, write_search
+from meta_morphis.export_search import build_search, write_search
 from meta_morphis.meta.saved_count import SavedCount
 from meta_morphis.meta.service import get_count
 from meta_morphis.models.card import Card
@@ -53,18 +56,17 @@ log = logging.getLogger(__name__)
 
 
 class FormatsFile(TypedDict):
-    # The formats the app can offer: those whose "all" list has a file
+    # The formats the app can offer: those that have a file
     formats: list[str]
-    # For each of those formats, the lists that have a file, e.g.
-    # {"pauper": ["all", "creatures", "spells", "lands"]}
-    lists: dict[str, list[str]]
 
 
 class ExportFile(TypedDict):
     format: str
-    # The day of the newest decks the list was counted from, e.g.
+    # The day of the newest decks the format was counted from, e.g.
     # "2026-11-19", which the app shows; None if it isn't known
     decks_to: str | None
+    # Every card the format's count has, the most played first (see
+    # pick_cards): the app cuts its lists of most played cards from them
     cards: list[ExportCard]
 
 
@@ -80,17 +82,20 @@ def build_export(
     decks_to: str | None,
     read_text: ReadText = never_read,
     symbols: SetSymbols = NO_SYMBOLS,
+    played: PlayedCards = NOT_PLAYED,
 ) -> ExportFile:
+    """The format's file of these cards, in their order: the most played
+    first. `played` is what each card's `played` is taken from."""
     # The app tells cards apart by oracle id, so each may appear only once.
-    # Two names on the list can still lead to one card, e.g. an old
+    # Two names in the count can still lead to one card, e.g. an old
     # spelling and the new one after Scryfall renamed it: the first is kept.
     kept: dict[str, tuple[Card, ExportCard]] = {}
     for card in cards:
-        built = build_card(card, read_text, symbols)
+        built = build_card(card, read_text, symbols, played)
         if built is None:
             log.warning(
-                f"Leaving out '{card.name}' - no oracle id, picture or artist, "
-                "or pictures of different printings"
+                f"Leaving out '{card.name}' - no oracle id, picture, artist or "
+                "mana value, or pictures of different printings"
             )
             continue
         oracle_id = built["oracle_id"]
@@ -102,8 +107,7 @@ def build_export(
             continue
         kept[oracle_id] = (card, built)
 
-    # Sorted so the file doesn't reshuffle between runs
-    exported = sorted((built for _, built in kept.values()), key=lambda c: c["name"])
+    exported = [built for _, built in kept.values()]
     return {"format": format_name, "decks_to": decks_to, "cards": exported}
 
 
@@ -187,81 +191,77 @@ def is_basic_land(card: Card) -> bool:
     return "Basic" in card.type_line.split("—")[0].split()
 
 
-def card_kind(card: Card) -> str:
-    """The list a card is on besides "all": "lands", "creatures" or
-    "spells", by its front's types. A land is a land even if it is also
-    a creature (Dryad Arbor) and a creature even with a spell on its
-    other side (Bonecrusher Giant), and everything else is a spell. This
-    sorts every card on MTGGoldfish's lists of November 2026 as they did.
-    """
-    front = card.faces[0].type_line if card.faces else card.type_line
-    types = front.split("—")[0].split()
-    if "Land" in types:
-        return "lands"
-    if "Creature" in types:
-        return "creatures"
-    return "spells"
-
-
-def pick_cards(meta: list[MetaEntry], cards: dict[str, Card], kind: str) -> list[Card]:
-    """The LIST_SIZE most played cards of this kind, most played first:
-    "all" is creatures and spells. `meta` is the format's count of its
-    decks, and `cards` the cards read_cards found for its names. Left
-    out, so the next card takes the place: a name with no card (logged
-    by read_cards), basic lands, and a second name of a card already
-    picked, such as its name on Magic Online.
+def pick_cards(meta: list[MetaEntry], cards: dict[str, Card]) -> list[Card]:
+    """Every card of the format's count, the most played first. `meta` is
+    the count, and `cards` the cards read_cards found for its names. Left
+    out: a name with no card (logged by read_cards), basic lands, and a
+    second name of a card already picked, such as its name on Magic
+    Online.
     """
     picked: list[Card] = []
     seen: set[str] = set()
     for entry in meta:
         card = cards.get(normalize_name(entry.name))
-        if card is None or is_basic_land(card):
-            continue
-        on_list = (
-            card_kind(card) != "lands" if kind == "all" else card_kind(card) == kind
-        )
-        if not on_list or card.id in seen:
+        if card is None or is_basic_land(card) or card.id in seen:
             continue
         seen.add(card.id)
         picked.append(card)
-        if len(picked) == config.LIST_SIZE:
-            break
     return picked
+
+
+def played_cards(
+    counts: dict[str, SavedCount], cards: dict[str, Card]
+) -> dict[str, dict[str, Played]]:
+    """How much each format plays each card, by format and oracle id: each
+    card's place in its count, basic lands too. `cards` is what read_cards
+    found for the counts' names. A card two names lead to, such as its own
+    and its name on Magic Online, keeps the first, as pick_cards does."""
+    played: dict[str, dict[str, Played]] = {}
+    for format_name, count in counts.items():
+        by_card = played.setdefault(format_name, {})
+        for rank, entry in enumerate(count.cards, start=1):
+            card = cards.get(normalize_name(entry.name))
+            if card and card.oracle_id and card.oracle_id not in by_card:
+                by_card[card.oracle_id] = Played(rank, entry.percent)
+    return played
 
 
 def export_format(
     format_name: str,
-    kind: str,
     count: SavedCount,
     cards: dict[str, Card],
     out_dir: Path,
     read_text: ReadText = never_read,
     symbols: SetSymbols = NO_SYMBOLS,
+    played: PlayedCards = NOT_PLAYED,
 ) -> Path:
-    """Exports one list of one format, e.g. "pauper" and "lands", to a
-    file named after the list - see list_name in config.py. `count` is
-    the format's count of its decks, and `cards` the cards from
-    read_cards, each in the printing it is shown with - see pick_cards."""
-    name = config.list_name(format_name, kind)
+    """Exports a format's file, e.g. pauper.json: every card of `count`,
+    the format's count of its decks - see pick_cards. `cards` are the
+    cards from read_cards, each in the printing it is shown with, and
+    `played` what played_cards found."""
     _check_count_age(format_name, count)
-    on_list = pick_cards(count.cards, cards, kind)
-    data = build_export(name, on_list, count.decks_to, read_text, symbols)
+    on_file = pick_cards(count.cards, cards)
+    data = build_export(
+        format_name, on_file, count.decks_to, read_text, symbols, played
+    )
     if len(data["cards"]) < config.EXPORT_MIN_CARDS:
         raise RuntimeError(
-            f"Only {len(data['cards'])} usable cards for {name}, "
+            f"Only {len(data['cards'])} usable cards for {format_name}, "
             f"expected at least {config.EXPORT_MIN_CARDS} - not writing the file"
         )
-    previous = _names_in_file(out_dir / f"{name}.json")
+    previous = _names_in_file(out_dir / f"{format_name}.json")
     path = write_export(data, out_dir)
     log.info(f"Wrote {path}: {card_count(len(data['cards']))}")
     if previous is not None:
-        _log_list_changes(name, previous, [card["name"] for card in data["cards"]])
+        top = config.LOGGED_MOST_PLAYED
+        names = [card["name"] for card in data["cards"]]
+        _log_list_changes(format_name, previous[:top], names[:top])
     return path
 
 
 def _names_in_file(path: Path) -> list[str] | None:
-    """The card names in a list's file from an earlier run, or None if
-    there is none, or it can't be read"""
+    """The card names in a format's file from an earlier run, in its
+    order, or None if there is none, or it can't be read"""
     try:
         data = json.loads(path.read_text(encoding="utf-8"))
         return [str(card["name"]) for card in data["cards"]]
@@ -270,7 +270,7 @@ def _names_in_file(path: Path) -> list[str] | None:
 
 
 def list_changes(before: list[str], after: list[str]) -> tuple[list[str], list[str]]:
-    """The card names that entered and that left the list, each in list
+    """The card names that entered and that left a list, each in list
     order. Names are compared by normalize_name, so a change of spelling
     or accents alone isn't counted as a different card.
     """
@@ -281,17 +281,18 @@ def list_changes(before: list[str], after: list[str]) -> tuple[list[str], list[s
     return entered, left
 
 
-def _log_list_changes(name: str, before: list[str], after: list[str]) -> None:
+def _log_list_changes(format_name: str, before: list[str], after: list[str]) -> None:
+    """Logs the cards that entered and left the format's LOGGED_MOST_PLAYED
+    most played, `before` and `after` this run"""
+    top = f"{format_name}'s {config.LOGGED_MOST_PLAYED} most played"
     entered, left = list_changes(before, after)
     if not entered and not left:
-        log.info(f"The {name} list did not change")
+        log.info(f"No change in {top}")
         return
     if entered:
-        log.info(
-            f"{card_count(len(entered))} entered the {name} list: {', '.join(entered)}"
-        )
+        log.info(f"{card_count(len(entered))} entered {top}: {', '.join(entered)}")
     if left:
-        log.info(f"{card_count(len(left))} left the {name} list: {', '.join(left)}")
+        log.info(f"{card_count(len(left))} left {top}: {', '.join(left)}")
 
 
 # The first two characters of an oracle id, which name its card's file.
@@ -304,10 +305,11 @@ def build_every_card(
     cards: Iterable[Card],
     read_text: ReadText = never_read,
     symbols: SetSymbols = NO_SYMBOLS,
+    played: PlayedCards = NOT_PLAYED,
 ) -> dict[str, list[ExportCard]]:
     """Every card the app can ask about, by the file it goes in - see
-    FILE_KEY - each file's cards sorted by name. Left out, as on the
-    format lists: basic lands, and cards build_card leaves out. Also a
+    FILE_KEY - each file's cards sorted by name. Left out, as from the
+    formats' files: basic lands, and cards build_card leaves out. Also a
     name shared by more than one card, which the app couldn't tell apart
     when it is entered."""
     by_name: dict[str, list[ExportCard]] = {}
@@ -315,15 +317,16 @@ def build_every_card(
     for card in cards:
         if is_basic_land(card):
             continue
-        built = build_card(card, read_text, symbols)
+        built = build_card(card, read_text, symbols, played)
         if built is None or not FILE_KEY.match(built["oracle_id"]):
             unusable.append(card.name)
             continue
         by_name.setdefault(normalize_name(built["name"]), []).append(built)
     if unusable:
         log.warning(
-            f"Leaving out {card_count(len(unusable))} with no oracle id, picture "
-            f"or artist, or pictures of different printings: {', '.join(sorted(unusable))}"
+            f"Leaving out {card_count(len(unusable))} with no oracle id, picture, "
+            "artist or mana value, or pictures of different printings: "
+            + ", ".join(sorted(unusable))
         )
 
     files: dict[str, list[ExportCard]] = {}
@@ -346,6 +349,7 @@ def export_every_card(
     out_dir: Path,
     read_text: ReadText = never_read,
     symbols: SetSymbols = NO_SYMBOLS,
+    played: PlayedCards = NOT_PLAYED,
 ) -> dict[str, list[ExportCard]]:
     """Writes every card to EVERY_CARD_DIR in `out_dir`, for the player's
     own lists: index.json with the names in each file, e.g. {"00":
@@ -361,7 +365,7 @@ def export_every_card(
     writing nothing. Returns the cards written, by file, for the search
     file - see export_search.py.
     """
-    files = build_every_card(cards, read_text, symbols)
+    files = build_every_card(cards, read_text, symbols, played)
     count = sum(len(file_cards) for file_cards in files.values())
     if count < config.EXPORT_MIN_EVERY_CARD:
         raise RuntimeError(
@@ -395,43 +399,40 @@ def _check_count_age(format_name: str, count: SavedCount) -> None:
     if age > config.EXPORT_STALE_AFTER:
         raise RuntimeError(
             f"The {format_name} decks were last counted "
-            f"{age // config.DAY} days ago - not publishing their lists. "
+            f"{age // config.DAY} days ago - not publishing their file. "
             "The warnings above say why counting failed."
         )
 
 
 @dataclass
-class ListsExported:
+class FormatsExported:
     """What export_all did"""
 
-    # The lists that failed, in the order of the lists
+    # The formats whose file failed, in the order of the formats
     failed: list[str]
-    # How much each format plays each card, for the search file: every
-    # card of its count, not only those on its lists - see played_cards.
-    # Also of a format whose count is too old for its lists: the run
-    # fails all the same, and decks of a few days ago still tell what
-    # is played.
+    # How much each format plays each card, for every card's data - see
+    # played_cards. Also of a format whose count is too old for its
+    # file: the run fails all the same, and decks of a few days ago
+    # still tell what is played.
     played: dict[str, dict[str, Played]]
 
 
 def export_all(
     formats: list[str],
-    kinds: list[str],
     out_dir: Path,
     counts_dir: Path,
     bulk_path: Path,
     read_text: ReadText = never_read,
     symbols: SetSymbols = NO_SYMBOLS,
-) -> ListsExported:
-    """Exports each list of each format on its own: one that fails keeps
-    the file it had, and the others are still written. Then writes
-    formats.json.
+) -> FormatsExported:
+    """Exports each format's file on its own: one that fails keeps the
+    file it had, and the others are still written. Then removes the
+    files the export no longer writes, and writes formats.json.
 
     Every format's decks are counted first, each count saved in
     `counts_dir` - see get_count - so Scryfall's card data (`bulk_path`)
     is read only once, for the names in all of them; an EDHREC_FORMATS
-    format reads it once more before, for its ranks. Each format's lists
-    are then picked from its count - see pick_cards.
+    format reads it once more before, for its ranks.
     """
     # A run killed while write_json was writing - out of memory, or over
     # the time limit - leaves its half-written .tmp file, and the daily
@@ -440,8 +441,7 @@ def export_all(
         log.warning(f"Removing {stray} left by an interrupted run")
         stray.unlink()
 
-    all_lists = [(format_name, kind) for format_name in formats for kind in kinds]
-    failed: set[tuple[str, str]] = set()
+    failed: set[str] = set()
     counts: dict[str, SavedCount] = {}
     for format_name in formats:
         try:
@@ -449,10 +449,10 @@ def export_all(
         except Exception:
             # With the full error, so the log says why
             log.exception(
-                f"Could not count the {format_name} decks - keeping the previous "
-                f"files of the {format_name} lists, if any"
+                f"Could not count the {format_name} decks - keeping its "
+                "previous file, if any"
             )
-            failed.update((format_name, kind) for kind in kinds)
+            failed.add(format_name)
 
     played: dict[str, dict[str, Played]] = {}
     try:
@@ -461,50 +461,49 @@ def export_all(
         played = played_cards(counts, cards)
     except Exception:
         log.exception(
-            "Could not read Scryfall's card data - keeping every list's previous file"
+            "Could not read Scryfall's card data - keeping every format's previous file"
         )
-        failed.update(all_lists)
+        failed.update(formats)
         counts = {}
 
     for format_name, count in counts.items():
-        for kind in kinds:
-            try:
-                export_format(
-                    format_name, kind, count, cards, out_dir, read_text, symbols
-                )
-            except Exception:
-                name = config.list_name(format_name, kind)
-                log.exception(
-                    f"Could not export {name} - keeping its previous file, if any"
-                )
-                failed.add((format_name, kind))
+        try:
+            export_format(
+                format_name, count, cards, out_dir, read_text, symbols, played
+            )
+        except Exception:
+            log.exception(
+                f"Could not export {format_name} - keeping its previous file, if any"
+            )
+            failed.add(format_name)
 
-    write_formats(out_dir, formats, kinds)
-    return ListsExported(
-        # In the order of the lists, not of the steps they failed at
-        failed=[config.list_name(*key) for key in all_lists if key in failed],
+    remove_old_files(out_dir, formats)
+    write_formats(out_dir, formats)
+    return FormatsExported(
+        # In the order of the formats, not of the steps they failed at
+        failed=[name for name in formats if name in failed],
         played=played,
     )
 
 
-def write_formats(out_dir: Path, formats: list[str], kinds: list[str]) -> Path:
-    """Lists what has a card file, new or kept from before - a list that
-    has never been exported isn't offered, and a format only once its
-    "all" list has a file.
-    """
+def remove_old_files(out_dir: Path, formats: list[str]) -> None:
+    """Removes the files in `out_dir` that the export no longer writes,
+    so they aren't published with the app: a format's lists of
+    creatures, spells and lands, which its one file replaced in
+    December 2026, or the file of a format no longer in `formats`"""
+    kept = {"formats.json", config.SEARCH_FILE, *(f"{name}.json" for name in formats)}
+    for path in sorted(out_dir.glob("*.json")):
+        if path.name not in kept:
+            log.info(f"Removing {path}, which the export no longer writes")
+            path.unlink()
+
+
+def write_formats(out_dir: Path, formats: list[str]) -> Path:
+    """Lists the formats that have a file, new or kept from before: one
+    that has never been exported isn't offered"""
     out_dir.mkdir(parents=True, exist_ok=True)
-    lists = {
-        format_name: [
-            kind
-            for kind in kinds
-            if (out_dir / f"{config.list_name(format_name, kind)}.json").exists()
-        ]
-        for format_name in formats
-    }
-    available = [name for name in formats if "all" in lists[name]]
     data: FormatsFile = {
-        "formats": available,
-        "lists": {name: lists[name] for name in available},
+        "formats": [name for name in formats if (out_dir / f"{name}.json").exists()]
     }
     path = out_dir / "formats.json"
     write_json(path, data)
@@ -530,7 +529,7 @@ def read_new_pictures(
     cards: Iterable[Card], read_text: NameInText, time_limit: float
 ) -> int:
     """Reads the pictures of the sides not read yet by this READER_VERSION,
-    for every card and not only those on the lists: mostly a new set's
+    for every card and not only those the formats play: mostly a new set's
     cards, which read_every_picture.py hasn't met. One Tesseract a core,
     starting none after `time_limit` seconds, so a run with thousands to
     read - after READER_VERSION was raised without reading every card
@@ -589,9 +588,9 @@ def main() -> int:
     not_read = 0
     try:
         update_bulk_file(config.BULK_PATH)
-        # Before the lists, a new set's symbol, for the question about a
-        # creature's types. Every card is read again below rather than
-        # kept, which would hold it in memory while the lists are built.
+        # Before the formats' files, a new set's symbol, for the question
+        # about a creature's types. Every card is read again below rather
+        # than kept, which would hold it in memory while those are built.
         try:
             symbols = measure_new_symbols(
                 read_every_card(config.BULK_PATH).values(), known_symbols
@@ -601,17 +600,17 @@ def main() -> int:
                 "Could not measure new sets' symbols - their creatures aren't "
                 "asked their types"
             )
-        lists = export_all(
+        exported = export_all(
             config.FORMATS,
-            config.LIST_KINDS,
             config.EXPORT_DIR,
             config.COUNTS_DIR,
             config.BULK_PATH,
             read_text,
             symbols,
         )
-        failed = lists.failed
-        # After the lists, so their cards' pictures were read and saved.
+        failed = exported.failed
+        # After the formats' files, so their cards' pictures were read and
+        # saved.
         # Every card's picture is read by hand, by read_every_picture.py,
         # which takes hours; here only those it hasn't read, for a while.
         try:
@@ -621,7 +620,7 @@ def main() -> int:
                 cards, read_text, config.NEW_PICTURES_TIME_LIMIT
             )
             files = export_every_card(
-                cards, config.EXPORT_DIR, read_text.saved, symbols
+                cards, config.EXPORT_DIR, read_text.saved, symbols, exported.played
             )
         except Exception:
             log.exception("Could not export every card - keeping the previous files")
@@ -630,8 +629,9 @@ def main() -> int:
             # Only after the every-card files are written, so each card in
             # the search file can be loaded from them
             try:
-                exported = (card for in_file in files.values() for card in in_file)
-                search = build_search(exported, every_card, lists.played)
+                search = build_search(
+                    card for in_file in files.values() for card in in_file
+                )
                 write_search(search, config.EXPORT_DIR)
             except Exception:
                 log.exception(
@@ -650,8 +650,8 @@ def main() -> int:
         if not_read:
             sides = "side" if not_read == 1 else "sides"
             summary.append(
-                f"Picture not read yet on {not_read} {sides} of cards on no "
-                "list, asked only by the artwork: run read_every_picture.py "
+                f"Picture not read yet on {not_read} {sides} of cards no "
+                "format plays, asked only by the artwork: run read_every_picture.py "
                 "and commit name_in_text.json"
             )
         report_left_out(summary)
@@ -665,7 +665,7 @@ def main() -> int:
 def _bulk_file_is_old(path: Path) -> bool:
     """Logs an error if Scryfall's card data is older than
     SCRYFALL_STALE_AFTER - see config.py. A missing file has already
-    failed every list."""
+    failed every format."""
     if not path.exists():
         return False
     age = bulk_file_age(path)

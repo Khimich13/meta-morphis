@@ -124,8 +124,9 @@ def bulk_file_age(path: Path) -> float:
 
 def read_cards(path: Path, names: Iterable[str]) -> dict[str, Card]:
     """The card each name stands for, in the printing the app shows - see
-    artwork.py - keyed by normalize_name of the name. A name with no card,
-    more than one card, or no printing to show is left out and logged.
+    artwork.py - keyed by normalize_name of the name, each with the day it
+    was first printed. A name with no card, more than one card, or no
+    printing to show is left out and logged.
     """
     wanted = {normalize_name(name): name for name in names}
     # For each name, the cards it matched, by how - see FULL_NAME
@@ -192,7 +193,10 @@ def read_cards(path: Path, names: Iterable[str]) -> dict[str, Card]:
             if chosen is None:
                 log.warning(f"Leaving out '{name}' - no regular printing to show")
                 continue
-            shown[oracle_id] = Card.from_raw(chosen)
+            card = Card.from_raw(chosen)
+            # Every printing of it was kept: the same day read_every_card finds
+            card.first_printed = _first_printed(printings[oracle_id])
+            shown[oracle_id] = card
         cards[key] = shown[oracle_id]
     return cards
 
@@ -235,8 +239,6 @@ def read_every_card(path: Path) -> dict[str, Card]:
 
     # The id of each card's chosen printing, and the card it stands for
     chosen: dict[str, str] = {}
-    # The earliest day of each card's printings, promos and all. A day is
-    # written YYYY-MM-DD, so the least as text is the earliest.
     first_printed: dict[str, str | None] = {}
     no_printing = 0
     for oracle_id, its_printings in printings.items():
@@ -247,10 +249,7 @@ def read_every_card(path: Path) -> dict[str, Card]:
             no_printing += 1
             continue
         chosen[printing["id"]] = oracle_id
-        days = (p.get("released_at") for p in its_printings)
-        first_printed[oracle_id] = min(
-            (day for day in days if isinstance(day, str) and day), default=None
-        )
+        first_printed[oracle_id] = _first_printed(its_printings)
     jokes = len(printings) - len(serious)
     log.info(
         f"Found {card_count(len(chosen))} in Scryfall's data, leaving out "
@@ -271,6 +270,14 @@ def read_every_card(path: Path) -> dict[str, Card]:
                 card.first_printed = first_printed[oracle_id]
                 cards[oracle_id] = card
     return cards
+
+
+def _first_printed(printings: Iterable[dict[str, Any]]) -> str | None:
+    """The earliest day of a card's printings, promos and all, or None if
+    none has a day. A day is written YYYY-MM-DD, so the least as text is
+    the earliest."""
+    days = (printing.get("released_at") for printing in printings)
+    return min((day for day in days if isinstance(day, str) and day), default=None)
 
 
 def read_edhrec_ranks(path: Path, format_name: str, limit: int) -> list[MetaEntry]:

@@ -1,6 +1,6 @@
 // The shape of web/public/data/<format>.json.
-// Mirrors ExportCard in meta_morphis/export_card.py and ExportFile in
-// meta_morphis/export.py - change the two together.
+// Mirrors ExportCard and Played in meta_morphis/export_card.py and
+// ExportFile in meta_morphis/export.py - change them together.
 // tests/test_web_shapes.py fails when their fields differ.
 
 /**
@@ -98,6 +98,20 @@ export interface CreatureType {
   box: [number, number, number, number];
 }
 
+/** How much one format plays one card, from the format's count of its decks */
+export type Played = [
+  /**
+   * Its place in the count, 1 for the most played. A place may be
+   * skipped, by a name in the count that is no card.
+   */
+  rank: number,
+  /**
+   * The share of decks that play it, in percent: 45.2. Null for a format
+   * ranked by EDHREC (Commander), which counts no decks.
+   */
+  percent: number | null,
+];
+
 export interface Card {
   oracle_id: string;
   name: string;
@@ -189,21 +203,48 @@ export interface Card {
    * other card.
    */
   creature_type: CreatureType | null;
+  // The rest is what filters pick cards by, and lists sort them by, as
+  // the search file has them too (see search.ts)
+  /**
+   * The card's own colors, not its color identity, as letters in WUBRG
+   * order: "UR" on Fire // Ice, "" on a colorless card. A double-faced
+   * card's are its front's: Westvale Abbey is colorless.
+   */
+  colors: string;
+  /** Both halves added up on a split card, the front's on a double-faced card */
+  mana_value: number;
+  /** The front's whole type line: "Legendary Creature — Goblin Warrior" */
+  type_line: string;
+  /** The formats it is legal in, of those the app teaches */
+  legal_in: string[];
+  /**
+   * The day it was first printed, e.g. "1993-08-05"; a day still to come
+   * on a card being previewed. Null if Scryfall gives no day.
+   */
+  first_printed: string | null;
+  /** EDHREC's rank: 1 for the most played in Commander. Null if unranked. */
+  edhrec_rank: number | null;
+  /** How much each format plays it, only the formats that do: {} for most cards */
+  played: Record<string, Played>;
 }
 
 export interface CardFile {
   format: string;
   /**
-   * The day of the newest decks the list was counted from, e.g.
+   * The day of the newest decks the format was counted from, e.g.
    * "2026-11-19". Null if not known.
    */
   decks_to: string | null;
+  /**
+   * Every card the format's decks play, the most played first: its
+   * lists of most played cards are cut from them (see metaLists.ts)
+   */
   cards: Card[];
 }
 
-/** Loads a card file, named as listFile in formats.ts names it */
-export function loadCards(file: string): Promise<CardFile> {
-  return loadDataFile(file);
+/** Loads a format's file of cards: "pauper" loads data/pauper.json */
+export function loadCards(format: string): Promise<CardFile> {
+  return loadDataFile(format);
 }
 
 /** Must match the cacheName for card files in vite.config.ts */

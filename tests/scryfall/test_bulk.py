@@ -342,8 +342,9 @@ def test_the_card_is_built_from_the_whole_printing(tmp_path: Path) -> None:
     assert card.raw["oracle_text"] == "Deal 3 damage."
 
 
-def test_every_card_has_the_day_of_its_first_printing(tmp_path: Path) -> None:
-    printings = [
+def _first_printings() -> list[dict[str, Any]]:
+    """Printings of three cards, as the tests of their first printing read"""
+    return [
         _printing("Lightning Bolt", "bolt", set="m10", released_at="2009-07-17"),
         _printing("Lightning Bolt", "bolt", set="lea", released_at="1993-08-05"),
         # A promo is never shown, and still counts
@@ -360,11 +361,24 @@ def test_every_card_has_the_day_of_its_first_printing(tmp_path: Path) -> None:
         # No day at all
         _printing("Mystery", "mystery", released_at=None),
     ]
-    path = _bulk_file(tmp_path / "cards.jsonl.gz", printings)
+
+
+def test_every_card_has_the_day_of_its_first_printing(tmp_path: Path) -> None:
+    path = _bulk_file(tmp_path / "cards.jsonl.gz", _first_printings())
     cards = read_every_card(path)
     assert cards["bolt"].id == "bolt-2xm"
     assert {oracle_id: card.first_printed for oracle_id, card in cards.items()} == {
         "bolt": "1993-07-01",
+        "ponder": "2007-10-01",
+        "mystery": None,
+    }
+
+
+def test_a_named_card_has_the_day_of_its_first_printing_too(tmp_path: Path) -> None:
+    path = _bulk_file(tmp_path / "cards.jsonl.gz", _first_printings())
+    cards = read_cards(path, ["Lightning Bolt", "Ponder", "Mystery"])
+    assert {key: card.first_printed for key, card in cards.items()} == {
+        "lightning bolt": "1993-07-01",
         "ponder": "2007-10-01",
         "mystery": None,
     }

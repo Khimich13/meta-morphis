@@ -1,9 +1,10 @@
-// Keeps the progress, the chosen format and the player's own lists in
-// the browser's localStorage: a small store of named text values that
-// survives closing the page. It belongs to this browser on this device
-// only.
+// Keeps the progress, what the player chose to learn and their own
+// lists in the browser's localStorage: a small store of named text
+// values that survives closing the page. It belongs to this browser on
+// this device only.
 
 import { isSavedList, type SavedList } from './filterLists';
+import { type MetaChoice, parseMetaChoice } from './metaLists';
 import { parseProgress, type Progress } from './progress';
 
 const KEY = 'meta-morphis-progress';
@@ -45,22 +46,25 @@ export function saveFormat(format: string): void {
   }
 }
 
-const LIST_KEY = 'meta-morphis-list';
+const META_KEY = 'meta-morphis-meta';
 
-/** The list kind ("all", "creatures"...) chosen last time, or null */
-export function loadList(): string | null {
+/**
+ * Which of the format's most played cards the player chose to learn
+ * last time: how many, and of which colors and types
+ */
+export function loadMetaChoice(): MetaChoice {
   try {
-    return localStorage.getItem(LIST_KEY);
+    return parseMetaChoice(localStorage.getItem(META_KEY));
   } catch {
-    return null;
+    return parseMetaChoice(null);
   }
 }
 
-export function saveList(kind: string): void {
+export function saveMetaChoice(choice: MetaChoice): void {
   try {
-    localStorage.setItem(LIST_KEY, kind);
+    localStorage.setItem(META_KEY, JSON.stringify(choice));
   } catch {
-    // Not remembered: the overall list is used next time
+    // Not remembered: the first choice is shown next time (see FIRST_CHOICE)
   }
 }
 

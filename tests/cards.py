@@ -21,6 +21,8 @@ def _raw(name: str, oracle_id: str = "oid", **extra: Any) -> dict[str, Any]:
         },
         "artist": "Some Artist",
         "frame": "2015",
+        # Every card has one: the export leaves out one without
+        "cmc": 1.0,
         **extra,
     }
 
@@ -69,6 +71,7 @@ def _card(**extra: Any) -> Card:
             "lang": "en",
             "type_line": "Artifact Creature — Masticore",
             "released_at": "2020-01-01",
+            "cmc": 4.0,
             "oracle_text": "Masticore deals 1 damage to target creature.",
             "image_uris": {"png": "png/printing.png?1"},
             **extra,

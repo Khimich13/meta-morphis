@@ -7,7 +7,7 @@ what has been done is in the commit history.
 ## How the project is built
 
 - **Two halves, a set of files between them.** Python fetches the data and
-  writes a JSON file for each list of cards. The app reads those files and
+  writes JSON files of cards. The app reads those files and
   loads card pictures from Scryfall's image servers. The app never calls
   Scryfall's API or the decklist archive itself, so its users can never
   overload them.
@@ -15,9 +15,9 @@ what has been done is in the commit history.
   modules beside it: `card_layout.py`, where things are printed on a
   card's picture, `export_card.py`, what the app gets for each card, and
   `export_search.py`, the search file below.
-  It writes one file per format and list (`pauper.json`,
-  `pauper-lands.json`, …) and `formats.json`, which lists what exists. It
-  also writes every card, for the player's own lists, in `cards/`: an
+  It writes one file per format (`pauper.json`, …), of every card its
+  decks play, and `formats.json`, which lists what exists. It also writes
+  every card, for the player's own lists, in `cards/`: an
   index of the names, and the cards in 256 files by the first two
   characters of their oracle id, so a phone loads only the files of the
   cards it adds. A card's file never changes, as its oracle id doesn't.
@@ -26,11 +26,11 @@ what has been done is in the commit history.
   a short row for each card in `cards/`, with its colors, mana value,
   front type line, the app's formats it is legal in, the day of its first
   printing, EDHREC's rank, and each format's rank and share of decks for
-  every card played there, not only the 50 on its lists. Lists made from
-  filters pick and order cards by these; the files in `cards/` hold none
-  of it, and a filter would have to load all 256 of them (4.6 MB
-  compressed). Each row is an array rather than an object, so field names
-  aren't repeated on 32,000 cards: 4.8 MB, 1.5 MB as GitHub Pages sends
+  every card played there. Lists made from filters pick and order cards
+  by these. Every card in the other files has them too, but a filter
+  would have to load all 256 files in `cards/` (5.0 MB compressed). Each
+  row is an array rather than an object, so field names aren't repeated
+  on 32,000 cards: 4.8 MB, 1.5 MB as GitHub Pages sends
   it compressed (2026-12-01), most of it the oracle ids, which stay, as
   progress is kept by them. A card's colors are its own, not its color
   identity, and a double-faced card's are its front's.
@@ -47,11 +47,11 @@ what has been done is in the commit history.
   full name first, then a front face, then another face, then the name
   Magic Online sells a Universes Beyond card under (Scryfall's
   `printed_name`: Peter Parker is "Surris, Spidersilk Innovator").
-- **One list failing doesn't stop the others.** It keeps its previous file,
-  the other lists are published, and the run is then marked as failed, so
-  GitHub reports it. A format whose decks couldn't be counted for three
-  days fails on purpose, rather than its lists being published again
-  unchanged.
+- **One format failing doesn't stop the others.** It keeps its previous
+  file, the other formats are published, and the run is then marked as
+  failed, so GitHub reports it. A format whose decks couldn't be counted
+  for three days fails on purpose, rather than its file being published
+  again unchanged.
 - **The app is React, TypeScript and Vite,** in `web/`. It is a progressive
   web app: installable, and usable offline once a list has been opened.
 - **Hosting is GitHub Pages,** free for a public repository.
@@ -219,13 +219,21 @@ what has been done is in the commit history.
   them on GitHub as one JSON file per event. Each daily run downloads the
   new files of the last 30 days and counts every format's decks: a card's
   share is the share of decks playing it, in the main deck or the
-  sideboard. Each list takes the 50 most played cards of its kind, by the
-  types on the card's front: lands, creatures, and everything else as
-  spells; "all" is creatures and spells. Basic lands are left out. Magic
-  Online publishes only the top finishers of its Challenges and the
-  undefeated League decks, so the lists describe winning decks. The app
-  shows the day of the newest decks counted, which stops moving if the
-  archive stops. Checked against MTGGoldfish's lists on 2026-11-18: 30
+  sideboard. A format's file has every card its decks play, the most
+  played first, basic lands left out, and the app cuts the player's list
+  from it: the first 50, 100 or 200 of the colors and types chosen, by
+  the types on the card's front. A card shows when it has any type
+  chosen, or none is, and none of the types left out: leaving out
+  Creature and Land gives the spells (issue #74). A new player starts on
+  the 50 most played nonland cards: lands took 4 (Pauper) to 21
+  (Commander) of each format's 50 most played on 2026-12-02. One file
+  rather than one per list, as before: 77 KB (Premodern, 535 cards) to
+  189 KB (Modern, 1,185 cards) compressed on 2026-12-02, and any list of
+  the format works offline once its file has loaded. Magic Online publishes
+  only the top finishers of its Challenges and the undefeated League
+  decks, so the lists describe winning decks. The app shows the day of
+  the newest decks counted, which stops moving if the archive stops.
+  Checked against MTGGoldfish's lists on 2026-11-18: 30
   days with sideboards put 74-94% of each format's 50 most played cards
   in the counted top 50, more than any other rule tried (issue #27).
 - **Commander's lists follow EDHREC's rank of each card,** which
@@ -237,7 +245,7 @@ what has been done is in the commit history.
   sites, not winning decks, and Scryfall doesn't say how recent the rank
   is, so the app shows no day of the newest decks for Commander. The
   1,000 highest ranked cards legal in Commander stand in for its count,
-  and each list takes its 50 from them as for the other formats (issue
+  and its file has them all, as another format's has its count (issue
   #2).
 - **The player's own lists are of two kinds,** both saved on the device:
   a list of cards, typed or pasted from a decklist, which keeps each

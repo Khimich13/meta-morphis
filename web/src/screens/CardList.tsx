@@ -15,8 +15,7 @@ import {
 import { PlainCardPicture } from '../components/CardPicture';
 import LargeView from '../components/LargeView';
 import StandingLabel from '../components/StandingLabel';
-import { type Card, formatLabel, shortDay } from '../lib/cards';
-import { LIST_LABELS, type Selection } from '../lib/formats';
+import { type Card, shortDay } from '../lib/cards';
 import { isLandscape, useLandscape, useLandscapeAllowed } from '../lib/landscape';
 import { useLargeView } from '../lib/largeView';
 import { prefersLessMotion } from '../lib/motion';
@@ -32,10 +31,9 @@ import './CardList.css';
 const LargeCard = lazy(() => import('../components/LargeCard'));
 
 interface CardListProps {
-  selection: Selection;
-  /** The name of the player's own list, when that is what's shown */
-  listName: string | null;
-  /** The day of the newest decks the list was counted from, if known */
+  /** What the list is: "Pauper's 50 most played cards", or the name of the player's own list */
+  title: string;
+  /** The day of the newest decks a format's list was counted from, if known */
   decksTo: string | null;
   cards: Card[];
   progress: Progress;
@@ -51,18 +49,9 @@ interface CardListProps {
  */
 const NEARBY = 2;
 
-export default function CardList({
-  selection,
-  listName,
-  decksTo,
-  cards,
-  progress,
-  onBack,
-}: CardListProps) {
-  // "Most played in Pauper", or "Most played creatures in Pauper"
-  const what = selection.kind === 'all' ? '' : `${LIST_LABELS[selection.kind].toLowerCase()} `;
-  // Under it, how recent the list is, as on the start screen
-  const day = listName === null ? shortDay(decksTo) : null;
+export default function CardList({ title, decksTo, cards, progress, onBack }: CardListProps) {
+  // Under the title, how recent the list is, as on the start screen
+  const day = shortDay(decksTo);
 
   // The double-faced cards showing their back, by oracle_id. Kept here so
   // the large view shows the same side as the small picture.
@@ -159,7 +148,7 @@ export default function CardList({
           ←
         </button>
         <div>
-          <h1>{listName ?? `Most played ${what}in ${formatLabel(selection.format)}`}</h1>
+          <h1>{title}</h1>
           {day !== null && <p>Decks to {day}</p>}
         </div>
       </header>

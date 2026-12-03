@@ -10,23 +10,13 @@ FORMATS = ["pauper", "premodern", "pioneer", "standard", "modern", "commander"]
 # see docs/decisions.md
 EDHREC_FORMATS = {"commander"}
 # How many of the highest ranked cards are kept as such a format's
-# count, for its lists to pick from. Creatures, the kind that runs out
-# first, had their 50 by rank 368 on 2026-11-23, spells and lands by 111.
+# count, which its file has whole: about as many cards as the other
+# formats' counts have, 558 to 1,210 on 2026-12-01.
 EDHREC_RANKED_CARDS = 1000
-# Each format's lists of most played cards: "all" is creatures and spells
-# together (no lands), and the others are each kind on its own - see
-# card_kind in export.py
-LIST_KINDS = ["all", "creatures", "spells", "lands"]
-# How many cards each list has, the most played of its kind
-LIST_SIZE = 50
-
-
-def list_name(format_name: str, kind: str) -> str:
-    """The name a list is exported under: the format's own name for
-    "all", as before the other lists existed, e.g. "pauper", and
-    "pauper-creatures" for the others.
-    """
-    return format_name if kind == "all" else f"{format_name}-{kind}"
+# The run's log names the cards that entered and left each format's 50
+# most played, the app's shortest list of them: the whole file changes
+# every day at its end, where a card a deck or two play comes and goes
+LOGGED_MOST_PLAYED = 50
 
 
 # How long a format's count of its decks is used before it is counted
@@ -81,11 +71,12 @@ SCRYFALL_MIN_DELAY = 0.5
 SCRYFALL_RATE_LIMIT_COOLDOWN = 30.0
 
 # PWA data export
-# A list with fewer usable cards than this fails instead of writing the
-# file, so a failed count can't publish an empty or half-empty page.
-# Each list takes LIST_SIZE cards, and a few may still be left out - see
-# build_export.
-EXPORT_MIN_CARDS = 45
+# A format's file with fewer usable cards than this fails instead of
+# being written, so a failed count can't publish an empty or half-empty
+# list: the app's longest list of most played cards takes 200 (META_SIZES
+# in web/src/lib/metaLists.ts), and every format's count had over 550 on
+# 2026-12-01.
+EXPORT_MIN_CARDS = 200
 
 # The same for the files of every card (see export_every_card): today's
 # Scryfall data gives 32,441 cards less basic lands, so fewer than this

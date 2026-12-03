@@ -4,8 +4,11 @@ import pytest
 
 from meta_morphis.card_layout import title_name_box
 from meta_morphis.export_card import (
+    NOT_PLAYED,
     BackSide,
     ExportCard,
+    Played,
+    PlayedCards,
     back_side,
     build_card,
     cost_part,
@@ -42,8 +45,110 @@ def test_build_card_single_faced() -> None:
         "cost": None,
         "power_toughness": None,
         "creature_type": None,
+        "colors": "",
+        "mana_value": 1,
+        "type_line": "Instant",
+        "legal_in": [],
+        "first_printed": None,
+        "edhrec_rank": None,
+        "played": {},
     }
     assert build_card(card) == expected
+
+
+def _built(card: Card, played: PlayedCards = NOT_PLAYED) -> ExportCard:
+    built = build_card(card, played=played)
+    assert built is not None
+    return built
+
+
+def test_a_card_has_what_filters_pick_it_by() -> None:
+    card = Card.from_raw(
+        _raw(
+            "Fire // Ice",
+            oracle_id="fire",
+            # As Scryfall gives them, not in WUBRG order
+            colors=["R", "U"],
+            cmc=4.0,
+            type_line="Instant // Instant",
+            card_faces=[
+                {"name": "Fire", "type_line": "Instant", "mana_cost": "{1}{R}"},
+                {"name": "Ice", "type_line": "Instant", "mana_cost": "{1}{U}"},
+            ],
+            legalities={
+                "standard": "not_legal",
+                "commander": "legal",
+                "pauper": "banned",
+                "modern": "legal",
+                "vintage": "legal",
+            },
+            edhrec_rank=1234,
+        )
+    )
+    card.first_printed = "2001-06-04"
+    played = {"modern": {"fire": Played(40, 2.5)}, "pioneer": {"other": Played(1, 9)}}
+
+    built: dict[str, object] = dict(_built(card, played))
+
+    assert {key: built[key] for key in FILTER_FIELDS} == {
+        "colors": "UR",
+        "mana_value": 4,
+        # The front's
+        "type_line": "Instant",
+        # Only those the app teaches, in their order
+        "legal_in": ["modern", "commander"],
+        "first_printed": "2001-06-04",
+        "edhrec_rank": 1234,
+        # Only the formats that play it
+        "played": {"modern": Played(40, 2.5)},
+    }
+
+
+FILTER_FIELDS = [
+    "colors",
+    "mana_value",
+    "type_line",
+    "legal_in",
+    "first_printed",
+    "edhrec_rank",
+    "played",
+]
+
+
+def test_a_double_faced_card_is_filtered_by_its_front() -> None:
+    card = Card.from_raw(
+        {
+            **_raw("Westvale Abbey // Ormendahl, Profane Prince", oracle_id="abbey"),
+            "id": "w1",
+            "layout": "transform",
+            "cmc": 0.0,
+            "card_faces": [
+                {
+                    "name": "Westvale Abbey",
+                    "type_line": "Land",
+                    "colors": [],
+                    "image_uris": {"grid": "grid/w1.webp", "art": "art/w1.webp"},
+                },
+                {
+                    "name": "Ormendahl, Profane Prince",
+                    "type_line": "Legendary Creature — Demon",
+                    "colors": ["B"],
+                    "image_uris": {"grid": "grid/back/w1.webp"},
+                },
+            ],
+        }
+    )
+    built = _built(card)
+    assert (built["colors"], built["mana_value"], built["type_line"]) == (
+        "",
+        0,
+        "Land",
+    )
+
+
+def test_a_half_mana_value_is_kept() -> None:
+    # Little Girl, from Unhinged
+    assert _built(Card.from_raw(_raw("Little Girl", cmc=0.5)))["mana_value"] == 0.5
 
 
 def test_build_card_falls_back_to_jpg_images() -> None:
@@ -71,6 +176,7 @@ def test_build_card_double_faced_has_both_pictures() -> None:
             "oracle_id": "c0957e5e",
             "name": "Fable of the Mirror-Breaker // Reflection of Kiki-Jiki",
             "artist": "Joseph Meehan",
+            "cmc": 3.0,
             "card_faces": [
                 {
                     "name": "Fable of the Mirror-Breaker",
@@ -262,6 +368,7 @@ def test_build_card_large_pictures_all_sides_or_none() -> None:
             "oracle_id": "x",
             "name": "Front // Back",
             "artist": "A",
+            "cmc": 3.0,
             "card_faces": [
                 {
                     "name": "Front",
@@ -790,6 +897,10 @@ def test_build_card_without_id_or_picture_is_left_out() -> None:
     no_picture = Card.from_raw({"id": "2", "oracle_id": "oid", "name": "No Picture"})
     assert build_card(no_id) is None
     assert build_card(no_picture) is None
+
+
+def test_build_card_without_a_mana_value_is_left_out() -> None:
+    assert build_card(Card.from_raw(_raw("No Cost", cmc=None))) is None
 
 
 def test_build_card_without_art_or_artist_is_left_out() -> None:

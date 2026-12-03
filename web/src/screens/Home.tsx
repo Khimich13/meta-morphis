@@ -1,27 +1,23 @@
 import { type Card, formatLabel, shortDay } from '../lib/cards';
-import { LIST_LABELS, type ListKind, type Selection, selectionLabel } from '../lib/formats';
 import { dueCount, localDay, masteredCount, type Progress, streak } from '../lib/progress';
 import { OPTION_COUNT } from '../lib/questionKinds';
 import './Home.css';
 
 interface HomeProps {
-  selection: Selection;
-  /** The name of the player's own list that is open, if one is; then selection is not shown */
-  listName: string | null;
+  /** What is being learned: "Pauper's 50 most played cards", or the name of the player's own list */
+  title: string;
   /** Only with one of the player's own lists open: null for a filter list, which can't take cards */
   onAddCards: (() => void) | null;
-  onEditList: () => void;
-  /** The lists the format offers; null while not known yet */
-  offered: ListKind[] | null;
-  onChooseKind: (kind: ListKind) => void;
+  /** Only with one of the player's own lists open */
+  onEditList: (() => void) | null;
   /** null while the card list is still loading */
   cards: Card[] | null;
   /** The card list could not be loaded */
   failed: boolean;
-  /** A format and list that did load, to go back to after a failure */
-  fallback: Selection | null;
-  onChooseFallback: (selection: Selection) => void;
-  /** The day of the newest decks the list was counted from, if known */
+  /** A format that did load, to go back to after a failure */
+  fallback: string | null;
+  onChooseFallback: (format: string) => void;
+  /** The day of the newest decks a format's list was counted from, if known */
   decksTo: string | null;
   progress: Progress;
   /** How many card pictures are saved for offline use, out of how many */
@@ -35,12 +31,9 @@ interface HomeProps {
 }
 
 export default function Home({
-  selection,
-  listName,
+  title,
   onAddCards,
   onEditList,
-  offered,
-  onChooseKind,
   cards,
   failed,
   fallback,
@@ -58,25 +51,17 @@ export default function Home({
     <main className="home">
       <header className="home-title">
         <h1>MetaMorphis</h1>
+        <p>{title}</p>
         <p>
-          {listName ?? formatLabel(selection.format)} ·{' '}
-          {listName === null && <DecksTo day={decksTo} />}
+          <DecksTo day={decksTo} />
           <button className="link" onClick={onChangeFormat}>
             Change
           </button>
         </p>
       </header>
 
-      {listName === null && offered !== null && offered.length > 1 && (
-        <ListChoice offered={offered} current={selection.kind} onChoose={onChooseKind} />
-      )}
-
       {failed ? (
-        <LoadFailed
-          label={listName ?? selectionLabel(selection)}
-          fallback={fallback}
-          onChoose={onChooseFallback}
-        />
+        <LoadFailed label={title} fallback={fallback} onChoose={onChooseFallback} />
       ) : cards === null ? (
         <p className="home-middle">Loading…</p>
       ) : (
@@ -99,7 +84,7 @@ export default function Home({
                 Add cards
               </button>
             )}
-            {listName !== null && (
+            {onEditList !== null && (
               <button className="link" onClick={onEditList}>
                 Edit list
               </button>
@@ -169,41 +154,16 @@ function Stats({ cards, progress }: { cards: Card[]; progress: Progress }) {
   );
 }
 
-/** All · Creatures · Spells · Lands: which list of the format to learn */
-function ListChoice({
-  offered,
-  current,
-  onChoose,
-}: {
-  offered: ListKind[];
-  current: ListKind;
-  onChoose: (kind: ListKind) => void;
-}) {
-  return (
-    <div className="list-choice" role="group" aria-label="Cards to learn">
-      {offered.map((kind) => (
-        <button
-          key={kind}
-          className={kind === current ? 'current' : ''}
-          aria-pressed={kind === current}
-          onClick={() => onChoose(kind)}
-        >
-          {LIST_LABELS[kind]}
-        </button>
-      ))}
-    </div>
-  );
-}
-
 function LoadFailed({
   label,
   fallback,
   onChoose,
 }: {
-  /** The list that failed: "Pauper creatures", or a list of the player's own */
+  /** The list that failed: "Pauper's 50 most played cards", or a list of the player's own */
   label: string;
-  fallback: Selection | null;
-  onChoose: (selection: Selection) => void;
+  /** A format that did load */
+  fallback: string | null;
+  onChoose: (format: string) => void;
 }) {
   // The browser's own idea of the connection: false means surely offline
   const offline = !navigator.onLine;
@@ -221,7 +181,7 @@ function LoadFailed({
       )}
       {fallback !== null && (
         <button className="primary" onClick={() => onChoose(fallback)}>
-          Back to {selectionLabel(fallback)}
+          Back to {formatLabel(fallback)}
         </button>
       )}
     </div>
@@ -229,8 +189,9 @@ function LoadFailed({
 }
 
 /**
- * How recent the list is: "decks to Nov 19 · ". It stops moving when the
- * decklists stop coming, so it also tells when the list has grown old.
+ * How recent a format's list is: "decks to Nov 19 · ". It stops moving
+ * when the decklists stop coming, so it also tells when the list has
+ * grown old.
  */
 function DecksTo({ day }: { day: string | null }) {
   const shown = shortDay(day);

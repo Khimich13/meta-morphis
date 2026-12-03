@@ -4,13 +4,12 @@ An app for learning the most played cards of a Magic: The Gathering format,
 in short quiz lessons.
 
 Pick a format (Pauper, Premodern, Pioneer, Standard, Modern or Commander)
-and a list
-(all its most played cards, or just its creatures, spells or lands). Each
-question shows a card's artwork, or the whole card with its name covered,
-and asks which card it is - or the whole card with its mana cost, or a
-creature's power and toughness or types, covered, and asks what they
-are. Cards you miss come back sooner, and cards you know come back
-later, so lessons spend their time where it's needed.
+and learn its most played cards. Each question shows a card's artwork,
+or the whole card with its name covered, and asks which card it is - or
+the whole card with its mana cost, or a creature's power and toughness
+or types, covered, and asks what they are. Cards you miss come back
+sooner, and cards you know come back later, so lessons spend their time
+where it's needed.
 
 It runs in the browser on phones and computers, installs to the home screen
 like an app, and works offline once a list has been opened.
@@ -23,7 +22,7 @@ like an app, and works offline once a list has been opened.
   only the first answer of each day counts.
 - A daily streak, cards seen and mastered, and cards due for review on the
   start screen
-- A card list per format and list, with three pips above each card for
+- A card list for each list, with three pips above each card for
   the steps to Mastered (level 3 and up). It also works with the phone
   turned sideways, with its own number of cards per row.
 - Lists of your own: cards typed in or pasted from a decklist, or cards
@@ -52,8 +51,9 @@ like an app, and works offline once a list has been opened.
   which Scryfall's card data carries. It reads each card's
   data from Scryfall's daily file of every card, downloaded only when
   Scryfall has made a newer one. Its exporter writes a JSON file for each
-  format and list, every card in `cards/`, and a search file with each
-  card's colors, cost, types, legality and how much it is played. It reads
+  format, of every card its decks play, every card in `cards/`, and a
+  search file with each card's colors, cost, types, legality and how much
+  it is played. It reads
   card pictures with Tesseract to find a card's name in its text box, and
   keeps what it found in `meta_morphis/name_in_text.json`, in git.
 - **`web/`** (React, TypeScript, Vite) is the app. It reads those JSON files
@@ -84,7 +84,7 @@ It reads the pictures of printings not yet in
 `meta_morphis/name_in_text.json` and adds them there: commit the file, so
 the daily run doesn't read them again.
 
-The export reads the pictures of cards on a format's list, and of other
+The export reads the pictures of cards a format plays, and of other
 cards not read yet for at most 15 minutes, which covers a new set. To read
 every other card's too, so cards on a player's own list are asked by their
 full picture with the name covered (about 2 hours on 12 cores; stop it with

@@ -1,5 +1,6 @@
 import { expect, test } from 'vitest';
 
+import { type Played } from './cards';
 import { newList } from './customLists';
 import {
   describe,
@@ -14,7 +15,7 @@ import {
   newFilters,
   toggle,
 } from './filterLists';
-import { type Played, type SearchRow } from './search';
+import { type SearchRow } from './search';
 
 /** A row of the search file, with what a test doesn't set left plain */
 function row(

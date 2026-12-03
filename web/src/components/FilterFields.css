@@ -23,7 +23,7 @@
   font-size: 0.95rem;
 }
 
-/* On: filled, as the chosen list on Home, so it reads as on without the color too */
+/* On: filled, so it reads as on without the color too */
 .toggles button[aria-pressed='true'] {
   background: #2e9e5b;
   border-color: #2e9e5b;

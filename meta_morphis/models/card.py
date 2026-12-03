@@ -52,8 +52,8 @@ class Card:
     # `card_faces` - lets gameplay_faces() treat every layout the same.
     single_face: CardFace | None = None
     # The day the card was first printed, e.g. "1993-08-05", the earliest
-    # of all its printings. Set only by read_every_card, which reads them
-    # all; a printing alone doesn't say.
+    # of all its printings. Set by read_cards and read_every_card, which
+    # read them all; a printing alone doesn't say.
     first_printed: str | None = None
 
     @classmethod

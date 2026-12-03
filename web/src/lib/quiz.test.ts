@@ -44,6 +44,13 @@ function card(n: number): Card {
     cost: null,
     power_toughness: null,
     creature_type: null,
+    colors: '',
+    mana_value: 1,
+    type_line: 'Instant',
+    legal_in: [],
+    first_printed: null,
+    edhrec_rank: null,
+    played: {},
   };
 }
 

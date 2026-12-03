@@ -14,7 +14,6 @@ from meta_morphis.export import (
     _bulk_file_is_old,
     build_every_card,
     build_export,
-    card_kind,
     export_all,
     export_every_card,
     export_format,
@@ -22,12 +21,12 @@ from meta_morphis.export import (
     list_changes,
     measure_new_symbols,
     pick_cards,
+    played_cards,
     read_new_pictures,
     report_left_out,
     sides_to_read,
 )
-from meta_morphis.export_card import build_card, image_urls
-from meta_morphis.export_search import Played
+from meta_morphis.export_card import Played, PlayedCards, build_card, image_urls
 from meta_morphis.meta.saved_count import SavedCount
 from meta_morphis.models.card import Card
 from meta_morphis.models.meta import MetaEntry
@@ -106,7 +105,7 @@ def test_a_set_whose_picture_cant_be_downloaded_is_tried_next_time(
     assert measure_new_symbols([_typed("Ravager", "Creature — Ox")], {}) == {}
 
 
-def test_build_export_sorts_by_name_and_skips_unusable_cards() -> None:
+def test_build_export_keeps_the_order_and_skips_unusable_cards() -> None:
     cards = [
         Card.from_raw(_raw("Pyroblast", oracle_id="p")),
         Card.from_raw({"id": "2", "oracle_id": "x", "name": "No Picture"}),
@@ -114,7 +113,8 @@ def test_build_export_sorts_by_name_and_skips_unusable_cards() -> None:
     ]
     data = build_export("pauper", cards, "2026-10-16")
     assert data["format"] == "pauper"
-    assert [c["name"] for c in data["cards"]] == ["Hydroblast", "Pyroblast"]
+    # The most played first, as the count has them
+    assert [c["name"] for c in data["cards"]] == ["Pyroblast", "Hydroblast"]
 
 
 # Two names on the list can lead to one card, e.g. after a rename
@@ -138,7 +138,7 @@ def test_build_export_keeps_one_copy_of_each_card(
         Card.from_raw(_raw("Mixed Fixed", oracle_id="m")),
     ]
     data = build_export("pauper", cards, "2026-10-16")
-    assert [c["name"] for c in data["cards"]] == ["Mixed Fixed", "New Name"]
+    assert [c["name"] for c in data["cards"]] == ["New Name", "Mixed Fixed"]
     assert "Leaving out 'Old Name' - the same card as 'New Name'" in caplog.text
 
 
@@ -264,9 +264,10 @@ def test_export_format_writes_the_file(
     meta, cards = _on_list(Card.from_raw(_raw("Lórien Revealed", oracle_id="l")))
     count = _list_fetched(monkeypatch, meta)
     monkeypatch.setattr(config, "EXPORT_MIN_CARDS", 1)
+    played: PlayedCards = {"pauper": {"l": Played(1, 45.2)}}
 
     caplog.set_level(logging.INFO)
-    path = export_format("pauper", "all", count, cards, tmp_path / "data")
+    path = export_format("pauper", count, cards, tmp_path / "data", played=played)
 
     assert path == tmp_path / "data" / "pauper.json"
     assert f"Wrote {path}: 1 card" in caplog.text
@@ -296,6 +297,13 @@ def test_export_format_writes_the_file(
                 "cost": None,
                 "power_toughness": None,
                 "creature_type": None,
+                "colors": "",
+                "mana_value": 1,
+                "type_line": "",
+                "legal_in": [],
+                "first_printed": None,
+                "edhrec_rank": None,
+                "played": {"pauper": [1, 45.2]},
             }
         ],
     }
@@ -310,16 +318,16 @@ def test_export_format_fails_with_too_few_cards(
     monkeypatch.setattr(config, "EXPORT_MIN_CARDS", 2)
 
     with pytest.raises(RuntimeError, match="Only 1 usable cards"):
-        export_format("pauper", "all", count, cards, tmp_path / "data")
+        export_format("pauper", count, cards, tmp_path / "data")
 
     assert not (tmp_path / "data" / "pauper.json").exists()
 
 
-def test_export_format_exports_the_cards_on_its_list(
+def test_export_format_exports_every_card_of_its_count(
     tmp_path: Path, monkeypatch: MonkeyPatch
 ) -> None:
-    # read_cards found cards for every list; this list has two of them,
-    # one spelled another way, and a name no card was found for
+    # read_cards found cards for every format; this count has two of
+    # them, one spelled another way, and a name no card was found for
     bolt = Card.from_raw(_raw("Lightning Bolt", oracle_id="bolt"))
     lorien = Card.from_raw(_raw("Lórien Revealed", oracle_id="lorien"))
     _, cards = _on_list(
@@ -333,10 +341,11 @@ def test_export_format_exports_the_cards_on_its_list(
     count = _list_fetched(monkeypatch, meta)
     monkeypatch.setattr(config, "EXPORT_MIN_CARDS", 1)
 
-    path = export_format("pauper", "all", count, cards, tmp_path)
+    path = export_format("pauper", count, cards, tmp_path)
 
     written = json.loads(path.read_text(encoding="utf-8"))["cards"]
-    assert [card["name"] for card in written] == ["Lightning Bolt", "Lórien Revealed"]
+    # The most played first
+    assert [card["name"] for card in written] == ["Lórien Revealed", "Lightning Bolt"]
 
 
 @pytest.mark.parametrize("age_days, publishes", [(2, True), (3, True), (4, False)])
@@ -353,44 +362,43 @@ def test_export_format_refuses_an_old_list(
     count = _list_fetched(monkeypatch, meta, now=FETCHED + age_days * config.DAY)
 
     if publishes:
-        export_format("pauper", "all", count, cards, tmp_path)
+        export_format("pauper", count, cards, tmp_path)
         assert (tmp_path / "pauper.json").exists()
     else:
         with pytest.raises(RuntimeError, match="4 days ago - not publishing"):
-            export_format("pauper", "all", count, cards, tmp_path)
+            export_format("pauper", count, cards, tmp_path)
         assert not (tmp_path / "pauper.json").exists()
 
 
 FakeExport = Callable[
     [
         str,
-        str,
         SavedCount,
         dict[str, Card],
         Path,
         ReadText,
         SetSymbols,
+        PlayedCards,
     ],
     Path,
 ]
 
 
 def _fake_export(fails: tuple[str, ...] = ()) -> FakeExport:
-    """export_format that writes an empty file, or fails for the named lists"""
+    """export_format that writes an empty file, or fails for the named formats"""
 
     def fake_export(
         format_name: str,
-        kind: str,
         count: SavedCount,
         cards: dict[str, Card],
         out_dir: Path,
         read_text: ReadText,
         symbols: SetSymbols,
+        played: PlayedCards,
     ) -> Path:
-        name = config.list_name(format_name, kind)
-        if name in fails:
+        if format_name in fails:
             raise RuntimeError("Too few usable cards")
-        path = out_dir / f"{name}.json"
+        path = out_dir / f"{format_name}.json"
         path.write_text("{}", encoding="utf-8")
         return path
 
@@ -432,33 +440,27 @@ def _lists_and_cards(
     return asked
 
 
-def test_export_all_keeps_going_when_one_list_fails(
+def test_export_all_keeps_going_when_one_format_fails(
     tmp_path: Path, monkeypatch: MonkeyPatch
 ) -> None:
-    # Modern's lands list was exported before and now fails; Standard's
-    # "all" list never worked
-    (tmp_path / "modern-lands.json").write_text('{"old": true}', encoding="utf-8")
+    # Modern was exported before and now fails; Standard never worked
+    (tmp_path / "modern.json").write_text('{"old": true}', encoding="utf-8")
     _lists_and_cards(monkeypatch)
     monkeypatch.setattr(
-        "meta_morphis.export.export_format", _fake_export(("modern-lands", "standard"))
+        "meta_morphis.export.export_format", _fake_export(("modern", "standard"))
     )
 
-    failed = export_all(
-        ["pauper", "modern", "standard"], ["all", "lands"], tmp_path, COUNTS, BULK
-    ).failed
+    failed = export_all(["standard", "modern", "pauper"], tmp_path, COUNTS, BULK).failed
 
-    assert failed == ["modern-lands", "standard"]
-    # The lists after the failed ones were still written
-    assert (tmp_path / "standard-lands.json").exists()
-    # Modern keeps its old lands file
-    old = json.loads((tmp_path / "modern-lands.json").read_text(encoding="utf-8"))
+    assert failed == ["standard", "modern"]
+    # The format after the failed ones was still written
+    assert (tmp_path / "pauper.json").exists()
+    # Modern keeps its old file
+    old = json.loads((tmp_path / "modern.json").read_text(encoding="utf-8"))
     assert old == {"old": True}
-    # Standard has no "all" list, so the app isn't offered the format
+    # Standard has no file, so the app isn't offered the format
     formats = json.loads((tmp_path / "formats.json").read_text(encoding="utf-8"))
-    assert formats == {
-        "formats": ["pauper", "modern"],
-        "lists": {"pauper": ["all", "lands"], "modern": ["all", "lands"]},
-    }
+    assert formats == {"formats": ["modern", "pauper"]}
 
 
 def test_export_all_removes_a_half_written_file_of_a_killed_run(
@@ -474,7 +476,7 @@ def test_export_all_removes_a_half_written_file_of_a_killed_run(
     _lists_and_cards(monkeypatch)
     monkeypatch.setattr("meta_morphis.export.export_format", _fake_export(("pauper",)))
 
-    export_all(["pauper"], ["all"], tmp_path, COUNTS, BULK)
+    export_all(["pauper"], tmp_path, COUNTS, BULK)
 
     # The half-written file is gone, not published; the old file stays
     assert sorted(f.name for f in tmp_path.iterdir()) == [
@@ -495,11 +497,35 @@ def test_export_all_reports_no_failures(
     _lists_and_cards(monkeypatch)
     monkeypatch.setattr("meta_morphis.export.export_format", _fake_export())
 
-    done = export_all(["pauper"], ["all", "creatures"], tmp_path, COUNTS, BULK)
+    done = export_all(["pauper"], tmp_path, COUNTS, BULK)
     assert done.failed == []
-    assert (tmp_path / "pauper-creatures.json").exists()
+    assert (tmp_path / "pauper.json").exists()
     formats = json.loads((tmp_path / "formats.json").read_text(encoding="utf-8"))
-    assert formats == {"formats": ["pauper"], "lists": {"pauper": ["all", "creatures"]}}
+    assert formats == {"formats": ["pauper"]}
+
+
+def test_export_all_removes_the_files_it_no_longer_writes(
+    tmp_path: Path, monkeypatch: MonkeyPatch
+) -> None:
+    # A format's lists by kind, before its one file; a format dropped
+    for name in ["pauper-creatures", "pauper-lands", "legacy", "search", "modern"]:
+        (tmp_path / f"{name}.json").write_text("{}", encoding="utf-8")
+    (tmp_path / "cards").mkdir()
+    (tmp_path / "cards" / "00.json").write_text('{"cards": []}', encoding="utf-8")
+    _lists_and_cards(monkeypatch)
+    # Modern fails, and keeps its file
+    monkeypatch.setattr("meta_morphis.export.export_format", _fake_export(("modern",)))
+
+    export_all(["pauper", "modern"], tmp_path, COUNTS, BULK)
+
+    assert sorted(f.name for f in tmp_path.iterdir()) == [
+        "cards",
+        "formats.json",
+        "modern.json",
+        "pauper.json",
+        "search.json",
+    ]
+    assert [f.name for f in (tmp_path / "cards").iterdir()] == ["00.json"]
 
 
 def test_export_all_reads_the_card_data_once_for_every_format(
@@ -511,7 +537,7 @@ def test_export_all_reads_the_card_data_once_for_every_format(
     )
     monkeypatch.setattr("meta_morphis.export.export_format", _fake_export())
 
-    export_all(["pauper", "modern"], ["all", "lands"], tmp_path, COUNTS, BULK)
+    export_all(["pauper", "modern"], tmp_path, COUNTS, BULK)
 
     assert asked == [{"Lightning Bolt", "Bojuka Bog", "Ragavan"}]
 
@@ -527,9 +553,8 @@ def test_export_all_tells_what_each_format_plays(
     monkeypatch.setattr("meta_morphis.export.read_cards", lambda path, names: found)
     monkeypatch.setattr("meta_morphis.export.export_format", _fake_export())
 
-    done = export_all(["pauper", "modern"], ["all"], tmp_path, COUNTS, BULK)
+    done = export_all(["pauper", "modern"], tmp_path, COUNTS, BULK)
 
-    # Every card of each count, not only those on its lists
     assert done.played == {
         "pauper": {"bolt": Played(rank=1, percent=None)},
         "modern": {"bolt": Played(rank=1, percent=None)},
@@ -546,15 +571,12 @@ def test_export_all_keeps_going_when_a_format_cant_be_counted(
     )
     monkeypatch.setattr("meta_morphis.export.export_format", _fake_export())
 
-    # Every list of the format fails, reported in the order of the lists
-    failed = export_all(
-        ["pauper", "modern"], ["all", "lands"], tmp_path, COUNTS, BULK
-    ).failed
+    failed = export_all(["pauper", "modern"], tmp_path, COUNTS, BULK).failed
 
-    assert failed == ["pauper", "pauper-lands"]
+    assert failed == ["pauper"]
     assert asked == [{"Ragavan, Nimble Pilferer"}]
-    assert (tmp_path / "modern-lands.json").exists()
-    assert not (tmp_path / "pauper-lands.json").exists()
+    assert (tmp_path / "modern.json").exists()
+    assert not (tmp_path / "pauper.json").exists()
 
 
 def test_export_all_without_card_data_keeps_every_file(
@@ -569,14 +591,14 @@ def test_export_all_without_card_data_keeps_every_file(
     monkeypatch.setattr("meta_morphis.export.read_cards", read_cards_without_a_file)
     monkeypatch.setattr("meta_morphis.export.export_format", _fake_export())
 
-    done = export_all(["pauper"], ["all", "lands"], tmp_path, COUNTS, BULK)
+    done = export_all(["pauper", "modern"], tmp_path, COUNTS, BULK)
 
-    assert done.failed == ["pauper", "pauper-lands"]
+    assert done.failed == ["pauper", "modern"]
     assert done.played == {}
     old = json.loads((tmp_path / "pauper.json").read_text(encoding="utf-8"))
     assert old == {"old": True}
     formats = json.loads((tmp_path / "formats.json").read_text(encoding="utf-8"))
-    assert formats == {"formats": ["pauper"], "lists": {"pauper": ["all"]}}
+    assert formats == {"formats": ["pauper"]}
 
 
 @pytest.mark.parametrize("age_days, old", [(6, False), (7, False), (8, True)])
@@ -617,84 +639,14 @@ def test_is_basic_land(type_line: str, basic: bool) -> None:
     assert is_basic_land(Card.from_raw(_raw("Some Land", type_line=type_line))) is basic
 
 
-def _two_sided(name: str, front: str, back: str) -> Card:
-    """A card with two faces of these type lines"""
-    front_name, back_name = name.split(" // ")
-    return Card.from_raw(
-        _raw(
-            name,
-            card_faces=[
-                {"name": front_name, "type_line": front},
-                {"name": back_name, "type_line": back},
-            ],
-        )
-    )
-
-
-@pytest.mark.parametrize(
-    "card, kind",
-    [
-        (Card.from_raw(_raw("Bojuka Bog", type_line="Land")), "lands"),
-        (
-            Card.from_raw(
-                _raw("Urza's Saga", type_line="Enchantment Land — Urza's Saga")
-            ),
-            "lands",
-        ),
-        (
-            Card.from_raw(
-                _raw("Dryad Arbor", type_line="Land Creature — Forest Dryad")
-            ),
-            "lands",
-        ),
-        (
-            Card.from_raw(_raw("Myr Enforcer", type_line="Artifact Creature — Myr")),
-            "creatures",
-        ),
-        (Card.from_raw(_raw("Lightning Bolt", type_line="Instant")), "spells"),
-        (
-            Card.from_raw(_raw("Jace", type_line="Legendary Planeswalker — Jace")),
-            "spells",
-        ),
-        (
-            Card.from_raw(_raw("Smuggler's Copter", type_line="Artifact — Vehicle")),
-            "spells",
-        ),
-        # By the front: an adventure, a spell with a land on its back
-        (
-            _two_sided(
-                "Bonecrusher Giant // Stomp", "Creature — Giant", "Instant — Adventure"
-            ),
-            "creatures",
-        ),
-        (
-            _two_sided("Sink into Stupor // Soporific Springs", "Instant", "Land"),
-            "spells",
-        ),
-        (
-            _two_sided("Brightclimb Pathway // Grimclimb Pathway", "Land", "Land"),
-            "lands",
-        ),
-        (_two_sided("Fire // Ice", "Instant", "Instant"), "spells"),
-    ],
-)
-def test_card_kind(card: Card, kind: str) -> None:
-    assert card_kind(card) == kind
-
-
-def test_pick_cards_takes_the_most_played_of_each_kind(
-    monkeypatch: MonkeyPatch,
-) -> None:
-    monkeypatch.setattr(config, "LIST_SIZE", 2)
-    bolt = Card.from_raw(_raw("Lightning Bolt", type_line="Instant"))
+def test_pick_cards_takes_every_card_of_the_count() -> None:
     knife = Card.from_raw(_raw("Pumpkin Bombardment", type_line="Sorcery"))
     _, cards = _on_list(
         Card.from_raw(_raw("Island", type_line="Basic Land — Island")),
-        bolt,
+        Card.from_raw(_raw("Lightning Bolt", type_line="Instant")),
         Card.from_raw(_raw("Bojuka Bog", type_line="Land")),
         Card.from_raw(_raw("Myr Enforcer", type_line="Artifact Creature — Myr")),
         knife,
-        Card.from_raw(_raw("Ponder", type_line="Sorcery")),
     )
     # Its name on Magic Online leads to the same card
     cards[normalize_name("Knife Trick")] = knife
@@ -707,32 +659,54 @@ def test_pick_cards_takes_the_most_played_of_each_kind(
             "No Such Card",
             "Bojuka Bog",
             "Knife Trick",
-            "Pumpkin Bombardment",
             "Myr Enforcer",
-            "Ponder",
+            "Pumpkin Bombardment",
         ]
     ]
 
-    def picked(kind: str) -> list[str]:
-        return [card.name for card in pick_cards(meta, cards, kind)]
-
-    assert picked("all") == ["Lightning Bolt", "Pumpkin Bombardment"]
-    assert picked("spells") == ["Lightning Bolt", "Pumpkin Bombardment"]
-    assert picked("creatures") == ["Myr Enforcer"]
-    assert picked("lands") == ["Bojuka Bog"]
-
-    monkeypatch.setattr(config, "LIST_SIZE", 4)
-    assert picked("all") == [
+    assert [card.name for card in pick_cards(meta, cards)] == [
         "Lightning Bolt",
+        "Bojuka Bog",
         "Pumpkin Bombardment",
         "Myr Enforcer",
-        "Ponder",
     ]
 
 
-def test_list_names() -> None:
-    assert config.list_name("pauper", "all") == "pauper"
-    assert config.list_name("pauper", "lands") == "pauper-lands"
+def _count(*entries: MetaEntry) -> SavedCount:
+    return SavedCount(counted_at=0, decks_to=None, cards=list(entries))
+
+
+def test_played_cards_takes_every_card_of_each_count() -> None:
+    bolt = Card.from_raw(_raw("Lightning Bolt", oracle_id="bolt"))
+    ponder = Card.from_raw(_raw("Ponder", oracle_id="ponder"))
+    cards = {normalize_name(c.name): c for c in (bolt, ponder)}
+    counts = {
+        "pauper": _count(
+            MetaEntry("Lightning Bolt", rank=1, percent=60.2),
+            # No card of that name: its place is kept, not given to the next
+            MetaEntry("Lightnig Bolt", rank=2, percent=10.0),
+            MetaEntry("Ponder", rank=3, percent=5.5),
+        ),
+        # Ranked by EDHREC, its rank EDHREC's own and no share of decks
+        "commander": _count(MetaEntry("Ponder", rank=140)),
+    }
+    assert played_cards(counts, cards) == {
+        "pauper": {"bolt": Played(1, 60.2), "ponder": Played(3, 5.5)},
+        "commander": {"ponder": Played(1, None)},
+    }
+
+
+def test_a_card_two_names_lead_to_keeps_the_first() -> None:
+    # Its own name, and the one Magic Online sells it under
+    card = Card.from_raw(_raw("Peter Parker", oracle_id="peter"))
+    cards = {"peter parker": card, "surris, spidersilk innovator": card}
+    counts = {
+        "standard": _count(
+            MetaEntry("Surris, Spidersilk Innovator", percent=20.0),
+            MetaEntry("Peter Parker", percent=3.0),
+        )
+    }
+    assert played_cards(counts, cards) == {"standard": {"peter": Played(1, 20.0)}}
 
 
 def test_list_changes_names_cards_that_entered_and_left() -> None:
@@ -757,8 +731,8 @@ def _export_twice(
     before: list[str],
     after: list[str],
 ) -> None:
-    """Exports Pauper's "all" list with the cards `before`, if any, and
-    then with the cards `after`"""
+    """Exports Pauper's file with the cards `before`, if any, and then
+    with the cards `after`, the most played first"""
     monkeypatch.setattr(config, "EXPORT_MIN_CARDS", 1)
     for names in (before, after):
         if names:
@@ -766,7 +740,7 @@ def _export_twice(
                 *(Card.from_raw(_raw(name, oracle_id=name)) for name in names)
             )
             count = _list_fetched(monkeypatch, meta)
-            export_format("pauper", "all", count, cards, tmp_path)
+            export_format("pauper", count, cards, tmp_path)
 
 
 def test_export_format_logs_cards_that_entered_and_left(
@@ -782,8 +756,29 @@ def test_export_format_logs_cards_that_entered_and_left(
         ["Hydroblast", "Guttersnipe"],
     )
 
-    assert "1 card entered the pauper list: Guttersnipe" in caplog.text
-    assert "1 card left the pauper list: Ponder" in caplog.text
+    assert "1 card entered pauper's 50 most played: Guttersnipe" in caplog.text
+    assert "1 card left pauper's 50 most played: Ponder" in caplog.text
+
+
+def test_export_format_logs_changes_in_the_most_played_only(
+    tmp_path: Path,
+    monkeypatch: MonkeyPatch,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    monkeypatch.setattr(config, "LOGGED_MOST_PLAYED", 2)
+    caplog.set_level(logging.INFO)
+    _export_twice(
+        tmp_path,
+        monkeypatch,
+        ["Hydroblast", "Ponder", "Guttersnipe", "Counterspell"],
+        ["Hydroblast", "Guttersnipe", "Ponder", "Lightning Bolt"],
+    )
+
+    assert "1 card entered pauper's 2 most played: Guttersnipe" in caplog.text
+    assert "1 card left pauper's 2 most played: Ponder" in caplog.text
+    # Out of the 2 most played both times
+    assert "Counterspell" not in caplog.text
+    assert "Lightning Bolt" not in caplog.text
 
 
 def test_export_format_logs_an_unchanged_list(
@@ -794,7 +789,7 @@ def test_export_format_logs_an_unchanged_list(
     caplog.set_level(logging.INFO)
     _export_twice(tmp_path, monkeypatch, ["Hydroblast"], ["Hydroblast"])
 
-    assert "The pauper list did not change" in caplog.text
+    assert "No change in pauper's 50 most played" in caplog.text
 
 
 def test_a_first_export_logs_no_changes(
@@ -807,7 +802,7 @@ def test_a_first_export_logs_no_changes(
     _export_twice(tmp_path, monkeypatch, [], ["Hydroblast", "Ponder"])
 
     assert "entered" not in caplog.text
-    assert "did not change" not in caplog.text
+    assert "No change" not in caplog.text
 
 
 def test_report_left_out_adds_to_the_github_job_summary(
