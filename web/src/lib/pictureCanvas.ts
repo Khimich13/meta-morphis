@@ -61,6 +61,12 @@ export interface Paint {
   place: number[];
 }
 
+/** How many times the paint is tried at most (see paintCover) */
+const PAINT_TRIES = 5;
+
+/** How long to wait before trying the paint again, in milliseconds */
+const PAINT_WAIT = 100;
+
 /**
  * The paint that hides `box` (shares of the picture, as in cutBox) on a
  * loaded picture, from the bar around it (see fillName in nameFill.ts).
@@ -68,8 +74,30 @@ export interface Paint {
  * picture: it is painted along its own line, as it reads. `rightSide`
  * is where the box's right side takes its colors from. Null if the
  * picture hasn't loaded or its pixels can't be read: the plain bar stays.
+ *
+ * Safari on iPhone (seen with iOS 18.3) can draw a picture that has just
+ * loaded, but isn't decoded yet, as nothing at all: the paint, worked out
+ * from those empty pixels, covered the name in black. So the paint waits
+ * until the picture is decoded, and if it still fails, tries again a
+ * little later, as a second showing of the same card did paint it.
  */
-export function paintCover(
+export async function paintCover(
+  image: HTMLImageElement,
+  box: readonly number[],
+  sideways: boolean,
+  rightSide: RightSide,
+): Promise<Paint | null> {
+  // A picture that can't be decoded is tried all the same
+  await image.decode().catch(() => {});
+  for (let tries = 1; ; tries++) {
+    const paint = paintNow(image, box, sideways, rightSide);
+    if (paint !== null || tries === PAINT_TRIES) return paint;
+    await new Promise((resolve) => setTimeout(resolve, PAINT_WAIT));
+  }
+}
+
+/** paintCover, tried once: null also if the picture drew as nothing */
+function paintNow(
   image: HTMLImageElement,
   box: readonly number[],
   sideways: boolean,
@@ -100,6 +128,7 @@ export function paintCover(
     const [fromW, fromH] = sideways ? [around.height, around.width] : [around.width, around.height];
     context.drawImage(image, fromX, fromY, fromW, fromH, 0, 0, fromW, fromH);
     const pixels = context.getImageData(0, 0, around.width, around.height).data;
+    if (drewNothing(pixels)) return null;
     const filled = new ImageData(
       fillName(pixels, around.width, reach, Math.random, rightSide),
       along,
@@ -132,4 +161,16 @@ export function paintCover(
     // The browser won't share the picture's pixels
     return null;
   }
+}
+
+/**
+ * Whether every pixel read back (RGBA) is still fully clear: the picture
+ * drew as nothing. A card's picture is solid around its name, so once
+ * drawn, its pixels there aren't clear.
+ */
+function drewNothing(pixels: Uint8ClampedArray): boolean {
+  for (let alpha = 3; alpha < pixels.length; alpha += 4) {
+    if (pixels[alpha] !== 0) return false;
+  }
+  return true;
 }

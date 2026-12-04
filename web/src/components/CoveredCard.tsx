@@ -50,9 +50,9 @@ export default function CoveredCard({
   const large = useLargeView();
   const turn = useOpenOnTurn(sideways, cardBox, large);
 
-  function paint() {
+  async function paint() {
     if (!picture.current) return;
-    const layer = paintCover(picture.current, boxes[0], sideways, hides.rightSide);
+    const layer = await paintCover(picture.current, boxes[0], sideways, hides.rightSide);
     // Not painted: the plain bar stays
     if (layer === null) return;
     setCover({ places: [layer.place, ...boxes.slice(1)], painted: layer.painted });
@@ -62,7 +62,7 @@ export default function CoveredCard({
   // was listening. Each card gets its own CoveredCard (see its key in
   // Lesson.tsx), so this runs once per card.
   useEffect(() => {
-    if (picture.current?.complete) paint();
+    if (picture.current?.complete) void paint();
     // eslint-disable-next-line react-hooks/exhaustive-deps -- runs once on purpose
   }, []);
 
@@ -82,7 +82,7 @@ export default function CoveredCard({
           src={src}
           alt={hides.alt}
           crossOrigin="anonymous"
-          onLoad={paint}
+          onLoad={() => void paint()}
         />
         <NameCovers cover={cover} />
       </div>
