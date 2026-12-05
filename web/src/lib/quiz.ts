@@ -50,25 +50,29 @@ export function makeQuestion(
   return { card, kind, part, options };
 }
 
+/** A list's cards by what a lesson does with them, see byWhenDue */
+export interface WhenDue<T> {
+  /** Seen cards due for review, the most overdue first */
+  due: T[];
+  /** Seen cards not due yet, the soonest due first */
+  ahead: T[];
+  /** Cards never seen */
+  unseen: T[];
+}
+
 /**
- * The cards a lesson asks about, from what the player knows:
- *   1. cards due for review, the most overdue first;
- *   2. up to NEW_PER_LESSON cards never seen before;
- *   3. if there is still room, seen cards not due yet, the soonest first;
- *   4. if there is still room (the first lessons), more new cards.
- * The chosen cards are shuffled, so reviews and new cards are mixed.
+ * The cards split by what a lesson does with them (see
+ * chooseLessonCards). Seen cards due on the same day, and new cards, keep
+ * the order given.
  */
-export function chooseLessonCards(
-  allCards: readonly Card[],
+export function byWhenDue<T extends { oracle_id: string }>(
+  cards: readonly T[],
   progress: Progress,
   today: string,
-  random: Random = Math.random,
-): Card[] {
-  // Shuffled first, so cards that tie in the sorting below come in a
-  // different order each time
-  const cards = shuffle(allCards, random);
+): WhenDue<T> {
   const unseen = cards.filter((card) => progress.cards[card.oracle_id] === undefined);
-  // Each seen card with its saved record, soonest due date first
+  // Each seen card with its saved record, soonest due date first. The
+  // sort keeps the order given among cards due on the same day.
   const seen = cards
     .flatMap((card) => {
       const record = progress.cards[card.oracle_id];
@@ -77,9 +81,35 @@ export function chooseLessonCards(
     .sort((a, b) => a.record.due.localeCompare(b.record.due));
   const due = seen.filter(({ record }) => isDue(record, today)).map(({ card }) => card);
   const ahead = seen.filter(({ record }) => !isDue(record, today)).map(({ card }) => card);
+  return { due, ahead, unseen };
+}
+
+/**
+ * The cards a lesson asks about, from what the player knows:
+ *   1. cards due for review, the most overdue first;
+ *   2. up to NEW_PER_LESSON cards never seen before, in the order given;
+ *   3. if there is still room, seen cards not due yet, the soonest first;
+ *   4. if there is still room (the first lessons), more new cards.
+ * The chosen cards are shuffled, so reviews and new cards are mixed.
+ *
+ * New cards come in the order given (see learningOrder in
+ * nextLessons.ts), so which come next is known ahead and their pictures
+ * can be saved for offline use.
+ */
+export function chooseLessonCards<T extends { oracle_id: string }>(
+  allCards: readonly T[],
+  progress: Progress,
+  today: string,
+  random: Random = Math.random,
+): T[] {
+  const { unseen } = byWhenDue(allCards, progress, today);
+  // Seen cards are shuffled first, so cards due on the same day come in a
+  // different order each time: several lessons in a row with room to
+  // spare would otherwise all fill it with the same cards
+  const { due, ahead } = byWhenDue(shuffle(allCards, random), progress, today);
 
   const chosen = due.slice(0, LESSON_LENGTH);
-  const fill = (from: Card[], most: number) => {
+  const fill = (from: T[], most: number) => {
     const room = Math.min(most, LESSON_LENGTH - chosen.length);
     const add = from.filter((card) => !chosen.includes(card)).slice(0, room);
     chosen.push(...add);

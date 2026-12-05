@@ -6,6 +6,7 @@ import {
   loadColumns,
   loadLists,
   loadOpenList,
+  loadOrderSeed,
   loadSoundsOn,
   saveColumns,
   saveLists,
@@ -88,4 +89,20 @@ test('the open list is remembered until a format is chosen', () => {
   expect(loadOpenList()).toBe('abc');
   saveOpenList(null);
   expect(loadOpenList()).toBeNull();
+});
+
+test('the order new cards come in is made once, then kept', () => {
+  fakeStorage();
+  const seed = loadOrderSeed();
+  expect(seed).not.toBe('');
+  expect(loadOrderSeed()).toBe(seed);
+});
+
+test('an order is made even when storage is switched off', () => {
+  vi.stubGlobal('localStorage', {
+    getItem: () => {
+      throw new Error('storage is off');
+    },
+  });
+  expect(loadOrderSeed()).not.toBe('');
 });

@@ -13,7 +13,8 @@ asks what they are. Cards you miss come back sooner, and cards you know
 come back later, so lessons spend their time where it's needed.
 
 It runs in the browser on phones and computers, installs to the home screen
-like an app, and works offline once a list has been opened.
+like an app, and works offline once a list has been opened: all of it, or
+the next few lessons of a list of hundreds of cards.
 
 ## Features
 

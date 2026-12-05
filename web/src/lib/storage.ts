@@ -68,6 +68,27 @@ export function saveMetaChoice(choice: MetaChoice): void {
   }
 }
 
+const ORDER_KEY = 'meta-morphis-order';
+
+/**
+ * What this device shuffles new cards by (see learningOrder in
+ * nextLessons.ts): made the first time, then kept, so the cards that come
+ * next stay the same and their pictures can be saved ahead
+ */
+export function loadOrderSeed(): string {
+  // Not crypto.randomUUID, as for a list's id (see newListId)
+  const made = Math.random().toString(36).slice(2);
+  try {
+    const saved = localStorage.getItem(ORDER_KEY);
+    if (saved !== null && saved !== '') return saved;
+    localStorage.setItem(ORDER_KEY, made);
+  } catch {
+    // Storage switched off: a new order each time the app opens, as
+    // new cards came before it was kept
+  }
+  return made;
+}
+
 const COLUMNS_KEY = 'meta-morphis-columns';
 const LANDSCAPE_COLUMNS_KEY = 'meta-morphis-columns-landscape';
 

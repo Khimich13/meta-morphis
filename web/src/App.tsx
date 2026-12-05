@@ -6,13 +6,15 @@ import { isCustomList } from './lib/customLists';
 import { filterListCards, type Filters, isFilterList, type SavedList } from './lib/filterLists';
 import { type FormatsFile, loadFormats, startFormat } from './lib/formats';
 import { type MetaChoice, metaCards, metaListName } from './lib/metaLists';
+import { learningOrder, nextLessonCards } from './lib/nextLessons';
 import { cardsByFormat, formatCards, savePictures } from './lib/offline';
-import { localDay, recordAnswer, recordLesson } from './lib/progress';
+import { localDay, type Progress, recordAnswer, recordLesson } from './lib/progress';
 import {
   loadFormat,
   loadLists,
   loadMetaChoice,
   loadOpenList,
+  loadOrderSeed,
   loadProgress,
   loadSoundsOn,
   saveFormat,
@@ -37,6 +39,13 @@ type Screen = 'home' | 'lesson' | 'cards' | 'formats' | 'add' | 'edit' | 'filter
 export default function App() {
   // Read from the browser's storage once, when the app starts
   const [progress, setProgress] = useState(loadProgress);
+  // The progress and day the next lessons' cards are worked out from,
+  // held while a lesson is under way: each answer changes the progress,
+  // but the lesson's cards, and their pictures saved offline, must stay
+  // until it ends. Null between lessons: the progress and day as they are.
+  const [held, setHeld] = useState<{ progress: Progress; today: string } | null>(null);
+  // What new cards are shuffled by on this device (see learningOrder)
+  const [orderSeed] = useState(loadOrderSeed);
   // The chosen format; null until the player has chosen one
   const [format, setFormat] = useState(() =>
     startFormat(loadFormat(), Object.keys(progress.cards).length > 0),
@@ -162,6 +171,21 @@ export default function App() {
     return metaCards(cards, metaChoice);
   }, [listCards, cards, openFilters, metaChoice]);
 
+  // Those cards in the order new ones are learned, and those of them the
+  // next lessons ask (see nextLessons.ts): every card of a list of up to
+  // 200 - the same array whatever the progress, so its pictures aren't
+  // checked again after each lesson - and the next 50 of a bigger one
+  const learning = useMemo(
+    () => (shownCards === null ? null : learningOrder(shownCards, orderSeed)),
+    [shownCards, orderSeed],
+  );
+  const lessonProgress = held?.progress ?? progress;
+  const lessonDay = held?.today ?? localDay();
+  const lessonCards = useMemo(
+    () => (learning === null ? null : nextLessonCards(learning, lessonProgress, lessonDay)),
+    [learning, lessonProgress, lessonDay],
+  );
+
   // Where a lesson's wrong answers come from beyond its cards: the other
   // cards of the format being learned first - a format's list's, or a
   // filter list's format's; none for a list of cards, nor for a filter
@@ -174,19 +198,20 @@ export default function App() {
     return [sameFormat, everyFormat];
   }, [pool, answersFormat]);
 
-  // Once a list's cards are here, save their pictures for offline use,
-  // keeping those of the format's other cards - or, for one of the
-  // player's own lists, none else; a switch stops the saving for the old
-  // list. lastLoaded is set along with the format's cards, so it names
+  // Once a list's cards are here, save the pictures of those the next
+  // lessons ask for offline use, keeping those of the format's other
+  // cards - or, for one of the player's own lists, none else; a switch,
+  // or a lesson's end on a big list, stops the saving for the cards
+  // before. lastLoaded is set along with the format's cards, so it names
   // their format; undefined before any has loaded, when the cards here
   // are still a closed list's.
   const keepFormat = listOpen ? null : (lastLoaded ?? undefined);
   useEffect(() => {
-    if (shownCards === null || keepFormat === undefined) return;
+    if (lessonCards === null || keepFormat === undefined) return;
     let stopped = false;
     setPictures({ saved: 0, total: 0 });
     savePictures(
-      shownCards,
+      lessonCards,
       () => (keepFormat === null ? Promise.resolve([]) : formatCards(keepFormat)),
       (saved, total) => setPictures({ saved, total }),
       () => stopped,
@@ -197,7 +222,7 @@ export default function App() {
     return () => {
       stopped = true;
     };
-  }, [shownCards, keepFormat]);
+  }, [lessonCards, keepFormat]);
 
   // Switch to a newly published version of the app, but never mid-lesson
   useAppUpdate(screen !== 'lesson');
@@ -208,6 +233,12 @@ export default function App() {
   }, [progress]);
 
   const goHome = () => setScreen('home');
+
+  /** Starts a lesson, from Home or from the end of the one before */
+  function beginLesson() {
+    setHeld({ progress, today: localDay() });
+    setScreen('lesson');
+  }
 
   /** The Formats screen, on the tab of what is being learned now */
   function changeWhatToLearn() {
@@ -333,17 +364,26 @@ export default function App() {
     );
   }
 
-  if (shownCards !== null && screen === 'lesson') {
+  if (lessonCards !== null && screen === 'lesson') {
     return (
       <Lesson
-        cards={shownCards}
+        cards={lessonCards}
         moreCards={moreCards}
         progress={progress}
         onAnswer={(card, correct) =>
           setProgress((before) => recordAnswer(before, card.oracle_id, correct, localDay()))
         }
-        onLessonFinished={() => setProgress((before) => recordLesson(before, localDay()))}
-        onDone={goHome}
+        onLessonStart={beginLesson}
+        onLessonFinished={() => {
+          setProgress((before) => recordLesson(before, localDay()));
+          // The next lessons' cards from what this one changed
+          setHeld(null);
+        }}
+        onDone={() => {
+          // Left before its end too: what was answered counts
+          setHeld(null);
+          goHome();
+        }}
         soundsOn={soundsOn}
       />
     );
@@ -375,7 +415,7 @@ export default function App() {
       onChooseFallback={chooseFormat}
       progress={progress}
       pictures={pictures}
-      onStartLesson={() => setScreen('lesson')}
+      onStartLesson={beginLesson}
       onSeeCards={() => setScreen('cards')}
       onChangeFormat={changeWhatToLearn}
       soundsOn={soundsOn}

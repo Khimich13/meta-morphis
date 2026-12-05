@@ -24,13 +24,20 @@ import { playAnswerSound } from '../lib/sounds';
 import './Lesson.css';
 
 interface LessonProps {
-  cards: Card[];
+  /**
+   * The cards it may ask about, in the order new ones are learned (see
+   * chooseLessonCards in quiz.ts). They must stay the same until a
+   * lesson ends; another lesson takes those given when it starts.
+   */
+  cards: readonly Card[];
   /** Where wrong answers come from beyond `cards`, see makeQuestion in quiz.ts */
   moreCards: readonly (readonly Card[])[];
   /** Decides which cards the lesson asks about */
   progress: Progress;
   /** Called with the first answer to each card - repeats are not reported */
   onAnswer: (card: Card, correct: boolean) => void;
+  /** Called when another lesson starts after one has finished */
+  onLessonStart: () => void;
   /** Called once when the last question has been answered */
   onLessonFinished: () => void;
   /** Called when the player leaves the lesson, finished or not */
@@ -44,6 +51,7 @@ export default function Lesson({
   moreCards,
   progress,
   onAnswer,
+  onLessonStart,
   onLessonFinished,
   onDone,
   soundsOn,
@@ -135,6 +143,7 @@ export default function Lesson({
   }
 
   function restart() {
+    onLessonStart();
     setLesson(startLesson(cards, progress, localDay(), Math.random, moreCards));
     setPicked(null);
     answered.current = false;

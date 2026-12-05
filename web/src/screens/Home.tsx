@@ -1,4 +1,5 @@
 import { type Card, formatLabel, shortDay } from '../lib/cards';
+import { WHOLE_LIST_MOST } from '../lib/nextLessons';
 import { dueCount, localDay, masteredCount, type Progress, streak } from '../lib/progress';
 import { OPTION_COUNT } from '../lib/questionKinds';
 import './Home.css';
@@ -20,7 +21,11 @@ interface HomeProps {
   /** The day of the newest decks a format's list was counted from, if known */
   decksTo: string | null;
   progress: Progress;
-  /** How many card pictures are saved for offline use, out of how many */
+  /**
+   * How many card pictures are saved for offline use, out of how many:
+   * every card's, or only those the next lessons ask, for a list too big
+   * to save whole (see nextLessons.ts)
+   */
   pictures: { saved: number; total: number };
   onStartLesson: () => void;
   onSeeCards: () => void;
@@ -94,9 +99,11 @@ export default function Home({
             </button>
             {pictures.total > 0 && (
               <p className="offline-status">
-                {pictures.saved === pictures.total
-                  ? 'Ready to use offline'
-                  : `Saving pictures for offline use: ${pictures.saved} of ${pictures.total}`}
+                {pictures.saved < pictures.total
+                  ? `Saving pictures for offline use: ${pictures.saved} of ${pictures.total}`
+                  : cards.length > WHOLE_LIST_MOST
+                    ? 'Next lessons ready offline'
+                    : 'Ready to use offline'}
               </p>
             )}
           </div>

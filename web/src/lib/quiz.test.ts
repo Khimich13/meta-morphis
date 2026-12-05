@@ -598,9 +598,11 @@ test('a lesson asks about ten different cards', () => {
   }
 });
 
-test('first lessons differ from each other', () => {
+test('new cards come in the order given, asked in a different order each time', () => {
   const first = start(1).queue.map((q) => q.card.oracle_id);
   const second = start(2).queue.map((q) => q.card.oracle_id);
+  expect([...first].sort()).toEqual(ids(CARDS.slice(0, LESSON_LENGTH)));
+  expect([...second].sort()).toEqual(ids(CARDS.slice(0, LESSON_LENGTH)));
   expect(first).not.toEqual(second);
 });
 
@@ -622,8 +624,9 @@ test('cards due for review come first, then up to three new ones', () => {
   }
   const mix = chooseLessonCards(CARDS, progress, TODAY, seeded(2));
   expect(mix).toHaveLength(LESSON_LENGTH);
+  // The next three new cards, in the order given
   const unseen = mix.filter((card) => progress.cards[card.oracle_id] === undefined);
-  expect(unseen).toHaveLength(NEW_PER_LESSON);
+  expect(ids(unseen)).toEqual(ids(CARDS.slice(9, 9 + NEW_PER_LESSON)));
   expect(ids(mix.filter((card) => CARDS.slice(0, 5).includes(card)))).toEqual(
     ids(CARDS.slice(0, 5)),
   );

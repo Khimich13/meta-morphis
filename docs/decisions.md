@@ -53,7 +53,8 @@ what has been done is in the commit history.
   for three days fails on purpose, rather than its file being published
   again unchanged.
 - **The app is React, TypeScript and Vite,** in `web/`. It is a progressive
-  web app: installable, and usable offline once a list has been opened.
+  web app: installable, and usable offline once a list has been opened:
+  all of it, or a big list's next lessons (below).
 - **Hosting is GitHub Pages,** free for a public repository.
 - **Progress is saved on the device,** in the browser's storage, under each
   card's Scryfall `oracle_id`, which stays the same across reprints. So what
@@ -62,6 +63,20 @@ what has been done is in the commit history.
   answer makes a card wait longer before it is asked again, a wrong one moves
   it back a step and brings it back the next day. Only a card's first answer
   each day counts.
+- **A big list gets only its next lessons ready** (issue #58). A list of
+  up to 200 cards, as many as a meta list takes, has every card's data
+  and pictures loaded and saved for offline use. A bigger one, which can
+  have thousands, has only the 50 cards its next five lessons are likely
+  to ask: the cards due, the most overdue first, then the next 15 new
+  ones (three a lesson), then seen cards not due yet, the soonest first,
+  then more new ones - the order a lesson picks in, so it asks the same
+  cards from these as from the whole list. They are worked out again
+  when a lesson ends or is left, never during one, and a card's pictures
+  are deleted once it leaves them. New cards come in an order shuffled
+  once on each device (by a saved seed and the oracle id), rather than
+  drawn again each lesson, so the next ones are known ahead. The limit
+  was 50 at first; 200 was chosen on 2026-12-05 so that every meta
+  list's card list still shows every picture offline.
 - **Two kinds of question about the name:** a card's artwork alone, or its full picture with
   the name painted over by the title bar around it, the mana cost still
   showing, and painted over in the text box too. The second is asked only
