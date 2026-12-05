@@ -128,6 +128,13 @@ html:has(.enlarged[open]:not(.closing)) .card-list-bar {
   gap: 16px;
 }
 
+/* Where the cards shown end while more of a long list are still to join
+   them: more come as it nears the screen (see useShowMoreNearEnd in
+   CardList.tsx). A pixel high, so there is a line for it to cross. */
+.card-list-end {
+  height: 1px;
+}
+
 /* Cards per row chosen by pinching (see lib/pinch.ts), each card at most
    480px wide, so one per row stays card-sized on a wide screen. The
    space between them shrinks as they do: 16px for up to two per row,

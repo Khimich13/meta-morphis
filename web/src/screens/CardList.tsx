@@ -35,7 +35,12 @@ interface CardListProps {
   title: string;
   /** The day of the newest decks a format's list was counted from, if known */
   decksTo: string | null;
-  cards: Card[];
+  /** The list's first cards, in its order: as many as have joined the list so far */
+  cards: readonly Card[];
+  /** How many cards the whole list has */
+  total: number;
+  /** Asks for more of the list's cards, as its end comes near */
+  onMore: () => void;
   progress: Progress;
   onBack: () => void;
 }
@@ -49,7 +54,15 @@ interface CardListProps {
  */
 const NEARBY = 2;
 
-export default function CardList({ title, decksTo, cards, progress, onBack }: CardListProps) {
+export default function CardList({
+  title,
+  decksTo,
+  cards,
+  total,
+  onMore,
+  progress,
+  onBack,
+}: CardListProps) {
   // Under the title, how recent the list is, as on the start screen
   const day = shortDay(decksTo);
 
@@ -119,6 +132,15 @@ export default function CardList({ title, decksTo, cards, progress, onBack }: Ca
   const shown = large.isOpen && !large.closing;
   useScrollHeld(shown);
 
+  // More of a long list's cards join the grid as its end comes within a
+  // screen of view, and the large view's row as it nears its last card
+  const more = cards.length < total;
+  const end = useRef<HTMLDivElement>(null);
+  useShowMoreNearEnd(end, more && !large.isOpen, cards.length, onMore);
+  useEffect(() => {
+    if (large.isOpen && more && index >= cards.length - 1 - NEARBY) onMore();
+  }, [large.isOpen, more, index, cards.length, onMore]);
+
   // Closing the large view: the list shows the card last looked at
   // there, which may be far from the one opened. As it starts to close,
   // so the list is in place as the view fades out.
@@ -161,6 +183,7 @@ export default function CardList({ title, decksTo, cards, progress, onBack }: Ca
         onFlip={flip}
         onEnlarge={open}
       />
+      {more && <div className="card-list-end" ref={end} />}
       {large.isOpen && (
         <LargeView
           onClose={large.close}
@@ -171,7 +194,7 @@ export default function CardList({ title, decksTo, cards, progress, onBack }: Ca
           hasNext={index < cards.length - 1}
         >
           <p className="position" aria-live="polite">
-            {index + 1} / {cards.length}
+            {index + 1} / {total}
           </p>
           <CardRow
             rowRef={row}
@@ -219,7 +242,7 @@ const CardGrid = memo(function CardGrid({
   onEnlarge,
 }: {
   gridRef: RefObject<HTMLUListElement | null>;
-  cards: Card[];
+  cards: readonly Card[];
   progress: Progress;
   backs: Set<string>;
   /** Cards per row; null: as many as fit */
@@ -251,6 +274,33 @@ const CardGrid = memo(function CardGrid({
     </ul>
   );
 });
+
+/**
+ * Calls onMore when the end of the grid comes within a screen's height
+ * below the screen. Watched again each time cards join, so a page that
+ * still doesn't reach that far, as with many small cards to a row, asks
+ * for another at once.
+ */
+function useShowMoreNearEnd(
+  end: RefObject<HTMLElement | null>,
+  watching: boolean,
+  count: number,
+  onMore: () => void,
+) {
+  useEffect(() => {
+    const element = end.current;
+    if (!watching || element === null) return;
+    // It reports at once whether the end is near, then each time that changes
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (entry.isIntersecting) onMore();
+      },
+      { rootMargin: '0px 0px 100% 0px' },
+    );
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, [end, watching, count, onMore]);
+}
 
 /** The class on the page's root while useScrollHeld holds it at the top */
 const SCROLL_HELD = 'scroll-held';

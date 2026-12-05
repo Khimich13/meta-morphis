@@ -77,6 +77,9 @@ what has been done is in the commit history.
   drawn again each lesson, so the next ones are known ahead. The limit
   was 50 at first; 200 was chosen on 2026-12-05 so that every meta
   list's card list still shows every picture offline.
+  The card list shows any list's first 50 cards, and 50 more each time
+  its end comes within a screen of view or the large view nears its last
+  card, so a list of thousands opens as fast as a short one.
 - **Two kinds of question about the name:** a card's artwork alone, or its full picture with
   the name painted over by the title bar around it, the mana cost still
   showing, and painted over in the text box too. The second is asked only

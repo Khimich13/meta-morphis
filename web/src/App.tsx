@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 
 import './App.css';
 import { type Card, loadCards } from './lib/cards';
@@ -32,6 +32,12 @@ import Formats, { type FormatsTab } from './screens/Formats';
 import Home from './screens/Home';
 import Lesson from './screens/Lesson';
 import NewFilterList from './screens/NewFilterList';
+
+/**
+ * How many cards the card list shows when it opens, and how many more
+ * join them each time its end comes near: a list can have thousands
+ */
+const CARD_LIST_PAGE = 50;
 
 /** Which screen is showing */
 type Screen = 'home' | 'lesson' | 'cards' | 'formats' | 'add' | 'edit' | 'filters';
@@ -184,6 +190,15 @@ export default function App() {
   const lessonCards = useMemo(
     () => (learning === null ? null : nextLessonCards(learning, lessonProgress, lessonDay)),
     [learning, lessonProgress, lessonDay],
+  );
+
+  // How many of the list's cards the card list shows, from the first: a
+  // page when it opens, a page more each time its end comes near
+  const [listLength, setListLength] = useState(CARD_LIST_PAGE);
+  const showMore = useCallback(() => setListLength((before) => before + CARD_LIST_PAGE), []);
+  const listPage = useMemo(
+    () => shownCards?.slice(0, listLength) ?? null,
+    [shownCards, listLength],
   );
 
   // Where a lesson's wrong answers come from beyond its cards: the other
@@ -389,12 +404,14 @@ export default function App() {
     );
   }
 
-  if (shownCards !== null && screen === 'cards') {
+  if (shownCards !== null && listPage !== null && screen === 'cards') {
     return (
       <CardList
         title={title}
         decksTo={listOpen ? null : decksTo}
-        cards={shownCards}
+        cards={listPage}
+        total={shownCards.length}
+        onMore={showMore}
         progress={progress}
         onBack={goHome}
       />
@@ -416,7 +433,10 @@ export default function App() {
       progress={progress}
       pictures={pictures}
       onStartLesson={beginLesson}
-      onSeeCards={() => setScreen('cards')}
+      onSeeCards={() => {
+        setListLength(CARD_LIST_PAGE);
+        setScreen('cards');
+      }}
       onChangeFormat={changeWhatToLearn}
       soundsOn={soundsOn}
       onToggleSounds={() => {
