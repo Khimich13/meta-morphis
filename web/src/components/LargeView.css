@@ -66,6 +66,31 @@ html:has(.enlarged[open]) {
   background: color-mix(in srgb, #000 calc(var(--dimming) * 85%), var(--page));
 }
 
+/* Opened by a tap (unless .dims-late, below): everything dims together
+   from the view's first frame, over 0.4s, following --dimming: the
+   dimming layer (.page-dim), the view's strips and the edges beyond the
+   page. With the strip at the top dimmed from the start, it was darker
+   than the page under it while the page dimmed: a line under the status
+   bar. Following --dimming while the layer faded its own opacity, it
+   still showed: iOS runs an opacity fade apart from the page's frames,
+   which fell behind as the view's card loaded. And the status bar, on
+   phones that take its color from --dimming (see lib/statusBar.ts), was
+   out of step with the page (iPhone, iOS 18, December 2026). */
+html:has(.enlarged[open]),
+.page-dim,
+.enlarged[open] .view-strip,
+.enlarged[open] .side-strip {
+  transition: --dimming 0.4s ease-out;
+}
+
+@starting-style {
+  .page-dim,
+  .enlarged[open] .view-strip,
+  .enlarged[open] .side-strip {
+    --dimming: 0;
+  }
+}
+
 /* Opened by turning the phone (see useOpenOnTurn in OpenOnTurn.tsx),
    or by a tap in the card list (see CardList.tsx): everything dims
    together (.dims-late), as the card begins to move into the view
@@ -105,7 +130,6 @@ html:has(.enlarged.arrived[open]),
   --dimming: 1;
 }
 
-.page-dim.dims-late,
 .enlarged.dims-late .upright-hint {
   opacity: var(--dimming);
 }
@@ -131,9 +155,8 @@ html:has(.enlarged[open]) #app {
    view's own classes, rather than body::after under html:has() rules,
    as it was: following --dimming that way, it stayed dark as the page
    brightened back (.leaving) on an iPhone (iOS 27, November 2026), while
-   the real strips, given the view's classes directly, brightened. Fades
-   in with the view (see @starting-style below); gone at once on
-   closing.
+   the real strips, given the view's classes directly, brightened. Its
+   opacity follows --dimming, as the view's strips do (see above).
 
    Below only the card's copy that moves as the phone turns (see
    EaseNewSize.tsx). Above everything the page keeps over
@@ -149,7 +172,7 @@ html:has(.enlarged[open]) #app {
   z-index: 2;
   background: rgb(0 0 0 / 85%);
   pointer-events: none;
-  transition: opacity 0.4s ease-out;
+  opacity: var(--dimming);
 }
 
 /* Opening: the dark background fades in while the card fades in and
@@ -166,8 +189,7 @@ html:has(.enlarged[open]) #app {
 }
 
 @starting-style {
-  .enlarged[open],
-  .page-dim {
+  .enlarged[open] {
     opacity: 0;
   }
 
@@ -286,6 +308,9 @@ html:has(.enlarged[open]) #app {
 
 @media (prefers-reduced-motion: reduce) {
   .enlarged[open],
+  html:has(.enlarged[open]),
+  .enlarged[open] .view-strip,
+  .enlarged[open] .side-strip,
   html:has(.enlarged.dims-late[open]),
   .page-dim,
   .page-dim.dims-late,
@@ -418,10 +443,6 @@ html:has(.enlarged.closing[open]),
 .enlarged.closing .side-strip {
   --dimming: 0;
   transition: --dimming 0.3s ease-in-out;
-}
-
-.page-dim.closing {
-  opacity: var(--dimming);
 }
 
 /* A lesson's sideways answer card, opened by turning the phone (see

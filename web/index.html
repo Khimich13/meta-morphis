@@ -14,7 +14,16 @@
       name="description"
       content="Learn the most played Magic: The Gathering cards of a format."
     />
-    <meta name="theme-color" content="#1f2a44" />
+    <!-- The page's own color, light and dark (--page in src/App.css: change
+         them together). iOS 15 to 18 paint the status bar with it, in
+         Safari and in the home-screen app, so it must match the page: with
+         the app's dark blue there, the bar stood out on an iPhone with
+         iOS 18 (December 2026). iOS 26 and later take the bar's color from
+         the page itself instead (see .top-strip in src/App.css). Android
+         colors its status bar and address bar with it. Darkened with the
+         page while the large view is open (see src/lib/statusBar.ts). -->
+    <meta name="theme-color" media="(prefers-color-scheme: light)" content="#eef0f2" />
+    <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#1c1e22" />
     <link rel="icon" href="favicon.ico" sizes="48x48" />
     <link rel="icon" href="icon.svg" type="image/svg+xml" />
     <!-- iPhones take the home-screen icon from here -->

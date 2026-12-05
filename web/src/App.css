@@ -11,7 +11,9 @@ html {
   font-family: system-ui, sans-serif;
   /* The page: a neutral gray rather than pure white or black, so that
      white-bordered cards stand out in light mode and black-bordered ones
-     in dark mode. No tint, so it suits cards of every color. */
+     in dark mode. No tint, so it suits cards of every color. The
+     theme-color tags in index.html repeat both colors, for the status
+     bar. */
   --page: #eef0f2;
   background: var(--page);
   /* A card's shape, its width over its height: Scryfall's pictures are
@@ -115,13 +117,11 @@ html {
        above the dimmed view. This one, in the view, has the color the
        page's strip shows through it: the page's color under the 85% black
        that dims the page (.page-dim, see LargeView.css), and under the
-       view's own darkening as the card zooms in (--zoom-fade). It fades in
-       with the view, over the page's strip, just as the dimming fades in
-       over the rest of the page. Tried on an iPhone with iOS 27, November
-       2026, in a test page: the status bar followed with the strip, not
-       without. Around a turn of the phone that opens or closes the view,
-       its own color changes with the page's dimming instead (--dimming,
-       see LargeView.css). */
+       view's own darkening as the card zooms in (--zoom-fade). Its color
+       changes with the page's dimming (--dimming, see LargeView.css), so
+       that it matches the page under it as the view opens and closes.
+       Tried on an iPhone with iOS 27, November 2026, in a test page: the
+       status bar followed with the strip, not without. */
     .view-strip {
       display: block;
       position: fixed;

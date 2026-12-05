@@ -2,6 +2,7 @@ import {
   createContext,
   type ReactNode,
   type RefObject,
+  useEffect,
   useLayoutEffect,
   useRef,
   useState,
@@ -9,6 +10,7 @@ import {
 import { createPortal } from 'react-dom';
 
 import { isLandscape, useLandscapeAllowed } from '../lib/landscape';
+import { followStatusBar } from '../lib/statusBar';
 import type { Direction } from '../lib/swipe';
 import './LargeView.css';
 
@@ -81,6 +83,14 @@ export default function LargeView({
     // the browser would focus and ring - a ring on the close button for
     // every tap that opens the view. Tab still reaches the buttons.
     element.focus();
+  }, []);
+
+  // The status bar darkens with the page on phones that take its color
+  // from theme-color (see lib/statusBar.ts)
+  useEffect(() => {
+    const element = dialog.current;
+    if (element === null) return;
+    return followStatusBar(element);
   }, []);
 
   // A phone may turn sideways while the large view is open, to read a
