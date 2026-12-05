@@ -1,9 +1,21 @@
 import MetaFields from '../components/MetaFields';
+import ScreenTitle from '../components/ScreenTitle';
 import { isFilterList, type SavedList } from '../lib/filterLists';
 import { type MetaChoice } from '../lib/metaLists';
 import './Formats.css';
 
+/** The screen's tabs: a format's most played cards, or the player's own lists */
+export type FormatsTab = 'meta' | 'lists';
+
+const TABS: { tab: FormatsTab; label: string }[] = [
+  { tab: 'meta', label: 'Most played' },
+  { tab: 'lists', label: 'Your lists' },
+];
+
 interface FormatsProps {
+  /** The tab shown, and how to show the other */
+  tab: FormatsTab;
+  onTab: (tab: FormatsTab) => void;
   /** The formats that have card data; null while still loading */
   formats: string[] | null;
   /** The list of formats could not be loaded */
@@ -26,6 +38,8 @@ interface FormatsProps {
 }
 
 export default function Formats({
+  tab,
+  onTab,
   formats,
   failed,
   format,
@@ -41,52 +55,65 @@ export default function Formats({
   return (
     <main className="formats">
       <header>
-        {onBack && (
-          <button className="link" onClick={onBack}>
-            ← Back
-          </button>
-        )}
-        <h1>Choose what to learn</h1>
-        <p>The most played cards of the format you play, or a list of your own.</p>
+        <ScreenTitle title="Choose what to learn" onBack={onBack} />
       </header>
 
-      <h2>Most played</h2>
+      <div role="tablist" className="formats-tabs">
+        {TABS.map((each) => (
+          <button
+            key={each.tab}
+            role="tab"
+            id={`${each.tab}-tab`}
+            aria-controls={`${each.tab}-panel`}
+            aria-selected={each.tab === tab}
+            onClick={() => onTab(each.tab)}
+          >
+            {each.label}
+          </button>
+        ))}
+      </div>
 
-      {failed ? (
-        <p>Could not load the list of formats. Check the connection and reload.</p>
-      ) : formats === null ? (
-        <p>Loading…</p>
-      ) : (
-        <MetaFields formats={formats} format={format} choice={choice} onLearn={onLearn} />
-      )}
+      {/* The tab not shown is hidden, not taken off the page, so the
+          choices made on it but not yet learned are still there when
+          the player comes back to it */}
+      <div role="tabpanel" id="meta-panel" aria-labelledby="meta-tab" hidden={tab !== 'meta'}>
+        {failed ? (
+          <p>Could not load the list of formats. Check the connection and reload.</p>
+        ) : formats === null ? (
+          <p>Loading…</p>
+        ) : (
+          <MetaFields formats={formats} format={format} choice={choice} onLearn={onLearn} />
+        )}
+      </div>
 
-      <h2>Your lists</h2>
-      <ul>
-        {lists.map((list) => (
-          <li key={list.id}>
-            <button
-              className={list.id === currentList ? 'primary' : ''}
-              aria-current={list.id === currentList}
-              onClick={() => onChooseList(list.id)}
-            >
-              {list.name}
-              {/* A filter list's cards aren't known until it opens */}
-              {!isFilterList(list) &&
-                ` · ${list.cards.length} ${list.cards.length === 1 ? 'card' : 'cards'}`}
+      <div role="tabpanel" id="lists-panel" aria-labelledby="lists-tab" hidden={tab !== 'lists'}>
+        <ul>
+          {lists.map((list) => (
+            <li key={list.id}>
+              <button
+                className={list.id === currentList ? 'primary' : ''}
+                aria-current={list.id === currentList}
+                onClick={() => onChooseList(list.id)}
+              >
+                {list.name}
+                {/* A filter list's cards aren't known until it opens */}
+                {!isFilterList(list) &&
+                  ` · ${list.cards.length} ${list.cards.length === 1 ? 'card' : 'cards'}`}
+              </button>
+            </li>
+          ))}
+          <li>
+            <button className="link" onClick={onAddCards}>
+              + Add cards
             </button>
           </li>
-        ))}
-        <li>
-          <button className="link" onClick={onAddCards}>
-            + Add cards
-          </button>
-        </li>
-        <li>
-          <button className="link" onClick={onNewFilterList}>
-            + New list from filters
-          </button>
-        </li>
-      </ul>
+          <li>
+            <button className="link" onClick={onNewFilterList}>
+              + New list from filters
+            </button>
+          </li>
+        </ul>
+      </div>
     </main>
   );
 }

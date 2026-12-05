@@ -1,6 +1,7 @@
 import { useState } from 'react';
 
 import FilterFields, { enoughToLearn, useMatchCount } from '../components/FilterFields';
+import ScreenTitle from '../components/ScreenTitle';
 import { newListId } from '../lib/customLists';
 import { describe, type FilterList, newFilters, type SavedList } from '../lib/filterLists';
 
@@ -40,10 +41,7 @@ export default function NewFilterList({
   return (
     <main className="form-screen">
       <header>
-        <button className="link" onClick={onBack}>
-          ← Back
-        </button>
-        <h1>New list from filters</h1>
+        <ScreenTitle title="New list from filters" onBack={onBack} />
         <p>
           Cards by what they are. Choosing none of the colors, types or mana values takes them all.
         </p>

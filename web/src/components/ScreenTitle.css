@@ -1,0 +1,35 @@
+.screen-title {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin: 0 0 8px;
+}
+
+/* On one line: its letters get smaller when it is too long for the row
+   (see useOneLine in ScreenTitle.tsx). */
+.screen-title h1 {
+  /* The rest of the row is its room, grown from nothing rather than from
+     the words' width: a screen whose width follows what is on it (the
+     grid of .form-screen) would otherwise widen to the words on one
+     line, past the phone's edge */
+  flex: 1;
+  width: 0;
+  margin: 0;
+  white-space: nowrap;
+  /* Should the measuring fail, the end is cut off with an ellipsis rather
+     than running off the screen */
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.screen-title .back {
+  flex: none;
+  width: 44px;
+  min-height: 44px;
+  /* The arrow at the left edge, lined up with the fields below; the
+     whole 44px stays tappable */
+  padding: 0;
+  text-align: left;
+  border: none;
+  font-size: 1.75rem;
+}

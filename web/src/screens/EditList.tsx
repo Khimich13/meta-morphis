@@ -1,6 +1,7 @@
 import { useState } from 'react';
 
 import FilterFields, { enoughToLearn, useMatchCount } from '../components/FilterFields';
+import ScreenTitle from '../components/ScreenTitle';
 import { type CustomList, removeCard } from '../lib/customLists';
 import {
   describe,
@@ -45,10 +46,7 @@ export default function EditList({ list, formats, onSave, onDelete, onBack }: Ed
   return (
     <main className="form-screen edit-list">
       <header>
-        <button className="link" onClick={onBack}>
-          ← Back
-        </button>
-        <h1>Edit list</h1>
+        <ScreenTitle title="Edit list" onBack={onBack} />
       </header>
 
       <label>

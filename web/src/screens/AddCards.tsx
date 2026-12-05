@@ -10,6 +10,7 @@ import {
   loadCardIndex,
   newList,
 } from '../lib/customLists';
+import ScreenTitle from '../components/ScreenTitle';
 import './AddCards.css';
 
 interface AddCardsProps {
@@ -80,10 +81,7 @@ export default function AddCards({ lists, target, onSave, onOpen, onBack }: AddC
   return (
     <main className="form-screen">
       <header>
-        <button className="link" onClick={onBack}>
-          ← Back
-        </button>
-        <h1>Add cards</h1>
+        <ScreenTitle title="Add cards" onBack={onBack} />
         <p>One card a line, or paste a whole decklist.</p>
       </header>
 

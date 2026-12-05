@@ -26,7 +26,7 @@ import { useAppUpdate } from './lib/update';
 import AddCards from './screens/AddCards';
 import CardList from './screens/CardList';
 import EditList from './screens/EditList';
-import Formats from './screens/Formats';
+import Formats, { type FormatsTab } from './screens/Formats';
 import Home from './screens/Home';
 import Lesson from './screens/Lesson';
 import NewFilterList from './screens/NewFilterList';
@@ -60,6 +60,9 @@ export default function App() {
   // the screen it goes back to
   const [addTarget, setAddTarget] = useState<string | null>(null);
   const [addFrom, setAddFrom] = useState<Screen>('formats');
+  // The Formats screen's tab. Kept here, as the screen closes when Add
+  // cards or a new filter list opens from it: Back finds it as it was.
+  const [formatsTab, setFormatsTab] = useState<FormatsTab>(openList !== null ? 'lists' : 'meta');
   // The last format whose cards loaded; the way back when a new one fails.
   // The one saved had loaded.
   const [lastLoaded, setLastLoaded] = useState(loadFormat);
@@ -206,6 +209,12 @@ export default function App() {
 
   const goHome = () => setScreen('home');
 
+  /** The Formats screen, on the tab of what is being learned now */
+  function changeWhatToLearn() {
+    setFormatsTab(openList !== null ? 'lists' : 'meta');
+    setScreen('formats');
+  }
+
   function chooseFormat(chosen: string) {
     setFormat(chosen);
     openOwnList(null);
@@ -307,6 +316,8 @@ export default function App() {
   if ((format === null && openList === null) || screen === 'formats') {
     return (
       <Formats
+        tab={formatsTab}
+        onTab={setFormatsTab}
         formats={formats === null ? null : formats.formats}
         failed={formatsFailed}
         format={format}
@@ -366,7 +377,7 @@ export default function App() {
       pictures={pictures}
       onStartLesson={() => setScreen('lesson')}
       onSeeCards={() => setScreen('cards')}
-      onChangeFormat={() => setScreen('formats')}
+      onChangeFormat={changeWhatToLearn}
       soundsOn={soundsOn}
       onToggleSounds={() => {
         setSoundsOn(!soundsOn);
