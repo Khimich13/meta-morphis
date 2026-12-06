@@ -1,0 +1,28 @@
+/* The tabs share the row over a thin line, the one shown in bold and
+   underlined in green; the green fill is for the buttons below that are
+   on, which choose cards rather than a tab */
+.tabs {
+  display: grid;
+  grid-auto-columns: 1fr;
+  grid-auto-flow: column;
+  margin-bottom: 12px;
+  border-bottom: 2px solid color-mix(in srgb, currentColor 20%, transparent);
+}
+
+.tabs button {
+  /* As tall as the buttons below: 44px, Apple's smallest for a finger */
+  min-height: 44px;
+  /* Down over the row's line, so the green one covers it */
+  margin-bottom: -2px;
+  padding: 0;
+  border: none;
+  border-bottom: 4px solid transparent;
+  border-radius: 0;
+  opacity: 0.7;
+}
+
+.tabs button[aria-selected='true'] {
+  border-bottom-color: #2e9e5b;
+  font-weight: bold;
+  opacity: 1;
+}

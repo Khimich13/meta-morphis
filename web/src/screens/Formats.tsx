@@ -1,5 +1,6 @@
 import MetaFields from '../components/MetaFields';
 import ScreenTitle from '../components/ScreenTitle';
+import { TabPanel, Tabs } from '../components/Tabs';
 import { isFilterList, type SavedList } from '../lib/filterLists';
 import { type MetaChoice } from '../lib/metaLists';
 import './Formats.css';
@@ -58,25 +59,11 @@ export default function Formats({
         <ScreenTitle title="Choose what to learn" onBack={onBack} />
       </header>
 
-      <div role="tablist" className="formats-tabs">
-        {TABS.map((each) => (
-          <button
-            key={each.tab}
-            role="tab"
-            id={`${each.tab}-tab`}
-            aria-controls={`${each.tab}-panel`}
-            aria-selected={each.tab === tab}
-            onClick={() => onTab(each.tab)}
-          >
-            {each.label}
-          </button>
-        ))}
-      </div>
+      <Tabs tabs={TABS} shown={tab} onShow={onTab} />
 
-      {/* The tab not shown is hidden, not taken off the page, so the
-          choices made on it but not yet learned are still there when
-          the player comes back to it */}
-      <div role="tabpanel" id="meta-panel" aria-labelledby="meta-tab" hidden={tab !== 'meta'}>
+      {/* The choices made on a tab but not yet learned are still there
+          when the player comes back to it */}
+      <TabPanel tab="meta" shown={tab}>
         {failed ? (
           <p>Could not load the list of formats. Check the connection and reload.</p>
         ) : formats === null ? (
@@ -84,9 +71,9 @@ export default function Formats({
         ) : (
           <MetaFields formats={formats} format={format} choice={choice} onLearn={onLearn} />
         )}
-      </div>
+      </TabPanel>
 
-      <div role="tabpanel" id="lists-panel" aria-labelledby="lists-tab" hidden={tab !== 'lists'}>
+      <TabPanel tab="lists" shown={tab}>
         <ul>
           {lists.map((list) => (
             <li key={list.id}>
@@ -113,7 +100,7 @@ export default function Formats({
             </button>
           </li>
         </ul>
-      </div>
+      </TabPanel>
     </main>
   );
 }
