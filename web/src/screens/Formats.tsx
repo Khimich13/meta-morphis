@@ -1,7 +1,8 @@
 import MetaFields from '../components/MetaFields';
 import ScreenTitle from '../components/ScreenTitle';
 import { TabPanel, Tabs } from '../components/Tabs';
-import { isFilterList, type SavedList } from '../lib/filterLists';
+import { cardCount } from '../lib/cards';
+import { type CustomList } from '../lib/customLists';
 import { type MetaChoice } from '../lib/metaLists';
 import './Formats.css';
 
@@ -28,12 +29,12 @@ interface FormatsProps {
   format: string | null;
   choice: MetaChoice;
   onLearn: (format: string, choice: MetaChoice) => void;
-  /** The player's own lists, of cards and of filters, and the one open now, if any */
-  lists: SavedList[];
+  /** The player's own lists, and the one open now, if any */
+  lists: CustomList[];
   currentList: string | null;
   onChooseList: (id: string) => void;
-  onAddCards: () => void;
-  onNewFilterList: () => void;
+  /** Add cards, with a new list to add them to */
+  onNewList: () => void;
   /** Only when a format is already chosen: back without changing it */
   onBack: (() => void) | null;
 }
@@ -49,8 +50,7 @@ export default function Formats({
   lists,
   currentList,
   onChooseList,
-  onAddCards,
-  onNewFilterList,
+  onNewList,
   onBack,
 }: FormatsProps) {
   return (
@@ -82,21 +82,13 @@ export default function Formats({
                 aria-current={list.id === currentList}
                 onClick={() => onChooseList(list.id)}
               >
-                {list.name}
-                {/* A filter list's cards aren't known until it opens */}
-                {!isFilterList(list) &&
-                  ` · ${list.ids.length} ${list.ids.length === 1 ? 'card' : 'cards'}`}
+                {list.name} · {cardCount(list.ids.length)}
               </button>
             </li>
           ))}
           <li>
-            <button className="link" onClick={onAddCards}>
-              + Add cards
-            </button>
-          </li>
-          <li>
-            <button className="link" onClick={onNewFilterList}>
-              + New list from filters
+            <button className="link" onClick={onNewList}>
+              + New list
             </button>
           </li>
         </ul>

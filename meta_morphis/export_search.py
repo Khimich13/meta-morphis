@@ -1,6 +1,6 @@
 """The search file, data/search.json: a short row for every card in the
 files of every card (see export_every_card in export.py), with what
-lists made from filters pick and order cards by - colors, mana value,
+the app's filters pick and order cards by - colors, mana value,
 type line, the formats it is legal in, when it was first printed,
 EDHREC's rank, and how much each format plays it. Each card in the
 every-card files has these too, but the files are split in 256, so a

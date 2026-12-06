@@ -1,7 +1,7 @@
 // The shape of web/public/data/search.json: a short row for every card in
-// data/cards/, for lists made from filters - what they pick and order
-// cards by (see filterLists.ts) - and the names of a big list's cards on
-// Edit list.
+// data/cards/, for the filters that add cards to the player's lists -
+// what they pick and order cards by (see filters.ts) - and the names of a
+// big list's cards on Edit list.
 // Mirrors SearchFile and SearchRow in meta_morphis/export_search.py:
 // change them together. tests/test_web_shapes.py fails when their fields
 // differ.

@@ -1,7 +1,7 @@
 import { afterEach, expect, test, vi } from 'vitest';
 
 import { newList } from './customLists';
-import { newFilters } from './filterLists';
+import { newFilters } from './filters';
 import {
   loadColumns,
   loadLists,
@@ -57,10 +57,10 @@ test('sounds are on when storage is switched off', () => {
   expect(loadSoundsOn()).toBe(true);
 });
 
-test('lists of cards and of filters are saved and read back', () => {
+test('lists are saved and read back', () => {
   fakeStorage();
   expect(loadLists()).toEqual([]);
-  const lists = [newList('Burn'), { id: 'f', name: 'Pauper', filters: newFilters('pauper') }];
+  const lists = [newList('Burn'), { ...newList('Blue'), ids: ['a', 'b'] }];
   expect(saveLists(lists)).toBe(true);
   expect(loadLists()).toEqual(lists);
 });
@@ -70,6 +70,10 @@ test('unreadable saved lists are passed over', () => {
   values.set('meta-morphis-custom-lists', 'not json');
   expect(loadLists()).toEqual([]);
   values.set('meta-morphis-custom-lists', JSON.stringify([{ id: 'a' }, newList('Burn')]));
+  expect(loadLists().map((list) => list.name)).toEqual(['Burn']);
+  // A list saved as its filters, before filters added cards to lists
+  const filterList = { id: 'f', name: 'Pauper', filters: newFilters('pauper') };
+  values.set('meta-morphis-custom-lists', JSON.stringify([filterList, newList('Burn')]));
   expect(loadLists().map((list) => list.name)).toEqual(['Burn']);
 });
 

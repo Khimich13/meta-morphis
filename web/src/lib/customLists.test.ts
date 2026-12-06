@@ -3,6 +3,7 @@ import { expect, test } from 'vitest';
 import { type Card } from './cards';
 import {
   addCards,
+  addIds,
   cardNamesFrom,
   cardsByName,
   cardsNamed,
@@ -156,6 +157,15 @@ test('a card entered by two of its names is added once', () => {
   expect(result.list.ids).toEqual([fireIce.oracle_id]);
   expect(result.added).toEqual(['Fire']);
   expect(result.already).toEqual(['Ice']);
+});
+
+test('adding by filters skips the cards the list has already', () => {
+  const list = { ...newList('Blue'), ids: ['b', 'a'] };
+  const result = addIds(list, ['c', 'a', 'd']);
+  expect(result.list.ids).toEqual(['b', 'a', 'c', 'd']);
+  expect(result.added).toBe(2);
+  expect(result.already).toBe(1);
+  expect(list.ids).toEqual(['b', 'a']);
 });
 
 test('a new list without a name gets the default one', () => {

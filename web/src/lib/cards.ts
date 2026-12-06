@@ -276,6 +276,11 @@ export async function loadDataFile<T>(name: string): Promise<T> {
   return response.json();
 }
 
+/** "1 card", "1,936 cards" */
+export function cardCount(count: number): string {
+  return `${count.toLocaleString()} ${count === 1 ? 'card' : 'cards'}`;
+}
+
 /**
  * A day such as a list's decks_to, written the device's own way without
  * the year: "2026-11-19" is "Nov 19" in American English. Null if

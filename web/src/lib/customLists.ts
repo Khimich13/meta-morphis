@@ -1,6 +1,7 @@
-// The player's own lists of cards, made by entering card names: one card,
-// or a whole decklist pasted in. Names are found among every card, in the
-// files data/cards/ holds - see export_every_card in meta_morphis/export.py.
+// The player's own lists of cards, made by entering card names - one
+// card, or a whole decklist pasted in - or by filters (see filters.ts).
+// Names are found among every card, in the files data/cards/ holds - see
+// export_every_card in meta_morphis/export.py.
 // No React and no browser storage in here, so it can be tested alone;
 // storage.ts keeps the lists.
 
@@ -125,6 +126,29 @@ export function addCards(
   return result;
 }
 
+/** What adding the cards filters match did */
+export interface AddedIds {
+  list: CustomList;
+  added: number;
+  /** How many of them the list had already */
+  already: number;
+}
+
+/**
+ * The list with these cards added at its end, in the order given: all
+ * but those it has already, so filtering again after a new set adds only
+ * the set's cards
+ */
+export function addIds(list: CustomList, ids: readonly string[]): AddedIds {
+  const had = new Set(list.ids);
+  const added = ids.filter((id) => !had.has(id));
+  return {
+    list: { ...list, ids: [...list.ids, ...added] },
+    added: added.length,
+    already: ids.length - added.length,
+  };
+}
+
 /** The list without the card; the card's progress stays, see progress.ts */
 export function removeCard(list: CustomList, oracleId: string): CustomList {
   return { ...list, ids: list.ids.filter((id) => id !== oracleId) };
@@ -135,7 +159,7 @@ export function newList(name: string): CustomList {
   return { id: newListId(), name: name.trim() || DEFAULT_LIST_NAME, ids: [] };
 }
 
-/** An id for a new list of the player's, of cards or of filters */
+/** An id for a new list of the player's */
 export function newListId(): string {
   // Not crypto.randomUUID: it exists only on https pages, and the app is
   // also opened over plain http on the local network to test on a phone

@@ -3,7 +3,7 @@
 // values that survives closing the page. It belongs to this browser on
 // this device only.
 
-import { isSavedList, type SavedList } from './filterLists';
+import { type CustomList, isCustomList } from './customLists';
 import { type MetaChoice, parseMetaChoice } from './metaLists';
 import { parseProgress, type Progress } from './progress';
 
@@ -136,13 +136,14 @@ export function saveSoundsOn(on: boolean): void {
 const CUSTOM_LISTS_KEY = 'meta-morphis-custom-lists';
 
 /**
- * The player's own lists, of cards (see customLists.ts) and of filters
- * (see filterLists.ts), in the order they were made
+ * The player's own lists (see customLists.ts), in the order they were
+ * made. Lists saved as filters, before filters added cards to lists
+ * instead, are passed over.
  */
-export function loadLists(): SavedList[] {
+export function loadLists(): CustomList[] {
   try {
     const saved: unknown = JSON.parse(localStorage.getItem(CUSTOM_LISTS_KEY) ?? '[]');
-    return Array.isArray(saved) ? saved.filter(isSavedList) : [];
+    return Array.isArray(saved) ? saved.filter(isCustomList) : [];
   } catch {
     // Switched off, or not readable: as if there were none
     return [];
@@ -151,10 +152,9 @@ export function loadLists(): SavedList[] {
 
 /**
  * False when the lists could not be saved: storage is full or switched
- * off. A list of cards holds its cards' ids, about 39 bytes a card; a
- * filter list holds only its filters.
+ * off. A list holds its cards' ids, about 39 bytes a card.
  */
-export function saveLists(lists: readonly SavedList[]): boolean {
+export function saveLists(lists: readonly CustomList[]): boolean {
   try {
     localStorage.setItem(CUSTOM_LISTS_KEY, JSON.stringify(lists));
     return true;

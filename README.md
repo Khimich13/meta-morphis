@@ -27,10 +27,9 @@ the next few lessons of a list of hundreds of cards.
 - A card list for each list, with three pips above each card for
   the steps to Mastered (level 3 and up). It also works with the phone
   turned sideways, with its own number of cards per row.
-- Lists of your own: cards typed in or pasted from a decklist, or cards
-  picked by filters - a format's most played, its legal cards or every
-  card, by color, type and mana value - which follow new sets and the
-  meta by themselves
+- Lists of your own: cards typed in or pasted from a decklist, or every
+  card some filters pick - a format's legal cards or every card, by
+  color, type and mana value - added at once, even thousands
 - Full-size card view, swiping between cards, flipping double-faced cards, and
   turning the phone to read cards printed sideways
 - Card names read aloud

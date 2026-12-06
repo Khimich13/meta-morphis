@@ -1,6 +1,21 @@
 import { expect, test } from 'vitest';
 
-import { type BackSide, type Card, halfArt, partOf, partsOf, shortDay, visibleName } from './cards';
+import {
+  type BackSide,
+  type Card,
+  cardCount,
+  halfArt,
+  partOf,
+  partsOf,
+  shortDay,
+  visibleName,
+} from './cards';
+
+test('a count of cards says card for one', () => {
+  expect(cardCount(1)).toBe('1 card');
+  expect(cardCount(0)).toBe('0 cards');
+  expect(cardCount(2)).toBe('2 cards');
+});
 
 test('shortDay writes the day without its year, the way of the language', () => {
   expect(shortDay('2026-11-19', 'en-US')).toBe('Nov 19');

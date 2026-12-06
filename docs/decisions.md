@@ -26,9 +26,10 @@ what has been done is in the commit history.
   a short row for each card in `cards/`, with its colors, mana value,
   front type line, the app's formats it is legal in, the day of its first
   printing, EDHREC's rank, and each format's rank and share of decks for
-  every card played there. Lists made from filters pick and order cards
-  by these. Every card in the other files has them too, but a filter
-  would have to load all 256 files in `cards/` (5.0 MB compressed). Each
+  every card played there. The filters that add cards to the player's
+  lists pick and order cards by these. Every card in the other files has
+  them too, but a filter would have to load all 256 files in `cards/`
+  (5.0 MB compressed). Each
   row is an array rather than an object, so field names aren't repeated
   on 32,000 cards: 4.8 MB, 1.5 MB as GitHub Pages sends
   it compressed (2026-12-01), most of it the oracle ids, which stay, as
@@ -282,23 +283,27 @@ what has been done is in the commit history.
   1,000 highest ranked cards legal in Commander stand in for its count,
   and its file has them all, as another format's has its count (issue
   #2).
-- **The player's own lists are of two kinds,** both saved on the device:
-  a list of cards, typed or pasted from a decklist, which keeps only its
-  cards' oracle ids, about 39 bytes a card (issue #75); and a list made from filters,
-  which keeps only its filters. A filter list takes its cards from a
-  format's count, the cards legal in a format, or every card, and picks
-  them by colors, types and mana value. Its 50 most played are worked
-  out from the search file each time it opens: a filter can match
-  thousands of cards, whose data wouldn't fit in the browser's storage,
-  and new sets and changes in what is played come in by themselves. A
-  card shows when it has any chosen color, any chosen type on its front
-  and any chosen mana value: with blue and red chosen, blue cards, red
-  cards and cards that are both, as a player facing a blue-red deck
+- **The player's own lists are fixed:** they change only when the player
+  changes them; meta lists are the ones that follow the meta. A list
+  keeps only its cards' oracle ids, about 39 bytes a card, saved on the
+  device. Cards go in by name, typed or pasted from a decklist, or by
+  filters (issue #75): every card they match is added, skipping those
+  the list has already, so filtering again after a new set adds only
+  its cards. They are added in no particular order (the search file's,
+  by name): the card list sorts them for viewing (issue #76), and
+  lessons take new cards in an order of their own. Lists made from
+  filters were saved as their filters and worked out again each time
+  they opened (issue #57) until 2026-12-05, when they gave way to this.
+  Filters take cards from the cards legal in a format or every card
+  (the cards played in a format were a third choice, dropped the same
+  day), and pick them by colors, types and mana value. The search file
+  has what they need, so the screen counts the matches as they change.
+  A card shows when it has any chosen color, any chosen type on its
+  front and any chosen mana value: with blue and red chosen, blue cards,
+  red cards and cards that are both, as a player facing a blue-red deck
   needs. Taking only cards with every chosen color left too few: 6 of
-  Pauper's played cards against 238 (2026-12-01). Most played means a
-  format's count first, then, for the cards legal there, the others by
-  EDHREC's rank; for every card, EDHREC's rank (issue #57). A type can
-  be left out too, as on a meta list (issue #74).
+  Pauper's played cards against 238 (2026-12-01). A type can be left
+  out too, as on a meta list (issue #74).
 
 ## Rules to follow
 

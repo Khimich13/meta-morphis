@@ -14,18 +14,18 @@ import {
   hasTypes,
   type TypeChoice,
   TYPES,
-} from './filterLists';
+} from './filters';
 
 /** How many of a format's most played cards a list can take */
 export const META_SIZES = [50, 100, 200] as const;
 export type MetaSize = (typeof META_SIZES)[number];
 
-/** Which of a format's most played cards its list takes: its types as a filter list's */
+/** Which of a format's most played cards its list takes: its types as filters' */
 export interface MetaChoice extends TypeChoice {
   /** The list takes the first this many of the cards that match */
   size: MetaSize;
   /**
-   * A card's own colors, as a filter list's: with blue and red chosen,
+   * A card's own colors, as filters': with blue and red chosen,
    * blue cards, red cards and cards that are both. None chosen takes
    * every card.
    */

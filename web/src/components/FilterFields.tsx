@@ -1,19 +1,9 @@
-// The filters of a list made from filters, and how many cards they
-// match: on the screen that makes one, and on Edit list for one.
+// The filters Add cards adds cards by, and how many cards they match.
 
-import { useEffect, useMemo, useState } from 'react';
+import { useState } from 'react';
 
-import { formatLabel } from '../lib/cards';
-import {
-  FILTER_LIST_SIZE,
-  type Filters,
-  MANA_VALUES,
-  matchCount,
-  type Source,
-  SOURCES,
-} from '../lib/filterLists';
-import { OPTION_COUNT } from '../lib/questionKinds';
-import { loadSearchFile, type SearchRow } from '../lib/search';
+import { cardCount, formatLabel } from '../lib/cards';
+import { type Filters, MANA_VALUES, type Source, SOURCES } from '../lib/filters';
 import { ColorToggles, Toggles, TypeToggles } from './Toggles';
 import './FilterFields.css';
 
@@ -25,44 +15,13 @@ export interface MatchCount {
   failed: boolean;
 }
 
-/**
- * Loads the search file when the screen opens, and counts the cards the
- * filters match each time they change
- */
-export function useMatchCount(filters: Filters): MatchCount {
-  const [rows, setRows] = useState<SearchRow[] | null>(null);
-  const [failed, setFailed] = useState(false);
-  useEffect(() => {
-    // Not after the screen has closed
-    let closed = false;
-    loadSearchFile()
-      .then((file) => {
-        if (!closed) setRows(file.cards);
-      })
-      .catch(() => {
-        if (!closed) setFailed(true);
-      });
-    return () => {
-      closed = true;
-    };
-  }, []);
-  const found = useMemo(() => (rows === null ? null : matchCount(rows, filters)), [rows, filters]);
-  return { found, failed };
-}
-
-/** Whether a list of that many cards can be learned: a question needs as many as it has answers */
-export function enoughToLearn(found: number | null): boolean {
-  return found !== null && found >= OPTION_COUNT;
-}
-
 const SOURCE_LABELS: Record<Source, string> = {
-  meta: 'Played in a format',
   legal: 'Legal in a format',
   every: 'Every card',
 };
 
 interface FilterFieldsProps {
-  /** The formats a list can take its cards from */
+  /** The formats filters can take cards from */
   formats: string[];
   filters: Filters;
   onChange: (filters: Filters) => void;
@@ -71,10 +30,11 @@ interface FilterFieldsProps {
 
 export default function FilterFields({ formats, filters, onChange, count }: FilterFieldsProps) {
   // The format chosen last, which a format's cards take again after
-  // every card: the list's, or the first one
+  // every card: the one the filters started with, or the first one
   const [lastFormat, setLastFormat] = useState(filters.format);
   const format = filters.format ?? lastFormat ?? formats[0] ?? null;
-  // A format the list has that the app no longer offers still shows as chosen
+  // The format chosen shows as chosen even when the formats offered
+  // don't have it: they may not have loaded yet
   const shownFormats =
     filters.format === null || formats.includes(filters.format)
       ? formats
@@ -141,14 +101,9 @@ export default function FilterFields({ formats, filters, onChange, count }: Filt
   );
 }
 
-/** "238 cards · the list takes the 50 most played" */
+/** "238 cards" */
 function Found({ count: { found, failed } }: { count: MatchCount }) {
   if (failed) return <>Couldn't load the cards to count. Check the connection and try again.</>;
   if (found === null) return <>Counting cards…</>;
-  const cards = `${found.toLocaleString()} ${found === 1 ? 'card' : 'cards'}`;
-  if (!enoughToLearn(found)) return <>{`${cards}: a lesson needs at least ${OPTION_COUNT}`}</>;
-  if (found > FILTER_LIST_SIZE) {
-    return <>{`${cards} · the list takes the ${FILTER_LIST_SIZE} most played`}</>;
-  }
-  return <>{cards}</>;
+  return <>{cardCount(found)}</>;
 }

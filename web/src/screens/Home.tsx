@@ -7,7 +7,7 @@ import './Home.css';
 interface HomeProps {
   /** What is being learned: "Pauper's 50 most played cards", or the name of the player's own list */
   title: string;
-  /** Only with one of the player's own lists open: null for a filter list, which can't take cards */
+  /** Only with one of the player's own lists open */
   onAddCards: (() => void) | null;
   /** Only with one of the player's own lists open */
   onEditList: (() => void) | null;

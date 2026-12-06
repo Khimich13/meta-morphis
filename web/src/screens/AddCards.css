@@ -10,3 +10,19 @@
 .add-result button {
   width: 100%;
 }
+
+/* Each tab's fields are spaced as the screen's own; a tab not shown stays hidden */
+.add-cards [role='tabpanel']:not([hidden]) {
+  display: grid;
+  gap: 16px;
+}
+
+/* The screen's spacing is enough under the tabs */
+.add-cards .tabs {
+  margin-bottom: 0;
+}
+
+.add-cards .hint {
+  margin: 0;
+  opacity: 0.7;
+}
