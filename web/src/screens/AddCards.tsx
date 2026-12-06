@@ -68,7 +68,7 @@ export default function AddCards({ lists, target, onSave, onOpen, onBack }: AddC
     setSaveFailed(false);
     setResult(added);
     // A new list with none of the cards is not made at all
-    if (added.list.cards.length === 0) return;
+    if (added.list.ids.length === 0) return;
     if (!onSave(added.list)) {
       setSaveFailed(true);
       return;
@@ -156,7 +156,7 @@ function AddResult({
   onOpen: () => void;
 }) {
   const { list, added, already, unknown } = result;
-  const saved = !saveFailed && list.cards.length > 0;
+  const saved = !saveFailed && list.ids.length > 0;
   return (
     <section className="add-result" role="status">
       {saveFailed ? (
@@ -167,7 +167,7 @@ function AddResult({
         <p>
           {added.length} added
           {already.length > 0 && ` · ${already.length} already there`}
-          {saved && ` · ${list.name} has ${list.cards.length} cards`}
+          {saved && ` · ${list.name} has ${list.ids.length} cards`}
         </p>
       )}
       {unknown.length > 0 && (

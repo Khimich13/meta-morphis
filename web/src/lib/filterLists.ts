@@ -8,8 +8,8 @@
 // No React and no browser storage in here, so it can be tested alone;
 // storage.ts keeps these lists with the player's lists of cards.
 
-import { type Card, formatLabel } from './cards';
-import { cardsWithIds, type CustomList, isCustomList } from './customLists';
+import { formatLabel } from './cards';
+import { type CustomList, isCustomList } from './customLists';
 import { loadSearchFile, type SearchRow } from './search';
 
 /** How many cards a filter list has: the first of those its filters match */
@@ -203,13 +203,12 @@ export function listIds(rows: readonly SearchRow[], filters: Filters): string[] 
 }
 
 /**
- * A filter list's cards, with their full data from the every-card files.
- * Fails if the search file or a card file can't be loaded (e.g. offline,
- * for one never loaded before).
+ * A filter list's cards' oracle ids, in its order. Fails if the search
+ * file can't be loaded (e.g. offline, for one never loaded before).
  */
-export async function filterListCards(filters: Filters): Promise<Card[]> {
+export async function filterListIds(filters: Filters): Promise<string[]> {
   const search = await loadSearchFile();
-  return cardsWithIds(listIds(search.cards, filters));
+  return listIds(search.cards, filters);
 }
 
 /** Each type as a list's name writes more than one */

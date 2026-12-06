@@ -3,10 +3,11 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import './App.css';
 import { type Card, loadCards } from './lib/cards';
 import { isCustomList } from './lib/customLists';
-import { filterListCards, type Filters, isFilterList, type SavedList } from './lib/filterLists';
+import { filterListIds, type Filters, isFilterList, type SavedList } from './lib/filterLists';
 import { type FormatsFile, loadFormats, startFormat } from './lib/formats';
+import { LoadedCards, useCards } from './lib/loadedCards';
 import { type MetaChoice, metaCards, metaListName } from './lib/metaLists';
-import { learningOrder, nextLessonCards } from './lib/nextLessons';
+import { learningOrder, nextLessonIds } from './lib/nextLessons';
 import { cardsByFormat, formatCards, savePictures } from './lib/offline';
 import { localDay, type Progress, recordAnswer, recordLesson } from './lib/progress';
 import {
@@ -39,6 +40,9 @@ import NewFilterList from './screens/NewFilterList';
  */
 const CARD_LIST_PAGE = 50;
 
+/** The card list's cards before its first page has loaded */
+const NO_CARDS: readonly Card[] = [];
+
 /** Which screen is showing */
 type Screen = 'home' | 'lesson' | 'cards' | 'formats' | 'add' | 'edit' | 'filters';
 
@@ -65,10 +69,10 @@ export default function App() {
   // The id of the one open instead of the format's list, if any
   const [openId, setOpenId] = useState(loadOpenList);
   const openList = lists.find((list) => list.id === openId) ?? null;
-  // An open list of cards has them with it; a filter list's are worked
-  // out when it opens. Its filters as text, so that renaming it, which
-  // makes a new object, doesn't work them out again.
-  const listCards = openList !== null && !isFilterList(openList) ? openList.cards : null;
+  // An open list of cards has their ids with it; a filter list's are
+  // worked out when it opens. Its filters as text, so that renaming it,
+  // which makes a new object, doesn't work them out again.
+  const ownIds = openList !== null && !isFilterList(openList) ? openList.ids : null;
   const openFilters =
     openList !== null && isFilterList(openList) ? JSON.stringify(openList.filters) : null;
   // The list the add screen adds to at first, null for a new one, and
@@ -87,9 +91,14 @@ export default function App() {
   // Every format's cards, for wrong answers from beyond the list being
   // learned; empty until loaded, see cardsByFormat
   const [pool, setPool] = useState<Record<string, Card[]>>({});
-  // Every card the chosen format plays, or the open filter list's cards;
-  // null until they have arrived
+  // Every card the chosen format plays; null until they have arrived
   const [cards, setCards] = useState<Card[] | null>(null);
+  // The open filter list's cards' ids, once worked out
+  const [filterIds, setFilterIds] = useState<string[] | null>(null);
+  // Cards' full data, as lessons and the card list need it: a format's
+  // cards from its file, the others from the every-card files, a few at a
+  // time (see lib/loadedCards.ts)
+  const [loaded] = useState(() => new LoadedCards());
   // The day of the newest decks the format was counted from, if the file says
   const [decksTo, setDecksTo] = useState<string | null>(null);
   const [failed, setFailed] = useState(false);
@@ -131,6 +140,7 @@ export default function App() {
     loadCards(format)
       .then((file) => {
         if (stale) return;
+        loaded.put(file.cards);
         setCards(file.cards);
         setDecksTo(file.decks_to);
         // Remembered only once it has loaded, so the app never reopens
@@ -145,7 +155,7 @@ export default function App() {
     return () => {
       stale = true;
     };
-  }, [format, listOpen]);
+  }, [format, listOpen, loaded]);
 
   // Runs whenever a filter list opens or its filters change: work out its
   // cards. They can fail to load, as a format's list can (e.g. offline,
@@ -153,11 +163,11 @@ export default function App() {
   useEffect(() => {
     if (openFilters === null) return;
     let stale = false;
-    setCards(null);
+    setFilterIds(null);
     setFailed(false);
-    filterListCards(JSON.parse(openFilters) as Filters)
+    filterListIds(JSON.parse(openFilters) as Filters)
       .then((found) => {
-        if (!stale) setCards(found);
+        if (!stale) setFilterIds(found);
       })
       .catch(() => {
         if (!stale) setFailed(true);
@@ -167,38 +177,50 @@ export default function App() {
     };
   }, [openFilters]);
 
-  // The cards being learned: those an open list of cards holds, those
-  // loaded for a filter list, or the format's most played that the
-  // player chose. The same array until one of those changes, so the
-  // pictures below aren't saved again on every render.
-  const shownCards = useMemo(() => {
-    if (listCards !== null) return listCards;
-    if (cards === null || openFilters !== null) return cards;
-    return metaCards(cards, metaChoice);
-  }, [listCards, cards, openFilters, metaChoice]);
+  // The cards being learned, by oracle id, in the list's order: those an
+  // open list of cards holds, those worked out for a filter list, or the
+  // format's most played that the player chose. The same array until one
+  // of those changes, so their cards aren't looked up again on every
+  // render.
+  const shownIds = useMemo(() => {
+    if (ownIds !== null) return ownIds;
+    if (openFilters !== null) return filterIds;
+    if (cards === null) return null;
+    return metaCards(cards, metaChoice).map((card) => card.oracle_id);
+  }, [ownIds, openFilters, filterIds, cards, metaChoice]);
 
   // Those cards in the order new ones are learned, and those of them the
   // next lessons ask (see nextLessons.ts): every card of a list of up to
   // 200 - the same array whatever the progress, so its pictures aren't
   // checked again after each lesson - and the next 50 of a bigger one
   const learning = useMemo(
-    () => (shownCards === null ? null : learningOrder(shownCards, orderSeed)),
-    [shownCards, orderSeed],
+    () => (shownIds === null ? null : learningOrder(shownIds, orderSeed)),
+    [shownIds, orderSeed],
   );
   const lessonProgress = held?.progress ?? progress;
   const lessonDay = held?.today ?? localDay();
-  const lessonCards = useMemo(
-    () => (learning === null ? null : nextLessonCards(learning, lessonProgress, lessonDay)),
+  const lessonIds = useMemo(
+    () => (learning === null ? null : nextLessonIds(learning, lessonProgress, lessonDay)),
     [learning, lessonProgress, lessonDay],
   );
+  // Their cards' data. On the lesson screen, the cards before stay while
+  // a lesson's end brings in others, so the lesson isn't taken away.
+  const lessonLoading = useCards(lessonIds, loaded, screen === 'lesson');
+  const lessonCards = lessonLoading.cards;
 
-  // How many of the list's cards the card list shows, from the first: a
-  // page when it opens, a page more each time its end comes near
+  // How many of the list's cards the card list asks for, from the first:
+  // a page when it opens, then a page more than it shows each time its
+  // end comes near. Asked again while a page loads, it asks no further.
   const [listLength, setListLength] = useState(CARD_LIST_PAGE);
-  const showMore = useCallback(() => setListLength((before) => before + CARD_LIST_PAGE), []);
-  const listPage = useMemo(
-    () => shownCards?.slice(0, listLength) ?? null,
-    [shownCards, listLength],
+  const pageIds = useMemo(
+    () => (screen === 'cards' ? (shownIds?.slice(0, listLength) ?? null) : null),
+    [screen, shownIds, listLength],
+  );
+  // The cards shown stay while more load
+  const listPage = useCards(pageIds, loaded, true).cards ?? NO_CARDS;
+  const showMore = useCallback(
+    () => setListLength((before) => Math.max(before, listPage.length + CARD_LIST_PAGE)),
+    [listPage.length],
   );
 
   // Where a lesson's wrong answers come from beyond its cards: the other
@@ -326,6 +348,7 @@ export default function App() {
         // A fresh screen for each list, so it starts from that list's name
         key={openList.id}
         list={openList}
+        loaded={loaded}
         formats={formats?.formats ?? []}
         onSave={saveOwnList}
         onDelete={deleteOpenList}
@@ -404,13 +427,13 @@ export default function App() {
     );
   }
 
-  if (shownCards !== null && listPage !== null && screen === 'cards') {
+  if (shownIds !== null && screen === 'cards') {
     return (
       <CardList
         title={title}
         decksTo={listOpen ? null : decksTo}
         cards={listPage}
-        total={shownCards.length}
+        total={shownIds.length}
         onMore={showMore}
         progress={progress}
         onBack={goHome}
@@ -422,12 +445,11 @@ export default function App() {
     <Home
       title={title}
       decksTo={listOpen ? null : decksTo}
-      onAddCards={
-        openList !== null && listCards !== null ? () => addCards(openList.id, 'home') : null
-      }
+      onAddCards={openList !== null && ownIds !== null ? () => addCards(openList.id, 'home') : null}
       onEditList={listOpen ? () => setScreen('edit') : null}
-      cards={shownCards}
-      failed={listCards === null && failed}
+      // Loading until the next lessons' cards are here to start one with
+      cardIds={lessonCards === null ? null : shownIds}
+      failed={(ownIds === null && failed) || lessonLoading.failed}
       fallback={fallback}
       onChooseFallback={chooseFormat}
       progress={progress}

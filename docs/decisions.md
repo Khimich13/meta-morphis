@@ -80,6 +80,19 @@ what has been done is in the commit history.
   The card list shows any list's first 50 cards, and 50 more each time
   its end comes within a screen of view or the large view nears its last
   card, so a list of thousands opens as fast as a short one.
+- **A player's list loads its cards' data when it is needed** (issue
+  #75). It keeps only their oracle ids, so a list of thousands fits in
+  the browser's storage and its cards are always the latest export's.
+  Their data comes from the every-card files: the next lessons' cards
+  (every card of a list of up to 200), and the card list's as it
+  scrolls. Only the cards asked for are kept, not the rest of their
+  files, and they stay while the app is open, so each loads once. A file
+  that can't load (offline, never downloaded) leaves only its cards out
+  of a lesson, rather than failing the whole list. A meta list's cards
+  come from its format's file, which has them all, and are found the
+  same way. Edit list names the cards from their data when every one is
+  loaded, else from the search file, which has every card's name, rather
+  than load thousands of cards' data.
 - **Two kinds of question about the name:** a card's artwork alone, or its full picture with
   the name painted over by the title bar around it, the mana cost still
   showing, and painted over in the text box too. The second is asked only
@@ -270,8 +283,8 @@ what has been done is in the commit history.
   and its file has them all, as another format's has its count (issue
   #2).
 - **The player's own lists are of two kinds,** both saved on the device:
-  a list of cards, typed or pasted from a decklist, which keeps each
-  card's full data, about 1.3 KB a card; and a list made from filters,
+  a list of cards, typed or pasted from a decklist, which keeps only its
+  cards' oracle ids, about 39 bytes a card (issue #75); and a list made from filters,
   which keeps only its filters. A filter list takes its cards from a
   format's count, the cards legal in a format, or every card, and picks
   them by colors, types and mana value. Its 50 most played are worked

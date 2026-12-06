@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 
 import FilterFields, { enoughToLearn, useMatchCount } from '../components/FilterFields';
 import ScreenTitle from '../components/ScreenTitle';
@@ -10,10 +10,14 @@ import {
   isFilterList,
   type SavedList,
 } from '../lib/filterLists';
+import { type LoadedCards } from '../lib/loadedCards';
+import { loadSearchFile } from '../lib/search';
 import './EditList.css';
 
 interface EditListProps {
   list: SavedList;
+  /** Cards' data as loaded so far, where a list of cards finds its cards' names */
+  loaded: LoadedCards;
   /** The formats a filter list can take its cards from */
   formats: string[];
   /** Saves the changed list; false when the device couldn't */
@@ -26,7 +30,14 @@ interface EditListProps {
  * Renaming one of the player's own lists, taking cards out of a list of
  * cards or changing a filter list's filters, or deleting it
  */
-export default function EditList({ list, formats, onSave, onDelete, onBack }: EditListProps) {
+export default function EditList({
+  list,
+  loaded,
+  formats,
+  onSave,
+  onDelete,
+  onBack,
+}: EditListProps) {
   // As typed: the list keeps its last name that wasn't blank
   const [name, setName] = useState(list.name);
   const [saveFailed, setSaveFailed] = useState(false);
@@ -72,7 +83,7 @@ export default function EditList({ list, formats, onSave, onDelete, onBack }: Ed
           }}
         />
       ) : (
-        <ListCards list={list} onSave={save} />
+        <ListCards list={list} loaded={loaded} onSave={save} />
       )}
 
       {/* Asked once more right here, rather than in a pop-up */}
@@ -94,28 +105,84 @@ export default function EditList({ list, formats, onSave, onDelete, onBack }: Ed
 }
 
 /** A list of cards' cards, each with a button that takes it out */
-function ListCards({ list, onSave }: { list: CustomList; onSave: (list: CustomList) => void }) {
-  const count = list.cards.length;
+function ListCards({
+  list,
+  loaded,
+  onSave,
+}: {
+  list: CustomList;
+  loaded: LoadedCards;
+  onSave: (list: CustomList) => void;
+}) {
+  const { names, failed } = useCardNames(list.ids, loaded);
+  const count = list.ids.length;
   return (
     <section>
       <h2>
         {count} {count === 1 ? 'card' : 'cards'}
       </h2>
-      <ul>
-        {list.cards.map((card) => (
-          <li key={card.oracle_id}>
-            <span>{card.name}</span>
-            <button
-              aria-label={`Remove ${card.name}`}
-              onClick={() => onSave(removeCard(list, card.oracle_id))}
-            >
-              Remove
-            </button>
-          </li>
-        ))}
-      </ul>
+      {names === null ? (
+        <p role="status">
+          {failed
+            ? "Couldn't load the cards' names. Check the connection and try again."
+            : 'Loading…'}
+        </p>
+      ) : (
+        <ul>
+          {list.ids.map((id) => {
+            const name = names.get(id);
+            // A card no longer in the app's data has no name to show
+            if (name === undefined) return null;
+            return (
+              <li key={id}>
+                <span>{name}</span>
+                <button aria-label={`Remove ${name}`} onClick={() => onSave(removeCard(list, id))}>
+                  Remove
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+      )}
     </section>
   );
+}
+
+/**
+ * The names of the list's cards, by oracle id; null while they load.
+ * From the cards' data when every card's is at hand, as a list of up to
+ * 200 cards has it once Home has opened it; else from the search file,
+ * which has every card's name, rather than load thousands of cards'
+ * data.
+ */
+function useCardNames(
+  ids: readonly string[],
+  loaded: LoadedCards,
+): { names: ReadonlyMap<string, string> | null; failed: boolean } {
+  const atHand = useMemo(() => loaded.atHand(ids), [ids, loaded]);
+  const [searched, setSearched] = useState<ReadonlyMap<string, string> | null>(null);
+  const [failed, setFailed] = useState(false);
+  const search = atHand === null;
+  useEffect(() => {
+    if (!search) return;
+    // Not after the screen has closed
+    let closed = false;
+    loadSearchFile()
+      .then((file) => {
+        if (!closed) setSearched(new Map(file.cards.map(([id, name]) => [id, name])));
+      })
+      .catch(() => {
+        if (!closed) setFailed(true);
+      });
+    return () => {
+      closed = true;
+    };
+  }, [search]);
+  const names = useMemo(
+    () => (atHand === null ? searched : new Map(atHand.map((card) => [card.oracle_id, card.name]))),
+    [atHand, searched],
+  );
+  return { names, failed };
 }
 
 /**

@@ -23,21 +23,18 @@ export const LESSONS_AHEAD = 5;
 export const NEXT_LESSONS_CARDS = LESSONS_AHEAD * LESSON_LENGTH;
 
 /**
- * The cards in the order new ones are learned: shuffled by the seed, and
- * the same order each time for the same seed. A card that joins a list
- * takes its place among the others without moving them.
+ * The cards, by oracle id, in the order new ones are learned: shuffled by
+ * the seed, and the same order each time for the same seed. A card that
+ * joins a list takes its place among the others without moving them.
  */
-export function learningOrder<T extends { oracle_id: string }>(
-  cards: readonly T[],
-  seed: string,
-): T[] {
-  const place = new Map(cards.map((card) => [card.oracle_id, hash(`${seed}:${card.oracle_id}`)]));
-  return [...cards].sort((a, b) => place.get(a.oracle_id)! - place.get(b.oracle_id)!);
+export function learningOrder(ids: readonly string[], seed: string): string[] {
+  const place = new Map(ids.map((id) => [id, hash(`${seed}:${id}`)]));
+  return [...ids].sort((a, b) => place.get(a)! - place.get(b)!);
 }
 
 /**
- * The cards the next lessons are likely to ask, in the order given:
- * every card - the very array given - of a list of up to
+ * The cards the next lessons are likely to ask, by oracle id, in the
+ * order given: every card - the very array given - of a list of up to
  * WHOLE_LIST_MOST, and of a bigger one the first NEXT_LESSONS_CARDS of
  *   1. the cards due for review, the most overdue first;
  *   2. the next new cards, as many as LESSONS_AHEAD lessons take when
@@ -48,21 +45,22 @@ export function learningOrder<T extends { oracle_id: string }>(
  * As chooseLessonCards picks (see quiz.ts), so a lesson asks the same
  * cards from these as it would from the whole list.
  */
-export function nextLessonCards<T extends { oracle_id: string }>(
-  cards: readonly T[],
+export function nextLessonIds(
+  ids: readonly string[],
   progress: Progress,
   today: string,
-): readonly T[] {
-  if (cards.length <= WHOLE_LIST_MOST) return cards;
+): readonly string[] {
+  if (ids.length <= WHOLE_LIST_MOST) return ids;
+  // byWhenDue sorts cards, of which it reads only the oracle id
+  const cards = ids.map((id) => ({ oracle_id: id }));
   const { due, ahead, unseen } = byWhenDue(cards, progress, today);
   const newRoom = NEW_PER_LESSON * LESSONS_AHEAD;
   const next = new Set(
-    [...due, ...unseen.slice(0, newRoom), ...ahead, ...unseen.slice(newRoom)].slice(
-      0,
-      NEXT_LESSONS_CARDS,
-    ),
+    [...due, ...unseen.slice(0, newRoom), ...ahead, ...unseen.slice(newRoom)]
+      .slice(0, NEXT_LESSONS_CARDS)
+      .map((card) => card.oracle_id),
   );
-  return cards.filter((card) => next.has(card));
+  return ids.filter((id) => next.has(id));
 }
 
 /**

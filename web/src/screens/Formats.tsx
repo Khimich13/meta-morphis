@@ -98,7 +98,7 @@ export default function Formats({
                 {list.name}
                 {/* A filter list's cards aren't known until it opens */}
                 {!isFilterList(list) &&
-                  ` · ${list.cards.length} ${list.cards.length === 1 ? 'card' : 'cards'}`}
+                  ` · ${list.ids.length} ${list.ids.length === 1 ? 'card' : 'cards'}`}
               </button>
             </li>
           ))}

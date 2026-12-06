@@ -10,11 +10,12 @@ export interface CustomList {
   id: string;
   name: string;
   /**
-   * The cards' full data, as the card files had it when they were added
-   * or last refreshed, so the list opens offline and keeps cards that
-   * leave every format's most played lists
+   * Its cards' oracle ids, in the order added. Their data comes from the
+   * every-card files when it is needed (see loadedCards.ts): always the
+   * latest, and at about 39 bytes a card, a list of thousands still fits
+   * in the browser's storage.
    */
-  cards: Card[];
+  ids: string[];
 }
 
 /** The name a new list gets when the player leaves it empty */
@@ -100,28 +101,24 @@ export interface Added {
   unknown: string[];
 }
 
-/**
- * The list with the named cards added at its end. The cards it had that
- * are in `known` too are refreshed from it, so they get any newer data
- * the card files have.
- */
+/** The list with the named cards added at its end */
 export function addCards(
   list: CustomList,
   names: readonly string[],
   known: ReadonlyMap<string, Card>,
 ): Added {
-  const byId = new Map<string, Card>();
-  for (const card of known.values()) byId.set(card.oracle_id, card);
-  const cards = list.cards.map((card) => byId.get(card.oracle_id) ?? card);
-  const result: Added = { list: { ...list, cards }, added: [], already: [], unknown: [] };
+  const ids = [...list.ids];
+  const had = new Set(ids);
+  const result: Added = { list: { ...list, ids }, added: [], already: [], unknown: [] };
   for (const name of names) {
     const card = known.get(nameKey(name));
     if (card === undefined) {
       result.unknown.push(name);
-    } else if (cards.some((had) => had.oracle_id === card.oracle_id)) {
+    } else if (had.has(card.oracle_id)) {
       result.already.push(name);
     } else {
-      cards.push(card);
+      had.add(card.oracle_id);
+      ids.push(card.oracle_id);
       result.added.push(name);
     }
   }
@@ -130,12 +127,12 @@ export function addCards(
 
 /** The list without the card; the card's progress stays, see progress.ts */
 export function removeCard(list: CustomList, oracleId: string): CustomList {
-  return { ...list, cards: list.cards.filter((card) => card.oracle_id !== oracleId) };
+  return { ...list, ids: list.ids.filter((id) => id !== oracleId) };
 }
 
 /** A new, empty list; an empty or blank name becomes DEFAULT_LIST_NAME */
 export function newList(name: string): CustomList {
-  return { id: newListId(), name: name.trim() || DEFAULT_LIST_NAME, cards: [] };
+  return { id: newListId(), name: name.trim() || DEFAULT_LIST_NAME, ids: [] };
 }
 
 /** An id for a new list of the player's, of cards or of filters */
@@ -146,13 +143,19 @@ export function newListId(): string {
 }
 
 /**
- * Whether a value read back from storage is a list, as far as the app
- * relies on it. Its cards are trusted to be as the card files had them.
+ * Whether a value read back from storage is a list. One saved before
+ * lists kept only their cards' ids, with each card's data, is not: it is
+ * passed over.
  */
 export function isCustomList(value: unknown): value is CustomList {
   if (typeof value !== 'object' || value === null) return false;
   const list = value as Record<string, unknown>;
-  return typeof list.id === 'string' && typeof list.name === 'string' && Array.isArray(list.cards);
+  return (
+    typeof list.id === 'string' &&
+    typeof list.name === 'string' &&
+    Array.isArray(list.ids) &&
+    list.ids.every((id) => typeof id === 'string')
+  );
 }
 
 /**
@@ -209,24 +212,4 @@ export async function cardsNamed(
   }
   const files = await Promise.all([...keys].map(load));
   return cardsByName(files.flatMap((file) => file.cards));
-}
-
-/**
- * The cards with these oracle ids, in the order given, from the files
- * they are in: each card is in the file named by the first two
- * characters of its oracle id. Loads each file once. An id no file has
- * is left out. Fails if a file can't be loaded (e.g. offline, for one
- * never loaded before).
- */
-export async function cardsWithIds(
-  ids: readonly string[],
-  load: (key: string) => Promise<CardsFile> = (key) => loadDataFile(`cards/${key}`),
-): Promise<Card[]> {
-  const keys = new Set(ids.map((id) => id.slice(0, 2)));
-  const files = await Promise.all([...keys].map(load));
-  const byId = new Map<string, Card>();
-  for (const file of files) {
-    for (const card of file.cards) byId.set(card.oracle_id, card);
-  }
-  return ids.flatMap((id) => byId.get(id) ?? []);
 }

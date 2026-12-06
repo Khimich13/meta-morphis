@@ -1,4 +1,4 @@
-import { type Card, formatLabel, shortDay } from '../lib/cards';
+import { formatLabel, shortDay } from '../lib/cards';
 import { WHOLE_LIST_MOST } from '../lib/nextLessons';
 import { dueCount, localDay, masteredCount, type Progress, streak } from '../lib/progress';
 import { OPTION_COUNT } from '../lib/questionKinds';
@@ -11,8 +11,8 @@ interface HomeProps {
   onAddCards: (() => void) | null;
   /** Only with one of the player's own lists open */
   onEditList: (() => void) | null;
-  /** null while the card list is still loading */
-  cards: Card[] | null;
+  /** The oracle ids of the list's cards; null while they are still loading */
+  cardIds: readonly string[] | null;
   /** The card list could not be loaded */
   failed: boolean;
   /** A format that did load, to go back to after a failure */
@@ -39,7 +39,7 @@ export default function Home({
   title,
   onAddCards,
   onEditList,
-  cards,
+  cardIds,
   failed,
   fallback,
   onChooseFallback,
@@ -67,14 +67,14 @@ export default function Home({
 
       {failed ? (
         <LoadFailed label={title} fallback={fallback} onChoose={onChooseFallback} />
-      ) : cards === null ? (
+      ) : cardIds === null ? (
         <p className="home-middle">Loading…</p>
       ) : (
         <>
-          <Stats cards={cards} progress={progress} />
+          <Stats ids={cardIds} progress={progress} />
           <div className="home-actions">
             {/* A question needs as many cards as it has answers to choose from */}
-            {cards.length < OPTION_COUNT ? (
+            {cardIds.length < OPTION_COUNT ? (
               <p>A lesson needs at least {OPTION_COUNT} cards.</p>
             ) : (
               <button className="primary" onClick={onStartLesson}>
@@ -101,7 +101,7 @@ export default function Home({
               <p className="offline-status">
                 {pictures.saved < pictures.total
                   ? `Saving pictures for offline use: ${pictures.saved} of ${pictures.total}`
-                  : cards.length > WHOLE_LIST_MOST
+                  : cardIds.length > WHOLE_LIST_MOST
                     ? 'Next lessons ready offline'
                     : 'Ready to use offline'}
               </p>
@@ -115,17 +115,16 @@ export default function Home({
   );
 }
 
-function Stats({ cards, progress }: { cards: Card[]; progress: Progress }) {
+function Stats({ ids, progress }: { ids: readonly string[]; progress: Progress }) {
   const today = localDay();
   const days = streak(progress, today);
   // Only cards in today's list count: one that left the list keeps its
   // saved numbers but is no longer shown
-  const ids = cards.map((card) => card.oracle_id);
-  const seen = cards.filter((card) => card.oracle_id in progress.cards).length;
+  const seen = ids.filter((id) => id in progress.cards).length;
   const mastered = masteredCount(progress, ids);
   const due = dueCount(progress, ids, today);
   // A list of the player's own can be emptied: then the bar stays empty
-  const share = (count: number) => (cards.length === 0 ? 0 : (count / cards.length) * 100);
+  const share = (count: number) => (ids.length === 0 ? 0 : (count / ids.length) * 100);
 
   return (
     <div className="home-middle">
@@ -140,16 +139,16 @@ function Stats({ cards, progress }: { cards: Card[]; progress: Progress }) {
           className="progress-bar"
           role="progressbar"
           aria-valuemin={0}
-          aria-valuemax={cards.length}
+          aria-valuemax={ids.length}
           aria-valuenow={mastered}
-          aria-valuetext={`${mastered} of ${cards.length} cards mastered, ${seen} seen`}
+          aria-valuetext={`${mastered} of ${ids.length} cards mastered, ${seen} seen`}
           aria-label="Cards mastered"
         >
           <div style={{ width: `${share(mastered)}%` }} />
           <div className="seen-only" style={{ width: `${share(seen - mastered)}%` }} />
         </div>
         <p>
-          {seen} of {cards.length} seen · <strong>{mastered} mastered</strong>
+          {seen} of {ids.length} seen · <strong>{mastered} mastered</strong>
         </p>
         <p className="due">
           {due === 0

@@ -7,9 +7,9 @@ import {
   cardsByName,
   cardsNamed,
   type CardsFile,
-  cardsWithIds,
   DEFAULT_LIST_NAME,
   indexByName,
+  isCustomList,
   nameKey,
   newList,
   removeCard,
@@ -136,45 +136,26 @@ test('a file that fails to load fails the whole lookup', async () => {
   ).rejects.toThrow('offline');
 });
 
-test('cards are found by oracle id in the files their ids start with, in the order asked', async () => {
-  const files: Record<string, CardsFile> = {
-    '0a': { cards: [card('0a-bolt'), card('0a-opt')] },
-    '1b': { cards: [card('1b-spell')] },
-  };
-  const loaded: string[] = [];
-  const found = await cardsWithIds(['1b-spell', '0a-bolt', '1b-gone', '0a-opt'], (key) => {
-    loaded.push(key);
-    return Promise.resolve(files[key]);
-  });
-  expect(loaded.sort()).toEqual(['0a', '1b']);
-  expect(found.map((each) => each.oracle_id)).toEqual(['1b-spell', '0a-bolt', '0a-opt']);
-});
-
 test('adding sorts the names into added, already there and unknown', () => {
   const bolt = card('Lightning Bolt');
   const spell = card('Counterspell');
   const known = cardsByName([bolt, spell]);
-  const list = { ...newList('Burn'), cards: [bolt] };
+  const list = { ...newList('Burn'), ids: [bolt.oracle_id] };
   const result = addCards(list, ['Counterspell', 'lightning bolt', 'Pyroblast'], known);
-  expect(result.list.cards).toEqual([bolt, spell]);
+  expect(result.list.ids).toEqual([bolt.oracle_id, spell.oracle_id]);
   expect(result.added).toEqual(['Counterspell']);
   expect(result.already).toEqual(['lightning bolt']);
   expect(result.unknown).toEqual(['Pyroblast']);
   // The list it was given stays as it was
-  expect(list.cards).toEqual([bolt]);
+  expect(list.ids).toEqual([bolt.oracle_id]);
 });
 
-test("adding refreshes the list's cards from the newer card files", () => {
-  const old = card('Lightning Bolt', { art: 'old.jpg' });
-  const fresh = card('Lightning Bolt', { art: 'new.jpg' });
-  const result = addCards({ ...newList('Burn'), cards: [old] }, [], cardsByName([fresh]));
-  expect(result.list.cards).toEqual([fresh]);
-});
-
-test('a card no file has any more stays in the list', () => {
-  const gone = card('Mishra’s Bauble');
-  const result = addCards({ ...newList('Burn'), cards: [gone] }, [], cardsByName([]));
-  expect(result.list.cards).toEqual([gone]);
+test('a card entered by two of its names is added once', () => {
+  const fireIce = card('Fire // Ice');
+  const result = addCards(newList('Burn'), ['Fire', 'Ice'], cardsByName([fireIce]));
+  expect(result.list.ids).toEqual([fireIce.oracle_id]);
+  expect(result.added).toEqual(['Fire']);
+  expect(result.already).toEqual(['Ice']);
 });
 
 test('a new list without a name gets the default one', () => {
@@ -184,8 +165,13 @@ test('a new list without a name gets the default one', () => {
 });
 
 test('removing a card leaves the others in their order', () => {
-  const [a, b, c] = [card('A'), card('B'), card('C')];
-  const list = { ...newList('Burn'), cards: [a, b, c] };
-  expect(removeCard(list, 'B').cards).toEqual([a, c]);
-  expect(list.cards).toEqual([a, b, c]);
+  const list = { ...newList('Burn'), ids: ['A', 'B', 'C'] };
+  expect(removeCard(list, 'B').ids).toEqual(['A', 'C']);
+  expect(list.ids).toEqual(['A', 'B', 'C']);
+});
+
+test("a list saved with its cards' data, before lists kept only ids, is passed over", () => {
+  expect(isCustomList(newList('Burn'))).toBe(true);
+  expect(isCustomList({ id: 'a', name: 'Burn', cards: [card('Lightning Bolt')] })).toBe(false);
+  expect(isCustomList({ id: 'a', name: 'Burn', ids: [1, 2] })).toBe(false);
 });

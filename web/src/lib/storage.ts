@@ -151,8 +151,8 @@ export function loadLists(): SavedList[] {
 
 /**
  * False when the lists could not be saved: storage is full or switched
- * off. A list of cards holds every card's data, so a long one takes
- * room; a filter list holds only its filters.
+ * off. A list of cards holds its cards' ids, about 39 bytes a card; a
+ * filter list holds only its filters.
  */
 export function saveLists(lists: readonly SavedList[]): boolean {
   try {
