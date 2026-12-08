@@ -1,4 +1,4 @@
-import MetaFields from '../components/MetaFields';
+import MetaFields, { type MetaPreview } from '../components/MetaFields';
 import ScreenTitle from '../components/ScreenTitle';
 import { TabPanel, Tabs } from '../components/Tabs';
 import { cardCount } from '../lib/cards';
@@ -23,12 +23,14 @@ interface FormatsProps {
   /** The list of formats could not be loaded */
   failed: boolean;
   /**
-   * The format and the choice of its most played cards learned last, or
-   * now; no format on the very first visit
+   * The format and the choice of its most played cards on the Most
+   * played tab: at first those learned now; no format on the very first visit
    */
   format: string | null;
   choice: MetaChoice;
+  onChange: (format: string | null, choice: MetaChoice) => void;
   onLearn: (format: string, choice: MetaChoice) => void;
+  onSee: (preview: MetaPreview) => void;
   /** The player's own lists, and the one open now, if any */
   lists: CustomList[];
   currentList: string | null;
@@ -47,7 +49,9 @@ export default function Formats({
   failed,
   format,
   choice,
+  onChange,
   onLearn,
+  onSee,
   lists,
   currentList,
   onChooseList,
@@ -71,7 +75,14 @@ export default function Formats({
         ) : formats === null ? (
           <p>Loading…</p>
         ) : (
-          <MetaFields formats={formats} format={format} choice={choice} onLearn={onLearn} />
+          <MetaFields
+            formats={formats}
+            format={format}
+            choice={choice}
+            onChange={onChange}
+            onLearn={onLearn}
+            onSee={onSee}
+          />
         )}
       </TabPanel>
 

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 
 import './App.css';
+import { type MetaPreview } from './components/MetaFields';
 import { type Card, loadCards } from './lib/cards';
 import { type CustomList } from './lib/customLists';
 import { type FormatsFile, loadFormats, startFormat } from './lib/formats';
@@ -42,7 +43,7 @@ const CARD_LIST_PAGE = 50;
 const NO_CARDS: readonly Card[] = [];
 
 /** Which screen is showing */
-type Screen = 'home' | 'lesson' | 'cards' | 'formats' | 'add' | 'edit';
+type Screen = 'home' | 'lesson' | 'cards' | 'formats' | 'preview' | 'add' | 'edit';
 
 export default function App() {
   // Read from the browser's storage once, when the app starts
@@ -61,6 +62,12 @@ export default function App() {
   // Which of that format's most played cards to learn: how many, of
   // which colors and types (see lib/metaLists.ts)
   const [metaChoice, setMetaChoice] = useState(loadMetaChoice);
+  // The format and choice on the Formats screen's Most played tab, not
+  // learned yet. Kept here, as the screen closes while its cards are seen,
+  // or Add cards or Edit list is open: Back finds them as they were.
+  const [metaDraft, setMetaDraft] = useState(() => ({ format, choice: metaChoice }));
+  // The cards that choice takes, while the card list shows them
+  const [preview, setPreview] = useState<MetaPreview | null>(null);
   // The player's own lists (lib/customLists.ts)
   const [lists, setLists] = useState(loadLists);
   // The id of the one open instead of the format's list, if any
@@ -193,6 +200,17 @@ export default function App() {
     [listPage.length],
   );
 
+  // The same for a choice's cards seen before learning them: all here
+  // already, from the format's file, but still shown a page at a time
+  const previewPage = useMemo(
+    () => preview?.cards.slice(0, listLength) ?? NO_CARDS,
+    [preview, listLength],
+  );
+  const showMorePreview = useCallback(
+    () => setListLength((before) => Math.max(before, previewPage.length + CARD_LIST_PAGE)),
+    [previewPage.length],
+  );
+
   // Where a lesson's wrong answers come from beyond its cards: the other
   // cards of the format being learned first - none for a list of the
   // player's - then every format's (see makeQuestion)
@@ -248,6 +266,7 @@ export default function App() {
   /** The Formats screen, on the tab of what is being learned now */
   function changeWhatToLearn() {
     setFormatsTab(openList !== null ? 'lists' : 'meta');
+    setMetaDraft({ format, choice: metaChoice });
     setScreen('formats');
   }
 
@@ -343,6 +362,21 @@ export default function App() {
     );
   }
 
+  // A choice's cards before learning them
+  if (preview !== null && screen === 'preview') {
+    return (
+      <CardList
+        title={preview.title}
+        decksTo={preview.decksTo}
+        cards={previewPage}
+        total={preview.cards.length}
+        onMore={showMorePreview}
+        progress={progress}
+        onBack={() => setScreen('formats')}
+      />
+    );
+  }
+
   if ((format === null && openList === null) || screen === 'formats') {
     return (
       <Formats
@@ -350,9 +384,15 @@ export default function App() {
         onTab={setFormatsTab}
         formats={formats === null ? null : formats.formats}
         failed={formatsFailed}
-        format={format}
-        choice={metaChoice}
+        format={metaDraft.format}
+        choice={metaDraft.choice}
+        onChange={(chosen, choice) => setMetaDraft({ format: chosen, choice })}
         onLearn={learnMeta}
+        onSee={(seen) => {
+          setPreview(seen);
+          setListLength(CARD_LIST_PAGE);
+          setScreen('preview');
+        }}
         lists={lists}
         currentList={openList?.id ?? null}
         onChooseList={openOwnList}

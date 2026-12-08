@@ -24,3 +24,13 @@
   opacity: 0.5;
   cursor: default;
 }
+
+/* Learn as wide as there is room, See them beside it */
+.meta-actions {
+  display: flex;
+  gap: 8px;
+}
+
+.meta-actions .primary {
+  flex: 1;
+}

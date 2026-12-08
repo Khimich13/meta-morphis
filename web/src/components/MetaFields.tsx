@@ -1,7 +1,9 @@
 // Which of a format's most played cards to learn: the format, how many,
 // and of which colors and types, with how many cards that makes. On the
 // Formats screen. Taken by a button, not as each is tapped, so the
-// lesson's list changes once, when the player is done.
+// lesson's list changes once, when the player is done. The choices are
+// held by App, so they are still there when the player comes back from
+// seeing the cards they take.
 
 import { useEffect, useMemo, useState } from 'react';
 
@@ -11,31 +13,45 @@ import { OPTION_COUNT } from '../lib/questionKinds';
 import './MetaFields.css';
 import { ColorToggles, OneOf, TypeToggles } from './Toggles';
 
+/** The cards a choice takes, as the card list shows them before they are learned */
+export interface MetaPreview {
+  /** "Pauper's 50 most played blue creatures" */
+  title: string;
+  /** The day of the newest decks the format was counted from, if the file says */
+  decksTo: string | null;
+  cards: Card[];
+}
+
 interface MetaFieldsProps {
   /** The formats that have card data */
   formats: string[];
-  /** What the fields start with: the list learned last, with no format on the very first visit */
+  /** The choices now: at first the list learned last, with no format on the very first visit */
   format: string | null;
   choice: MetaChoice;
+  onChange: (format: string | null, choice: MetaChoice) => void;
   onLearn: (format: string, choice: MetaChoice) => void;
+  /** Shows the cards the choice takes, without learning them */
+  onSee: (preview: MetaPreview) => void;
 }
 
 export default function MetaFields({
   formats,
-  format: startFormat,
-  choice: startChoice,
+  format: heldFormat,
+  choice,
+  onChange,
   onLearn,
+  onSee,
 }: MetaFieldsProps) {
-  // A format saved on the device that the app no longer offers starts unchosen
-  const [format, setFormat] = useState(
-    startFormat !== null && formats.includes(startFormat) ? startFormat : null,
-  );
-  const [choice, setChoice] = useState(startChoice);
+  // A format saved on the device that the app no longer offers shows unchosen
+  const format = heldFormat !== null && formats.includes(heldFormat) ? heldFormat : null;
+  const setFormat = (chosen: string) => onChange(chosen, choice);
+  const setChoice = (changed: MetaChoice) => onChange(format, changed);
   const loaded = useFormatCards(format);
-  const count = useMemo(
-    () => (loaded.cards === null ? null : metaCards(loaded.cards, choice).length),
+  const taken = useMemo(
+    () => (loaded.cards === null ? null : metaCards(loaded.cards, choice)),
     [loaded.cards, choice],
   );
+  const count = taken?.length ?? null;
   // A question needs as many cards as it has answers to choose from
   const enough = count !== null && count >= OPTION_COUNT;
 
@@ -66,29 +82,50 @@ export default function MetaFields({
       <p role="status">
         <Found format={format} choice={choice} failed={loaded.failed} count={count} />
       </p>
-      <button
-        className="primary"
-        disabled={format === null || !enough}
-        onClick={() => {
-          if (format !== null) onLearn(format, choice);
-        }}
-      >
-        {enough ? `Learn these ${count} cards` : 'Learn these cards'}
-      </button>
+      {/* Side by side, so the tab still fits a phone's screen without
+          scrolling. Seeing them needs only one card; learning them, enough
+          for a question. */}
+      <div className="meta-actions">
+        <button
+          className="primary"
+          disabled={format === null || !enough}
+          onClick={() => {
+            if (format !== null) onLearn(format, choice);
+          }}
+        >
+          {enough ? `Learn these ${count} cards` : 'Learn these cards'}
+        </button>
+        <button
+          disabled={format === null || taken === null || taken.length === 0}
+          onClick={() => {
+            if (format !== null && taken !== null) {
+              onSee({ title: metaListName(format, choice), decksTo: loaded.decksTo, cards: taken });
+            }
+          }}
+        >
+          See them
+        </button>
+      </div>
     </div>
   );
 }
 
 /**
  * A format's cards, loaded when it is chosen, to count those the choice
- * takes: null while none is chosen, or while they load
+ * takes: null while none is chosen, or while they load. With the day of
+ * its newest decks, for the card list.
  */
-function useFormatCards(format: string | null): { cards: Card[] | null; failed: boolean } {
+function useFormatCards(format: string | null): {
+  cards: Card[] | null;
+  decksTo: string | null;
+  failed: boolean;
+} {
   // Kept with the format they are of: in the render after another is
   // chosen, before its load starts, the last one's would count for it
   const [loaded, setLoaded] = useState<{
     format: string;
     cards: Card[] | null;
+    decksTo: string | null;
     failed: boolean;
   } | null>(null);
   useEffect(() => {
@@ -97,17 +134,21 @@ function useFormatCards(format: string | null): { cards: Card[] | null; failed: 
     let stale = false;
     loadCards(format)
       .then((file) => {
-        if (!stale) setLoaded({ format, cards: file.cards, failed: false });
+        if (!stale) setLoaded({ format, cards: file.cards, decksTo: file.decks_to, failed: false });
       })
       .catch(() => {
-        if (!stale) setLoaded({ format, cards: null, failed: true });
+        if (!stale) setLoaded({ format, cards: null, decksTo: null, failed: true });
       });
     return () => {
       stale = true;
     };
   }, [format]);
   const current = loaded !== null && loaded.format === format ? loaded : null;
-  return { cards: current?.cards ?? null, failed: current?.failed ?? false };
+  return {
+    cards: current?.cards ?? null,
+    decksTo: current?.decksTo ?? null,
+    failed: current?.failed ?? false,
+  };
 }
 
 /**
