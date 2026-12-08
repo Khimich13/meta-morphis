@@ -1,8 +1,8 @@
-// Rows of buttons that choose which cards a list takes: by colors and
-// types in the filters a list adds cards by and on the meta list's, and
-// by mana value or how many on one of them.
+// Rows of buttons that choose which cards a list takes: by colors in
+// the filters a list adds cards by and on the meta list's, and by mana
+// value or how many on one of them. Types are a dropdown, TypeToggles.
 
-import { type ReactNode } from 'react';
+import { type ReactNode, useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 
 import {
   type CardType,
@@ -13,8 +13,10 @@ import {
   toggle,
   type TypeChoice,
   TYPES,
+  typesSummary,
 } from '../lib/filters';
 import { symbolUrl } from '../lib/manaCost';
+import { prefersLessMotion } from '../lib/motion';
 import './Toggles.css';
 
 /** A row of buttons, each on or off: say the mana values */
@@ -110,16 +112,19 @@ export function ColorToggles({
   );
 }
 
-/** "creature" as its button shows it: "Creature" */
+/** "creature" as its row shows it: "Creature" */
 function typeLabel(type: CardType): string {
   return type.charAt(0).toUpperCase() + type.slice(1);
 }
 
 /**
- * The card types, each tapped from neither to chosen, to left out, and
- * back (see cycleType). A type left out says so on its button, as Magic
- * writes it: "Noncreature". Two to a row, so the longer name doesn't
- * move the other buttons from under the finger.
+ * The card types, in a field like the format's that shows the ones
+ * chosen ("Noncreature artifacts"). A tap opens a list over the field
+ * and down from it, a row for each type, tapped from neither to chosen
+ * (ticked), to left out (red, "Noncreature" as Magic writes it), and
+ * back (see cycleType). Not the phone's own picker of several: it can't
+ * leave a type out, and is awkward to tap through. Closes on a tap on
+ * its first row, which is the field, or anywhere else.
  */
 export function TypeToggles({
   choice,
@@ -128,25 +133,111 @@ export function TypeToggles({
   choice: TypeChoice;
   onChange: (choice: TypeChoice) => void;
 }) {
+  const [open, setOpen] = useState(false);
+  const dropdown = useRef<HTMLDivElement>(null);
+  const anchor = useRef<HTMLDivElement>(null);
+  const list = useRef<HTMLDivElement>(null);
+  const id = useId();
+
+  useEffect(() => {
+    if (!open) return;
+    const closeOutside = (event: PointerEvent) => {
+      if (!dropdown.current?.contains(event.target as Node)) setOpen(false);
+    };
+    const closeOnEscape = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setOpen(false);
+    };
+    document.addEventListener('pointerdown', closeOutside);
+    document.addEventListener('keydown', closeOnEscape);
+    return () => {
+      document.removeEventListener('pointerdown', closeOutside);
+      document.removeEventListener('keydown', closeOnEscape);
+    };
+  }, [open]);
+
+  // Before the list is first drawn: as tall as it can be without
+  // passing the screen's bottom (and the room kept clear there, see
+  // App.css), so the page never scrolls; the rows scroll inside it when
+  // they don't all fit. Then it unrolls down from the field.
+  useLayoutEffect(() => {
+    const shown = list.current;
+    const field = anchor.current;
+    if (!open || !shown || !field) return;
+    const room = innerHeight - bottomRoom() - field.getBoundingClientRect().top;
+    shown.style.maxHeight = `${room}px`;
+    if (prefersLessMotion()) return;
+    shown.animate(
+      [
+        { clipPath: 'inset(0 0 100% 0 round 12px)', opacity: 0.6 },
+        { clipPath: 'inset(0 0 0 0 round 12px)', opacity: 1 },
+      ],
+      { duration: 180, easing: 'ease-out' },
+    );
+  }, [open]);
+
   return (
-    <fieldset className="toggles type-toggles">
-      <legend>Types (tap again to leave one out)</legend>
-      <div>
-        {TYPES.map((type) => {
-          const leftOut = choice.typesLeftOut.includes(type);
-          return (
+    <div className="type-dropdown" ref={dropdown}>
+      <span id={`${id}-name`}>Types</span>
+      <div className="type-anchor" ref={anchor}>
+        <button
+          className="type-field"
+          aria-labelledby={`${id}-name ${id}-summary`}
+          aria-expanded={open}
+          aria-controls={`${id}-list`}
+          onClick={() => setOpen(!open)}
+        >
+          <span id={`${id}-summary`}>{typesSummary(choice)}</span>
+          <span aria-hidden="true">{open ? '▴' : '▾'}</span>
+        </button>
+        {open && (
+          // Over the field, from its top edge: its first row is the
+          // field as it was, and a tap there closes it as on the field
+          <div id={`${id}-list`} className="type-list" ref={list}>
             <button
-              key={type}
-              // Pressed either way: the button's words say which
-              aria-pressed={leftOut || choice.types.includes(type)}
-              className={leftOut ? 'left-out' : undefined}
-              onClick={() => onChange(cycleType(choice, type))}
+              className="type-list-head"
+              aria-labelledby={`${id}-name ${id}-summary`}
+              aria-expanded="true"
+              onClick={() => setOpen(false)}
             >
-              {leftOut ? `Non${type}` : typeLabel(type)}
+              <span>{typesSummary(choice)}</span>
+              <span aria-hidden="true">▴</span>
             </button>
-          );
-        })}
+            <div className="type-rows" role="group" aria-labelledby={`${id}-name`}>
+              <p>Tap again to leave one out</p>
+              {TYPES.map((type) => {
+                const chosen = choice.types.includes(type);
+                const leftOut = choice.typesLeftOut.includes(type);
+                return (
+                  <button
+                    key={type}
+                    // Pressed either way: the row's words say which
+                    aria-pressed={chosen || leftOut}
+                    className={leftOut ? 'left-out' : chosen ? 'chosen' : undefined}
+                    onClick={() => onChange(cycleType(choice, type))}
+                  >
+                    <span className="mark" aria-hidden="true">
+                      {leftOut ? '⊘' : chosen ? '✓' : ''}
+                    </span>
+                    {leftOut ? `Non${type}` : typeLabel(type)}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        )}
       </div>
-    </fieldset>
+    </div>
   );
+}
+
+/**
+ * How far above the screen's bottom edge the list stops: the room kept
+ * clear there on an iPhone's home screen (--bottom-room, see App.css),
+ * and a little more
+ */
+function bottomRoom(): number {
+  const kept = parseFloat(
+    getComputedStyle(document.documentElement).getPropertyValue('--bottom-room'),
+  );
+  return (Number.isNaN(kept) ? 0 : kept) + 8;
 }

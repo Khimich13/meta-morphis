@@ -31,13 +31,6 @@
   font-weight: bold;
 }
 
-/* A type left out: filled too, in the red of a wrong answer, and its
-   words say so ("Noncreature") */
-.toggles button.left-out {
-  background: #d64545;
-  border-color: #d64545;
-}
-
 /* The colors fit one row on a phone, the buttons sharing its width */
 .color-toggles > div {
   display: grid;
@@ -56,9 +49,116 @@
   margin: 0 auto;
 }
 
-/* Two to a row: wide enough for "Nonplaneswalker", and a button's
-   longer name when left out doesn't move the others */
-.type-toggles > div {
+/* The types' dropdown: its name above the field, as Format's on the
+   filters tab (see .form-screen label in App.css). The list opens
+   from it. */
+.type-dropdown {
+  position: relative;
   display: grid;
-  grid-template-columns: repeat(2, 1fr);
+  gap: 4px;
+}
+
+/* The field looks like the format's select (see .form-screen select in
+   App.css): the meta list's tab isn't a form screen, so it is set here */
+.type-dropdown .type-field {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  font-size: 16px;
+  padding: 10px 12px;
+  border: 2px solid color-mix(in srgb, currentColor 30%, transparent);
+  background: color-mix(in srgb, var(--page) 50%, Canvas);
+  text-align: left;
+}
+
+/* The field and its list, which opens over it */
+.type-anchor {
+  position: relative;
+}
+
+/* The list of types, from the field's top edge down, over what is
+   around it, in the field's frame and color, with a shadow to lift it
+   off the screen. Its greatest height is set as it opens (see
+   TypeToggles): below its first row, the rows scroll when the screen
+   has no room for all of them. */
+.type-list {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 10;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  border: 2px solid color-mix(in srgb, currentColor 30%, transparent);
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--page) 50%, Canvas);
+  box-shadow: 0 8px 24px rgb(0 0 0 / 25%);
+}
+
+/* Its first row, where the field was: the same words in the same
+   place (the field's 48px less the list's frame, and the field's side
+   padding inside a frame as wide as the field's), with a line under it */
+.type-list .type-list-head {
+  flex: none;
+  justify-content: space-between;
+  /* The words as high as on the field, its frame above and line below
+     counted */
+  min-height: 45px;
+  padding: 0 12px;
+  border-bottom: 1px solid color-mix(in srgb, currentColor 20%, transparent);
+}
+
+.type-rows {
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding-bottom: 4px;
+}
+
+.type-list p {
+  margin: 6px 14px;
+  font-size: 0.85rem;
+  opacity: 0.7;
+}
+
+/* A row for each type, the full width, 44px high to tap comfortably */
+.type-list button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 44px;
+  padding: 0 14px;
+  border: none;
+  border-radius: 0;
+  font-size: 16px;
+  text-align: left;
+}
+
+/* The tick or the left-out mark, in a column of its own so the names
+   line up */
+.type-list .mark {
+  width: 1.2em;
+  text-align: center;
+}
+
+/* Chosen: ticked, in the green of a right answer */
+.type-list button.chosen {
+  background: color-mix(in srgb, #2e9e5b 15%, transparent);
+  font-weight: bold;
+}
+
+.type-list button.chosen .mark {
+  color: #2e9e5b;
+}
+
+/* Left out: in the red of a wrong answer, and its words say so
+   ("Noncreature") */
+.type-list button.left-out {
+  background: color-mix(in srgb, #d64545 15%, transparent);
+  color: #d64545;
+  font-weight: bold;
 }

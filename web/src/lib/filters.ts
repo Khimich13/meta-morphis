@@ -202,6 +202,16 @@ export function cardWords(
     .join(' ');
 }
 
+/**
+ * The types chosen, as their dropdown shows them: "Instants or
+ * sorceries", "Noncreature artifacts", or "Any" when there are none
+ */
+export function typesSummary({ types, typesLeftOut }: TypeChoice): string {
+  if (types.length === 0 && typesLeftOut.length === 0) return 'Any';
+  const words = cardWords([], types, typesLeftOut);
+  return words.charAt(0).toUpperCase() + words.slice(1);
+}
+
 /** "0, 1 or 2" */
 function joinOr(words: readonly string[]): string {
   return words.length < 2 ? words.join('') : `${words.slice(0, -1).join(', ')} or ${words.at(-1)}`;

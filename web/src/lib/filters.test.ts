@@ -9,6 +9,7 @@ import {
   matchingIds,
   newFilters,
   toggle,
+  typesSummary,
 } from './filters';
 import { type SearchRow } from './search';
 
@@ -104,6 +105,19 @@ test('tapping a type chooses it, then leaves it out, then neither', () => {
     types: [],
     typesLeftOut: ['creature', 'land'],
   });
+});
+
+test('the types dropdown sums up the types chosen', () => {
+  expect(typesSummary({ types: [], typesLeftOut: [] })).toBe('Any');
+  expect(typesSummary({ types: ['instant', 'sorcery'], typesLeftOut: [] })).toBe(
+    'Instants or sorceries',
+  );
+  expect(typesSummary({ types: ['artifact'], typesLeftOut: ['creature'] })).toBe(
+    'Noncreature artifacts',
+  );
+  expect(typesSummary({ types: [], typesLeftOut: ['creature', 'land'] })).toBe(
+    'Noncreature, nonland cards',
+  );
 });
 
 test('a card shows when it has any chosen mana value, the last taking the larger ones', () => {
