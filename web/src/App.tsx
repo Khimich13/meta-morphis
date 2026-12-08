@@ -68,12 +68,13 @@ export default function App() {
   const openList = lists.find((list) => list.id === openId) ?? null;
   // Its cards' ids, the same array until its cards change
   const ownIds = openList?.ids ?? null;
-  // The list the add screen adds to at first, null for a new one, and
-  // the screen it goes back to
+  // The list the add screen adds to at first, null for a new one
   const [addTarget, setAddTarget] = useState<string | null>(null);
-  const [addFrom, setAddFrom] = useState<Screen>('formats');
+  // The list the edit screen changes: any of the player's, open or not
+  const [editId, setEditId] = useState<string | null>(null);
+  const editList = lists.find((list) => list.id === editId) ?? null;
   // The Formats screen's tab. Kept here, as the screen closes when Add
-  // cards opens from it: Back finds it as it was.
+  // cards or Edit list opens from it: Back finds it as it was.
   const [formatsTab, setFormatsTab] = useState<FormatsTab>(openList !== null ? 'lists' : 'meta');
   // The last format whose cards loaded; the way back when a new one fails.
   // The one saved had loaded.
@@ -270,24 +271,29 @@ export default function App() {
     if (id !== null) setScreen('home');
   }
 
-  function addCards(target: string | null, from: Screen) {
+  /** Add cards, to one of the player's lists or with null to a new one */
+  function addCards(target: string | null) {
     setAddTarget(target);
-    setAddFrom(from);
     setScreen('add');
   }
 
+  function editOwnList(id: string) {
+    setEditId(id);
+    setScreen('edit');
+  }
+
   /**
-   * Deletes the open list of the player's own, and goes back to the
-   * format's list - or to choosing one, if none was ever chosen
+   * Deletes the list being edited, and goes back to the player's lists.
+   * If it was the one open, the format's list is open again.
    */
-  function deleteOpenList() {
-    if (openList === null) return;
-    const after = lists.filter((each) => each.id !== openList.id);
+  function deleteEditedList() {
+    if (editList === null) return;
+    const after = lists.filter((each) => each.id !== editList.id);
     // Saving less never runs out of room; storage switched off forgets it anyway
     saveLists(after);
     setLists(after);
-    openOwnList(null);
-    setScreen(format === null ? 'formats' : 'home');
+    if (editList.id === openId) openOwnList(null);
+    setScreen('formats');
   }
 
   /** Saves a new or changed list of the player's own; false if it couldn't */
@@ -309,16 +315,16 @@ export default function App() {
   const title =
     openList !== null ? openList.name : format !== null ? metaListName(format, metaChoice) : '';
 
-  if (screen === 'edit' && openList !== null) {
+  if (screen === 'edit' && editList !== null) {
     return (
       <EditList
         // A fresh screen for each list, so it starts from that list's name
-        key={openList.id}
-        list={openList}
+        key={editList.id}
+        list={editList}
         loaded={loaded}
         onSave={saveOwnList}
-        onDelete={deleteOpenList}
-        onBack={goHome}
+        onDelete={deleteEditedList}
+        onBack={() => setScreen('formats')}
       />
     );
   }
@@ -332,7 +338,7 @@ export default function App() {
         startFormat={format}
         onSave={saveOwnList}
         onOpen={openOwnList}
-        onBack={() => setScreen(addFrom)}
+        onBack={() => setScreen('formats')}
       />
     );
   }
@@ -350,7 +356,8 @@ export default function App() {
         lists={lists}
         currentList={openList?.id ?? null}
         onChooseList={openOwnList}
-        onNewList={() => addCards(null, 'formats')}
+        onAddCards={addCards}
+        onEditList={editOwnList}
         onBack={format === null && openList === null ? null : goHome}
       />
     );
@@ -399,8 +406,6 @@ export default function App() {
     <Home
       title={title}
       decksTo={listOpen ? null : decksTo}
-      onAddCards={openList !== null ? () => addCards(openList.id, 'home') : null}
-      onEditList={listOpen ? () => setScreen('edit') : null}
       // Loading until the next lessons' cards are here to start one with
       cardIds={lessonCards === null ? null : shownIds}
       failed={(!listOpen && failed) || lessonLoading.failed}

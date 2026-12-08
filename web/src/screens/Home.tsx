@@ -7,10 +7,6 @@ import './Home.css';
 interface HomeProps {
   /** What is being learned: "Pauper's 50 most played cards", or the name of the player's own list */
   title: string;
-  /** Only with one of the player's own lists open */
-  onAddCards: (() => void) | null;
-  /** Only with one of the player's own lists open */
-  onEditList: (() => void) | null;
   /** The oracle ids of the list's cards; null while they are still loading */
   cardIds: readonly string[] | null;
   /** The card list could not be loaded */
@@ -37,8 +33,6 @@ interface HomeProps {
 
 export default function Home({
   title,
-  onAddCards,
-  onEditList,
   cardIds,
   failed,
   fallback,
@@ -84,16 +78,6 @@ export default function Home({
             <button className="link" onClick={onSeeCards}>
               See all cards
             </button>
-            {onAddCards !== null && (
-              <button className="link" onClick={onAddCards}>
-                Add cards
-              </button>
-            )}
-            {onEditList !== null && (
-              <button className="link" onClick={onEditList}>
-                Edit list
-              </button>
-            )}
             <button className="link" aria-pressed={soundsOn} onClick={onToggleSounds}>
               {soundsOn ? '🔊 Sounds on' : '🔇 Sounds off'}
             </button>

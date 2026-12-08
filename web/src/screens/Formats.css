@@ -20,3 +20,25 @@
 .formats li button {
   width: 100%;
 }
+
+/* A list of the player's: its name, as wide as there is room, then Add
+   cards and Edit beside it */
+.formats li.own-list {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.formats li.own-list button {
+  width: auto;
+}
+
+/* Less room around the links than a button's, to leave the name more */
+.formats li.own-list .link {
+  padding-inline: 8px;
+}
+
+.formats li.own-list button:first-child {
+  flex: 1;
+  min-width: 0;
+}

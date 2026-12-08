@@ -33,8 +33,9 @@ interface FormatsProps {
   lists: CustomList[];
   currentList: string | null;
   onChooseList: (id: string) => void;
-  /** Add cards, with a new list to add them to */
-  onNewList: () => void;
+  /** Add cards, to one of the lists or with null to a new one */
+  onAddCards: (id: string | null) => void;
+  onEditList: (id: string) => void;
   /** Only when a format is already chosen: back without changing it */
   onBack: (() => void) | null;
 }
@@ -50,7 +51,8 @@ export default function Formats({
   lists,
   currentList,
   onChooseList,
-  onNewList,
+  onAddCards,
+  onEditList,
   onBack,
 }: FormatsProps) {
   return (
@@ -76,7 +78,9 @@ export default function Formats({
       <TabPanel tab="lists" shown={tab}>
         <ul>
           {lists.map((list) => (
-            <li key={list.id}>
+            // The list to learn, then what changes it: kept here rather
+            // than on Home, so any list can change without opening it
+            <li key={list.id} className="own-list">
               <button
                 className={list.id === currentList ? 'primary' : ''}
                 aria-current={list.id === currentList}
@@ -84,10 +88,24 @@ export default function Formats({
               >
                 {list.name} · {cardCount(list.ids.length)}
               </button>
+              <button
+                className="link"
+                aria-label={`Add cards to ${list.name}`}
+                onClick={() => onAddCards(list.id)}
+              >
+                Add cards
+              </button>
+              <button
+                className="link"
+                aria-label={`Edit ${list.name}`}
+                onClick={() => onEditList(list.id)}
+              >
+                Edit
+              </button>
             </li>
           ))}
           <li>
-            <button className="link" onClick={onNewList}>
+            <button className="link" onClick={() => onAddCards(null)}>
               + New list
             </button>
           </li>
