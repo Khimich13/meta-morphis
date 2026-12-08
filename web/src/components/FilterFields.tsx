@@ -2,6 +2,7 @@
 
 import { cardCount, formatLabel } from '../lib/cards';
 import { type Filters, MANA_VALUES } from '../lib/filters';
+import { PickOne } from './Dropdown';
 import { ColorToggles, Toggles, TypeToggles } from './Toggles';
 import './FilterFields.css';
 
@@ -13,7 +14,7 @@ export interface MatchCount {
   failed: boolean;
 }
 
-/** The value of the format choice that takes cards legal in any */
+/** The format choice that takes cards legal in any */
 const ANY = '';
 
 interface FilterFieldsProps {
@@ -37,27 +38,15 @@ export default function FilterFields({ formats, filters, onChange, count }: Filt
 
   return (
     <>
-      <label>
-        Format
-        <select
-          value={filters.format ?? ANY}
-          onChange={(event) =>
-            onChange({ ...filters, format: event.target.value === ANY ? null : event.target.value })
-          }
-        >
-          <option value={ANY}>Any</option>
-          {shownFormats.map((each) => (
-            <option key={each} value={each}>
-              {formatLabel(each)}
-            </option>
-          ))}
-        </select>
-      </label>
-
-      <ColorToggles
-        chosen={filters.colors}
-        onChange={(colors) => onChange({ ...filters, colors })}
+      <PickOne
+        name="Format"
+        values={[ANY, ...shownFormats]}
+        chosen={filters.format ?? ANY}
+        onChoose={(chosen) => onChange({ ...filters, format: chosen === ANY ? null : chosen })}
+        show={(each) => (each === ANY ? 'Any' : formatLabel(each))}
       />
+
+      <ColorToggles choice={filters} onChange={(colors) => onChange({ ...filters, ...colors })} />
 
       <TypeToggles choice={filters} onChange={(types) => onChange({ ...filters, ...types })} />
 

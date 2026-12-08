@@ -306,7 +306,6 @@ button {
 }
 
 .form-screen input,
-.form-screen select,
 .form-screen textarea {
   box-sizing: border-box;
   width: 100%;
@@ -320,8 +319,7 @@ button {
   color: inherit;
 }
 
-.form-screen input,
-.form-screen select {
+.form-screen input {
   min-height: 48px;
 }
 

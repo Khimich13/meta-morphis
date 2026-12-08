@@ -1,6 +1,9 @@
 import { expect, test } from 'vitest';
 
 import {
+  type ColorChoice,
+  colorsSummary,
+  cycleColor,
   cycleType,
   describe,
   type Filters,
@@ -107,6 +110,45 @@ test('tapping a type chooses it, then leaves it out, then neither', () => {
   });
 });
 
+test('a card with a color left out never shows', () => {
+  const nonblue = only({ colorsLeftOut: ['U'] });
+  expect(matches(row('Lightning Bolt', { colors: 'R' }), nonblue)).toBe(true);
+  expect(matches(row('Fire // Ice', { colors: 'UR' }), nonblue)).toBe(false);
+  expect(matches(row('Ornithopter'), nonblue)).toBe(true);
+  // Red, but not blue too
+  const redNonblue = only({ colors: ['R'], colorsLeftOut: ['U'] });
+  expect(matches(row('Lightning Bolt', { colors: 'R' }), redNonblue)).toBe(true);
+  expect(matches(row('Fire // Ice', { colors: 'UR' }), redNonblue)).toBe(false);
+  // Colorless left out leaves the colored cards
+  const colored = only({ colorsLeftOut: ['C'] });
+  expect(matches(row('Ornithopter'), colored)).toBe(false);
+  expect(matches(row('Opt', { colors: 'U' }), colored)).toBe(true);
+});
+
+test('tapping a color chooses it, then leaves it out, then neither', () => {
+  const none = { colors: [], colorsLeftOut: [] };
+  const chosen = cycleColor(none, 'U');
+  expect(chosen).toEqual({ colors: ['U'], colorsLeftOut: [] });
+  const leftOut = cycleColor(chosen, 'U');
+  expect(leftOut).toEqual({ colors: [], colorsLeftOut: ['U'] });
+  expect(cycleColor(leftOut, 'U')).toEqual(none);
+  // In the order of the colors, whatever order they were tapped in
+  expect(cycleColor({ colors: ['G'], colorsLeftOut: [] }, 'W')).toEqual({
+    colors: ['W', 'G'],
+    colorsLeftOut: [],
+  });
+});
+
+test('the colors dropdown sums up the colors chosen and left out', () => {
+  const summary = (choice: Partial<ColorChoice>) =>
+    colorsSummary({ colors: [], colorsLeftOut: [], ...choice });
+  expect(summary({})).toBe('Any');
+  expect(summary({ colors: ['U'] })).toBe('Blue');
+  expect(summary({ colors: ['W', 'B', 'C'] })).toBe('White, black or colorless');
+  expect(summary({ colors: ['R'], colorsLeftOut: ['U'] })).toBe('Red, nonblue');
+  expect(summary({ colorsLeftOut: ['C'] })).toBe('Colored');
+});
+
 test('the types dropdown sums up the types chosen', () => {
   expect(typesSummary({ types: [], typesLeftOut: [] })).toBe('Any');
   expect(typesSummary({ types: ['instant', 'sorcery'], typesLeftOut: [] })).toBe(
@@ -145,6 +187,7 @@ test('a list is named after its filters', () => {
     describe({
       format: 'pioneer',
       colors: ['W', 'U', 'B'],
+      colorsLeftOut: [],
       types: ['creature', 'sorcery'],
       typesLeftOut: [],
       manaValues: [],
@@ -159,6 +202,10 @@ test('a list is named after its filters', () => {
   expect(describe({ ...newFilters('pauper'), typesLeftOut: ['creature', 'land'] })).toBe(
     'Pauper-legal noncreature, nonland cards',
   );
+  expect(describe(only({ colorsLeftOut: ['U'], typesLeftOut: ['land'] }))).toBe(
+    'Nonblue, nonland cards',
+  );
+  expect(describe(only({ colorsLeftOut: ['C'], types: ['artifact'] }))).toBe('Colored artifacts');
 });
 
 test('tapping a value takes it out or puts it in, in the order of all values', () => {

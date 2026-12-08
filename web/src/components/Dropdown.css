@@ -1,0 +1,127 @@
+/* A dropdown: its name above the field, as a label's on a form screen
+   (see .form-screen label in App.css). The list opens from it. */
+.dropdown {
+  position: relative;
+  display: grid;
+  gap: 4px;
+}
+
+/* The field looks like a form screen's text field (see .form-screen
+   input in App.css): the meta list's tab isn't a form screen, so it is
+   set here */
+.dropdown .dropdown-field {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  font-size: 16px;
+  padding: 10px 12px;
+  border: 2px solid color-mix(in srgb, currentColor 30%, transparent);
+  background: color-mix(in srgb, var(--page) 50%, Canvas);
+  text-align: left;
+}
+
+/* Nothing chosen yet: "Choose one", dimmed as a text field's hint */
+.dropdown .unchosen {
+  opacity: 0.6;
+}
+
+/* The field and its list, which opens over it */
+.dropdown-anchor {
+  position: relative;
+}
+
+/* The list, from the field's top edge down, over what is around it, in
+   the field's frame and color, with a shadow to lift it off the screen.
+   Its greatest height is set as it opens (see Dropdown): below its
+   first row, the rows scroll when the screen has no room for all of
+   them. */
+.dropdown-list {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 10;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  border: 2px solid color-mix(in srgb, currentColor 30%, transparent);
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--page) 50%, Canvas);
+  box-shadow: 0 8px 24px rgb(0 0 0 / 25%);
+}
+
+/* Its first row, where the field was: the same words in the same
+   place (the field's 48px less the list's frame, and the field's side
+   padding inside a frame as wide as the field's), with a line under it */
+.dropdown-list .dropdown-list-head {
+  flex: none;
+  justify-content: space-between;
+  /* The words as high as on the field, its frame above and line below
+     counted */
+  min-height: 45px;
+  padding: 0 12px;
+  border-bottom: 1px solid color-mix(in srgb, currentColor 20%, transparent);
+}
+
+.dropdown-rows {
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding-bottom: 4px;
+}
+
+/* A hint above the rows: how to leave a color or type out. A class of
+   its own, so a screen's rule for its paragraphs (.meta-fields p) can't
+   take its margins. */
+.dropdown-list .dropdown-hint {
+  margin: 6px 14px;
+  font-size: 0.85rem;
+  opacity: 0.7;
+}
+
+/* A row for each choice, the full width, 44px high to tap comfortably */
+.dropdown-list button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 44px;
+  padding: 0 14px;
+  border: none;
+  border-radius: 0;
+  font-size: 16px;
+  text-align: left;
+}
+
+/* The tick or the left-out mark, in a column of its own so the names
+   line up */
+.dropdown-list .mark {
+  width: 1.2em;
+  text-align: center;
+}
+
+/* A color's mana symbol, before its name */
+.dropdown-list .mana-symbol {
+  width: 24px;
+  height: 24px;
+}
+
+/* Chosen: ticked, in the green of a right answer */
+.dropdown-list button.chosen {
+  background: color-mix(in srgb, #2e9e5b 15%, transparent);
+  font-weight: bold;
+}
+
+.dropdown-list button.chosen .mark {
+  color: #2e9e5b;
+}
+
+/* A type left out: in the red of a wrong answer, and its words say so
+   ("Noncreature") */
+.dropdown-list button.left-out {
+  background: color-mix(in srgb, #d64545 15%, transparent);
+  color: #d64545;
+  font-weight: bold;
+}

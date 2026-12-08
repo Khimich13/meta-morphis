@@ -1,6 +1,7 @@
 // A format's lists of most played cards: its file has every card its
 // decks play, the most played first, and a list takes the first 50, 100
-// or 200 of them that are of the colors and types the player chose.
+// or 200 of them that are of the colors and types the player chose,
+// and of none of those left out.
 // Worked out here from the file, so another choice needs no download
 // and works offline at once.
 // No React and no browser storage in here, so it can be tested alone.
@@ -8,7 +9,7 @@
 import { type Card, formatLabel } from './cards';
 import {
   cardWords,
-  type Color,
+  type ColorChoice,
   COLORS,
   hasColors,
   hasTypes,
@@ -20,16 +21,10 @@ import {
 export const META_SIZES = [50, 100, 200] as const;
 export type MetaSize = (typeof META_SIZES)[number];
 
-/** Which of a format's most played cards its list takes: its types as filters' */
-export interface MetaChoice extends TypeChoice {
+/** Which of a format's most played cards its list takes: its colors and types as filters' */
+export interface MetaChoice extends ColorChoice, TypeChoice {
   /** The list takes the first this many of the cards that match */
   size: MetaSize;
-  /**
-   * A card's own colors, as filters': with blue and red chosen,
-   * blue cards, red cards and cards that are both. None chosen takes
-   * every card.
-   */
-  colors: Color[];
 }
 
 /**
@@ -40,6 +35,7 @@ export interface MetaChoice extends TypeChoice {
 export const FIRST_CHOICE: MetaChoice = {
   size: 50,
   colors: [],
+  colorsLeftOut: [],
   types: [],
   typesLeftOut: ['land'],
 };
@@ -52,7 +48,7 @@ export function metaCards(cards: readonly Card[], choice: MetaChoice): Card[] {
   return cards
     .filter(
       (card) =>
-        hasColors(card.colors, choice.colors) &&
+        hasColors(card.colors, choice.colors, choice.colorsLeftOut) &&
         hasTypes(card.type_line, choice.types, choice.typesLeftOut),
     )
     .slice(0, choice.size);
@@ -60,7 +56,7 @@ export function metaCards(cards: readonly Card[], choice: MetaChoice): Card[] {
 
 /** "Pauper's 50 most played blue creatures", "Modern's 100 most played nonland cards" */
 export function metaListName(format: string, choice: MetaChoice): string {
-  const cards = cardWords(choice.colors, choice.types, choice.typesLeftOut);
+  const cards = cardWords(choice);
   return `${formatLabel(format)}'s ${choice.size} most played ${cards}`;
 }
 
@@ -81,12 +77,19 @@ export function parseMetaChoice(text: string | null): MetaChoice {
   const fields = saved as Record<string, unknown>;
   const size = META_SIZES.find((each) => each === fields.size);
   const colors = known(COLORS, fields.colors);
+  const colorsLeftOut = known(COLORS, fields.colorsLeftOut);
   const types = known(TYPES, fields.types);
   const typesLeftOut = known(TYPES, fields.typesLeftOut);
-  if (size === undefined || colors === null || types === null || typesLeftOut === null) {
+  if (
+    size === undefined ||
+    colors === null ||
+    colorsLeftOut === null ||
+    types === null ||
+    typesLeftOut === null
+  ) {
     return FIRST_CHOICE;
   }
-  return { size, colors, types, typesLeftOut };
+  return { size, colors, colorsLeftOut, types, typesLeftOut };
 }
 
 /** The values of `all` a saved array holds, in the order of `all`; null if it holds anything else */

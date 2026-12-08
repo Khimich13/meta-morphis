@@ -53,7 +53,7 @@ const FORMAT = [
 ];
 
 /** No color or type chosen or left out */
-const ANY: MetaChoice = { size: 50, colors: [], types: [], typesLeftOut: [] };
+const ANY: MetaChoice = { size: 50, colors: [], colorsLeftOut: [], types: [], typesLeftOut: [] };
 
 function names(choice: Partial<MetaChoice>): string[] {
   return metaCards(FORMAT, { ...ANY, ...choice }).map((each) => each.name);
@@ -117,6 +117,14 @@ test('a card shows with any of the colors chosen', () => {
   ]);
 });
 
+test('a card with a color left out never shows', () => {
+  const nonblue = names({ colorsLeftOut: ['U'] });
+  expect(nonblue).not.toContain('Counterspell');
+  expect(nonblue).not.toContain('Fire // Ice');
+  expect(nonblue).toContain('Ornithopter');
+  expect(names({ colorsLeftOut: ['C'] })).not.toContain('Ornithopter');
+});
+
 test('a list is named by its format, size, colors and types', () => {
   const name = (choice: Partial<MetaChoice>) => metaListName('pauper', { ...ANY, ...choice });
   expect(name({})).toBe("Pauper's 50 most played cards");
@@ -132,13 +140,23 @@ test('a list is named by its format, size, colors and types', () => {
   expect(name({ colors: ['C'], typesLeftOut: ['creature', 'land'] })).toBe(
     "Pauper's 50 most played colorless noncreature, nonland cards",
   );
+  expect(name({ colors: ['R'], colorsLeftOut: ['U'], types: ['instant'] })).toBe(
+    "Pauper's 50 most played red nonblue instants",
+  );
 });
 
 test('a saved choice is read back, its colors and types in order', () => {
-  const saved = { size: 200, colors: ['G', 'W'], types: ['land'], typesLeftOut: ['creature'] };
+  const saved = {
+    size: 200,
+    colors: ['G', 'W'],
+    colorsLeftOut: ['C', 'U'],
+    types: ['land'],
+    typesLeftOut: ['creature'],
+  };
   expect(parseMetaChoice(JSON.stringify(saved))).toEqual({
     size: 200,
     colors: ['W', 'G'],
+    colorsLeftOut: ['U', 'C'],
     types: ['land'],
     typesLeftOut: ['creature'],
   });
@@ -149,10 +167,19 @@ test('anything else saved gives the first choice', () => {
     null,
     'not json',
     '"creatures"',
-    JSON.stringify({ size: 75, colors: [], types: [], typesLeftOut: [] }),
-    JSON.stringify({ size: 50, colors: ['P'], types: [], typesLeftOut: [] }),
-    JSON.stringify({ size: 50, colors: [], types: ['tribal'], typesLeftOut: [] }),
-    JSON.stringify({ size: 50, colors: [], types: [] }),
+    JSON.stringify({ size: 75, colors: [], colorsLeftOut: [], types: [], typesLeftOut: [] }),
+    JSON.stringify({ size: 50, colors: ['P'], colorsLeftOut: [], types: [], typesLeftOut: [] }),
+    JSON.stringify({ size: 50, colors: [], colorsLeftOut: ['P'], types: [], typesLeftOut: [] }),
+    JSON.stringify({
+      size: 50,
+      colors: [],
+      colorsLeftOut: [],
+      types: ['tribal'],
+      typesLeftOut: [],
+    }),
+    JSON.stringify({ size: 50, colors: [], colorsLeftOut: [], types: [] }),
+    // Saved before colors could be left out
+    JSON.stringify({ size: 50, colors: [], types: [], typesLeftOut: [] }),
   ]) {
     expect(parseMetaChoice(saved)).toEqual(FIRST_CHOICE);
   }

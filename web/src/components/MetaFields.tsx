@@ -10,6 +10,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { type Card, formatLabel, loadCards } from '../lib/cards';
 import { META_SIZES, type MetaChoice, metaCards, metaListName } from '../lib/metaLists';
 import { OPTION_COUNT } from '../lib/questionKinds';
+import { PickOne } from './Dropdown';
 import './MetaFields.css';
 import { ColorToggles, OneOf, TypeToggles } from './Toggles';
 
@@ -57,9 +58,8 @@ export default function MetaFields({
 
   return (
     <div className="meta-fields">
-      <OneOf
-        legend="Format"
-        className="format-toggles"
+      <PickOne
+        name="Format"
         values={formats}
         chosen={format}
         onChoose={setFormat}
@@ -73,10 +73,7 @@ export default function MetaFields({
         onChoose={(size) => setChoice({ ...choice, size })}
         show={(size) => size}
       />
-      <ColorToggles
-        chosen={choice.colors}
-        onChange={(colors) => setChoice({ ...choice, colors })}
-      />
+      <ColorToggles choice={choice} onChange={(colors) => setChoice({ ...choice, ...colors })} />
       <TypeToggles choice={choice} onChange={(types) => setChoice({ ...choice, ...types })} />
 
       <p role="status">

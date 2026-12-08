@@ -4,7 +4,8 @@
 // its meta lists' (see metaLists.ts).
 // A list's edit screen adds every card they match to the list,
 // which then keeps those cards: the filters aren't saved. A meta list
-// picks its cards by the same color and type rules.
+// picks its cards by the same color and type rules: each chosen or
+// left out.
 // No React and no browser storage in here, so it can be tested alone.
 
 import { formatLabel } from './cards';
@@ -36,6 +37,33 @@ export const TYPES = [
 export type CardType = (typeof TYPES)[number];
 
 /**
+ * The colors a list takes: a card shows when it has any of `colors` -
+ * or none is chosen - and none of `colorsLeftOut`. A card's own colors,
+ * not its color identity: with blue and red chosen, blue cards, red
+ * cards and cards that are both.
+ */
+export interface ColorChoice {
+  colors: Color[];
+  /** "Nonblue cards" leave out blue; colorless left out leaves colored cards */
+  colorsLeftOut: Color[];
+}
+
+/**
+ * The colors after the player taps one: each goes from neither to
+ * chosen, to left out, and back to neither, as a type does (see
+ * cycleType)
+ */
+export function cycleColor({ colors, colorsLeftOut }: ColorChoice, tapped: Color): ColorChoice {
+  const [chosen, leftOut] = cycle(COLORS, colors, colorsLeftOut, tapped);
+  return { colors: chosen, colorsLeftOut: leftOut };
+}
+
+/** A color left out, as Magic writes it: "nonblue", and "colored" for colorless */
+export function colorLeftOutWord(color: Color): string {
+  return color === 'C' ? 'colored' : `non${COLOR_NAMES[color]}`;
+}
+
+/**
  * The types a list takes: a card shows when it has any of `types` - or
  * none is chosen - and none of `typesLeftOut`
  */
@@ -52,16 +80,22 @@ export interface TypeChoice {
  * toggle keeps them.
  */
 export function cycleType({ types, typesLeftOut }: TypeChoice, tapped: CardType): TypeChoice {
-  if (types.includes(tapped)) {
-    return {
-      types: toggle(TYPES, types, tapped),
-      typesLeftOut: toggle(TYPES, typesLeftOut, tapped),
-    };
+  const [chosen, leftOut] = cycle(TYPES, types, typesLeftOut, tapped);
+  return { types: chosen, typesLeftOut: leftOut };
+}
+
+/** The chosen and left out after a tap, as cycleColor and cycleType take them */
+function cycle<T>(
+  all: readonly T[],
+  chosen: readonly T[],
+  leftOut: readonly T[],
+  tapped: T,
+): [T[], T[]] {
+  if (chosen.includes(tapped)) {
+    return [toggle(all, chosen, tapped), toggle(all, leftOut, tapped)];
   }
-  if (typesLeftOut.includes(tapped)) {
-    return { types: [...types], typesLeftOut: toggle(TYPES, typesLeftOut, tapped) };
-  }
-  return { types: toggle(TYPES, types, tapped), typesLeftOut: [...typesLeftOut] };
+  if (leftOut.includes(tapped)) return [[...chosen], toggle(all, leftOut, tapped)];
+  return [toggle(all, chosen, tapped), [...leftOut]];
 }
 
 /** The mana values to choose from: the last stands for itself or more */
@@ -71,16 +105,11 @@ const MOST = MANA_VALUES[MANA_VALUES.length - 1];
 /**
  * What filters pick. For colors, types and mana values, a card
  * shows when it has any of those chosen; none chosen lets every card
- * through. A card with a type left out never shows.
+ * through. A card with a color or type left out never shows.
  */
-export interface Filters extends TypeChoice {
+export interface Filters extends ColorChoice, TypeChoice {
   /** The cards legal in this format; null for any format: every card */
   format: string | null;
-  /**
-   * A card's own colors, not its color identity: with blue and red
-   * chosen, blue cards, red cards and cards that are both
-   */
-  colors: Color[];
   /** MOST is that or more */
   manaValues: number[];
 }
@@ -90,6 +119,7 @@ export function newFilters(format: string | null): Filters {
   return {
     format,
     colors: [],
+    colorsLeftOut: [],
     types: [],
     typesLeftOut: [],
     manaValues: [],
@@ -102,7 +132,7 @@ export function matches(row: SearchRow, filters: Filters): boolean {
   const { format } = filters;
   if (format !== null && !legalIn.includes(format)) return false;
   return (
-    hasColors(colors, filters.colors) &&
+    hasColors(colors, filters.colors, filters.colorsLeftOut) &&
     hasTypes(typeLine, filters.types, filters.typesLeftOut) &&
     anyOf(filters.manaValues, (value) => value === Math.min(manaValue, MOST))
   );
@@ -110,10 +140,16 @@ export function matches(row: SearchRow, filters: Filters): boolean {
 
 /**
  * Whether a card of these colors, as Card's colors ("UR", "" when
- * colorless), has any of those chosen; true when none is
+ * colorless), has any of those chosen - or none is chosen - and none of
+ * those left out
  */
-export function hasColors(colors: string, chosen: readonly Color[]): boolean {
-  return anyOf(chosen, (color) => (color === 'C' ? colors === '' : colors.includes(color)));
+export function hasColors(
+  colors: string,
+  chosen: readonly Color[],
+  leftOut: readonly Color[],
+): boolean {
+  const has = (color: Color) => (color === 'C' ? colors === '' : colors.includes(color));
+  return anyOf(chosen, has) && !leftOut.some(has);
 }
 
 /**
@@ -171,8 +207,8 @@ const TYPE_PLURALS: Record<CardType, string> = {
  * red or green creatures", "Every card, mana value 0, 1 or 2"
  */
 export function describe(filters: Filters): string {
-  const { format, colors, types, typesLeftOut, manaValues } = filters;
-  let name = cardWords(colors, types, typesLeftOut);
+  const { format, manaValues } = filters;
+  let name = cardWords(filters);
   if (format !== null) name = `${formatLabel(format)}-legal ${name}`;
   else if (name === 'cards') name = 'every card';
   if (manaValues.length > 0) {
@@ -184,22 +220,40 @@ export function describe(filters: Filters): string {
 
 /**
  * What a list's cards are, as its name says it: "blue or red creatures",
- * "noncreature artifacts", "colorless noncreature, nonland cards", or
- * just "cards". The types left out are written as Magic's rules text
- * writes them.
+ * "noncreature artifacts", "nonblue, nonland cards", "colorless
+ * noncreature, nonland cards", or just "cards". The colors and types
+ * left out are written as Magic's rules text writes them.
  */
-export function cardWords(
-  colors: readonly Color[],
-  types: readonly CardType[],
-  leftOut: readonly CardType[],
-): string {
+export function cardWords({
+  colors,
+  colorsLeftOut,
+  types,
+  typesLeftOut,
+}: ColorChoice & TypeChoice): string {
   return [
     joinOr(colors.map((color) => COLOR_NAMES[color])),
-    leftOut.map((type) => `non${type}`).join(', '),
+    [...colorsLeftOut.map(colorLeftOutWord), ...typesLeftOut.map((type) => `non${type}`)].join(
+      ', ',
+    ),
     types.length === 0 ? 'cards' : joinOr(types.map((type) => TYPE_PLURALS[type])),
   ]
     .filter((part) => part !== '')
     .join(' ');
+}
+
+/**
+ * The colors chosen and left out, as their dropdown shows them: "Blue
+ * or red", "Red, nonblue", or "Any" when there are none
+ */
+export function colorsSummary({ colors, colorsLeftOut }: ColorChoice): string {
+  if (colors.length === 0 && colorsLeftOut.length === 0) return 'Any';
+  const words = [
+    joinOr(colors.map((color) => COLOR_NAMES[color])),
+    ...colorsLeftOut.map(colorLeftOutWord),
+  ]
+    .filter((part) => part !== '')
+    .join(', ');
+  return words.charAt(0).toUpperCase() + words.slice(1);
 }
 
 /**
@@ -208,7 +262,7 @@ export function cardWords(
  */
 export function typesSummary({ types, typesLeftOut }: TypeChoice): string {
   if (types.length === 0 && typesLeftOut.length === 0) return 'Any';
-  const words = cardWords([], types, typesLeftOut);
+  const words = cardWords({ colors: [], colorsLeftOut: [], types, typesLeftOut });
   return words.charAt(0).toUpperCase() + words.slice(1);
 }
 
