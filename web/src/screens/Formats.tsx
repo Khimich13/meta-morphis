@@ -35,9 +35,8 @@ interface FormatsProps {
   lists: CustomList[];
   currentList: string | null;
   onChooseList: (id: string) => void;
-  /** Add cards, to one of the lists or with null to a new one */
-  onAddCards: (id: string | null) => void;
-  onEditList: (id: string) => void;
+  /** Edits one of the lists, or with null makes a new one */
+  onEditList: (id: string | null) => void;
   /** Only when a format is already chosen: back without changing it */
   onBack: (() => void) | null;
 }
@@ -55,7 +54,6 @@ export default function Formats({
   lists,
   currentList,
   onChooseList,
-  onAddCards,
   onEditList,
   onBack,
 }: FormatsProps) {
@@ -101,13 +99,6 @@ export default function Formats({
               </button>
               <button
                 className="link"
-                aria-label={`Add cards to ${list.name}`}
-                onClick={() => onAddCards(list.id)}
-              >
-                Add cards
-              </button>
-              <button
-                className="link"
                 aria-label={`Edit ${list.name}`}
                 onClick={() => onEditList(list.id)}
               >
@@ -116,7 +107,7 @@ export default function Formats({
             </li>
           ))}
           <li>
-            <button className="link" onClick={() => onAddCards(null)}>
+            <button className="link" onClick={() => onEditList(null)}>
               + New list
             </button>
           </li>

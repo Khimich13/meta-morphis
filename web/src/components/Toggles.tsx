@@ -1,6 +1,6 @@
 // Rows of buttons that choose which cards a list takes: by colors and
-// types in Add cards' filters and on the meta list's, and by mana value
-// or how many on one of them.
+// types in the filters a list adds cards by and on the meta list's, and
+// by mana value or how many on one of them.
 
 import { type ReactNode } from 'react';
 

@@ -1,22 +1,14 @@
 // Filters: cards picked by what they are - their colors, types and mana
-// value - among the cards legal in a format, or every card, by the rows
+// value - among the cards legal in a format, or in any, by the rows
 // of the search file (see search.ts). A format's most played cards are
 // its meta lists' (see metaLists.ts).
-// Add cards adds every card they match to one of the player's lists,
+// A list's edit screen adds every card they match to the list,
 // which then keeps those cards: the filters aren't saved. A meta list
 // picks its cards by the same color and type rules.
 // No React and no browser storage in here, so it can be tested alone.
 
 import { formatLabel } from './cards';
 import { type SearchRow } from './search';
-
-/**
- * Where the cards filters pick come from:
- *   legal - the cards legal in a format
- *   every - every card
- */
-export type Source = 'legal' | 'every';
-export const SOURCES: Source[] = ['legal', 'every'];
 
 /** The colors as the search file writes them, and C for colorless */
 export const COLORS = ['W', 'U', 'B', 'R', 'G', 'C'] as const;
@@ -82,8 +74,7 @@ const MOST = MANA_VALUES[MANA_VALUES.length - 1];
  * through. A card with a type left out never shows.
  */
 export interface Filters extends TypeChoice {
-  source: Source;
-  /** The format a legal source is of; null for every card */
+  /** The cards legal in this format; null for any format: every card */
   format: string | null;
   /**
    * A card's own colors, not its color identity: with blue and red
@@ -94,10 +85,9 @@ export interface Filters extends TypeChoice {
   manaValues: number[];
 }
 
-/** The filters Add cards starts with: the cards legal in a format, or every card without one */
+/** The filters a list's edit screen starts with: the cards legal in a format, or every card without one */
 export function newFilters(format: string | null): Filters {
   return {
-    source: format === null ? 'every' : 'legal',
     format,
     colors: [],
     types: [],
@@ -109,11 +99,8 @@ export function newFilters(format: string | null): Filters {
 /** Whether a row of the search file passes the filters */
 export function matches(row: SearchRow, filters: Filters): boolean {
   const [, , colors, manaValue, typeLine, legalIn] = row;
-  const { source, format } = filters;
-  if (source !== 'every') {
-    if (format === null) return false;
-    if (!legalIn.includes(format)) return false;
-  }
+  const { format } = filters;
+  if (format !== null && !legalIn.includes(format)) return false;
   return (
     hasColors(colors, filters.colors) &&
     hasTypes(typeLine, filters.types, filters.typesLeftOut) &&
@@ -157,8 +144,8 @@ export function matchCount(rows: readonly SearchRow[], filters: Filters): number
 }
 
 /**
- * The oracle ids of the cards that pass the filters: what Add cards
- * adds. In the search file's order, by name: the card list sorts them
+ * The oracle ids of the cards that pass the filters: what a list's edit
+ * screen adds. In the search file's order, by name: the card list sorts them
  * for viewing, and lessons take new cards in an order of their own (see
  * learningOrder in nextLessons.ts).
  */
@@ -184,13 +171,10 @@ const TYPE_PLURALS: Record<CardType, string> = {
  * red or green creatures", "Every card, mana value 0, 1 or 2"
  */
 export function describe(filters: Filters): string {
-  const { source, format, colors, types, typesLeftOut, manaValues } = filters;
+  const { format, colors, types, typesLeftOut, manaValues } = filters;
   let name = cardWords(colors, types, typesLeftOut);
-  if (source === 'every') {
-    if (name === 'cards') name = 'every card';
-  } else if (format !== null) {
-    name = `${formatLabel(format)}-legal ${name}`;
-  }
+  if (format !== null) name = `${formatLabel(format)}-legal ${name}`;
+  else if (name === 'cards') name = 'every card';
   if (manaValues.length > 0) {
     const values = manaValues.map((value) => (value === MOST ? `${MOST}+` : String(value)));
     name += `, mana value ${joinOr(values)}`;

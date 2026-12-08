@@ -1,5 +1,5 @@
 // A row of tabs over a screen's panels, and the panels: on the Formats
-// screen, and on Add cards.
+// screen, and on a list's edit screen.
 
 import { type ReactNode } from 'react';
 

@@ -35,13 +35,13 @@ function only(filters: Partial<Filters>): Filters {
   return { ...newFilters(null), ...filters };
 }
 
-test('a legal source takes the cards legal in its format', () => {
+test('a format takes the cards legal in it', () => {
   const card = row('Opt', { legalIn: ['modern'] });
-  expect(matches(card, only({ source: 'legal', format: 'modern' }))).toBe(true);
-  expect(matches(card, only({ source: 'legal', format: 'pauper' }))).toBe(false);
+  expect(matches(card, only({ format: 'modern' }))).toBe(true);
+  expect(matches(card, only({ format: 'pauper' }))).toBe(false);
 });
 
-test('every card takes them all', () => {
+test('any format takes them all', () => {
   expect(matches(row('Opt', { legalIn: [] }), newFilters(null))).toBe(true);
 });
 
@@ -129,7 +129,6 @@ test('a list is named after its filters', () => {
   );
   expect(
     describe({
-      source: 'legal',
       format: 'pioneer',
       colors: ['W', 'U', 'B'],
       types: ['creature', 'sorcery'],

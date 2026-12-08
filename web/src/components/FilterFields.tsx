@@ -1,9 +1,7 @@
-// The filters Add cards adds cards by, and how many cards they match.
-
-import { useState } from 'react';
+// The filters a list's edit screen adds cards by, and how many cards they match.
 
 import { cardCount, formatLabel } from '../lib/cards';
-import { type Filters, MANA_VALUES, type Source, SOURCES } from '../lib/filters';
+import { type Filters, MANA_VALUES } from '../lib/filters';
 import { ColorToggles, Toggles, TypeToggles } from './Toggles';
 import './FilterFields.css';
 
@@ -15,10 +13,8 @@ export interface MatchCount {
   failed: boolean;
 }
 
-const SOURCE_LABELS: Record<Source, string> = {
-  legal: 'Legal in a format',
-  every: 'Every card',
-};
+/** The value of the format choice that takes cards legal in any */
+const ANY = '';
 
 interface FilterFieldsProps {
   /** The formats filters can take cards from */
@@ -29,54 +25,34 @@ interface FilterFieldsProps {
 }
 
 export default function FilterFields({ formats, filters, onChange, count }: FilterFieldsProps) {
-  // The format chosen last, which a format's cards take again after
-  // every card: the one the filters started with, or the first one
-  const [lastFormat, setLastFormat] = useState(filters.format);
-  const format = filters.format ?? lastFormat ?? formats[0] ?? null;
   // The format chosen shows as chosen even when the formats offered
-  // don't have it: they may not have loaded yet
-  const shownFormats =
+  // don't have it: they may not have loaded yet. In the order of the
+  // alphabet, to find one in the list quickly.
+  // A copy sorted: toSorted is missing before iOS 16.
+  const shownFormats = (
     filters.format === null || formats.includes(filters.format)
-      ? formats
-      : [filters.format, ...formats];
-
-  function chooseSource(source: Source) {
-    onChange({ ...filters, source, format: source === 'every' ? null : format });
-  }
-
-  function chooseFormat(chosen: string) {
-    setLastFormat(chosen);
-    onChange({ ...filters, format: chosen });
-  }
+      ? [...formats]
+      : [filters.format, ...formats]
+  ).sort((a, b) => formatLabel(a).localeCompare(formatLabel(b)));
 
   return (
     <>
       <label>
-        Cards
+        Format
         <select
-          value={filters.source}
-          onChange={(event) => chooseSource(event.target.value as Source)}
+          value={filters.format ?? ANY}
+          onChange={(event) =>
+            onChange({ ...filters, format: event.target.value === ANY ? null : event.target.value })
+          }
         >
-          {SOURCES.map((source) => (
-            <option key={source} value={source} disabled={source !== 'every' && format === null}>
-              {SOURCE_LABELS[source]}
+          <option value={ANY}>Any</option>
+          {shownFormats.map((each) => (
+            <option key={each} value={each}>
+              {formatLabel(each)}
             </option>
           ))}
         </select>
       </label>
-
-      {filters.format !== null && (
-        <label>
-          Format
-          <select value={filters.format} onChange={(event) => chooseFormat(event.target.value)}>
-            {shownFormats.map((each) => (
-              <option key={each} value={each}>
-                {formatLabel(each)}
-              </option>
-            ))}
-          </select>
-        </label>
-      )}
 
       <ColorToggles
         chosen={filters.colors}

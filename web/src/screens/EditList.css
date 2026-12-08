@@ -1,17 +1,51 @@
+.add-result p {
+  margin: 0 0 8px;
+}
+
+.add-result ul {
+  margin: 0 0 16px;
+  padding-left: 20px;
+}
+
+.add-result button {
+  width: 100%;
+}
+
+/* Each tab's fields are spaced as the screen's own; a tab not shown stays hidden */
+.edit-list [role='tabpanel']:not([hidden]) {
+  display: grid;
+  gap: 16px;
+}
+
+/* The screen's spacing is enough under the tabs */
+.edit-list .tabs {
+  margin-bottom: 0;
+}
+
+.edit-list .hint {
+  margin: 0;
+  opacity: 0.7;
+}
+
 .edit-list h2 {
   margin: 0 0 8px;
   font-size: 1rem;
   opacity: 0.7;
 }
 
-.edit-list ul {
+/* Add cards' heading: the screen's spacing is enough under it */
+.edit-list > h2 {
+  margin: 0;
+}
+
+.list-cards ul {
   list-style: none;
   margin: 0;
   padding: 0;
 }
 
 /* A card's name, and its Remove button at the end of the row */
-.edit-list li {
+.list-cards li {
   display: flex;
   align-items: center;
   gap: 12px;
@@ -19,41 +53,23 @@
   border-bottom: 1px solid color-mix(in srgb, currentColor 15%, transparent);
 }
 
-.edit-list li span {
+.list-cards li span {
   flex: 1;
 }
 
-.edit-list li button {
+.list-cards li button {
   padding: 4px 14px;
   min-height: 40px;
   border-width: 1px;
   font-size: 0.9rem;
 }
 
-.delete-confirm {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 8px;
-}
-
-.delete-confirm p {
-  grid-column: 1 / -1;
-  margin: 0;
-}
-
-/* Deleting can't be undone: red rather than the green of the main action */
-.danger {
-  background: #c8372d;
-  border-color: #c8372d;
-  color: #fff;
-}
-
-.danger-outline {
-  color: #c8372d;
-}
-
-@media (prefers-color-scheme: dark) {
-  .danger-outline {
-    color: #ef6b61;
-  }
+/* The list's name in the title's place while renaming: as big as the title */
+.edit-list .name-field {
+  flex: 1;
+  width: 0;
+  min-height: 44px;
+  padding: 2px 8px;
+  font-size: 1.5rem;
+  font-weight: bold;
 }

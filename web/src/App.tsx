@@ -26,7 +26,6 @@ import {
   saveSoundsOn,
 } from './lib/storage';
 import { useAppUpdate } from './lib/update';
-import AddCards from './screens/AddCards';
 import CardList from './screens/CardList';
 import EditList from './screens/EditList';
 import Formats, { type FormatsTab } from './screens/Formats';
@@ -43,7 +42,7 @@ const CARD_LIST_PAGE = 50;
 const NO_CARDS: readonly Card[] = [];
 
 /** Which screen is showing */
-type Screen = 'home' | 'lesson' | 'cards' | 'formats' | 'preview' | 'add' | 'edit';
+type Screen = 'home' | 'lesson' | 'cards' | 'formats' | 'preview' | 'edit';
 
 export default function App() {
   // Read from the browser's storage once, when the app starts
@@ -64,7 +63,7 @@ export default function App() {
   const [metaChoice, setMetaChoice] = useState(loadMetaChoice);
   // The format and choice on the Formats screen's Most played tab, not
   // learned yet. Kept here, as the screen closes while its cards are seen,
-  // or Add cards or Edit list is open: Back finds them as they were.
+  // or a list's edit screen is open: Back finds them as they were.
   const [metaDraft, setMetaDraft] = useState(() => ({ format, choice: metaChoice }));
   // The cards that choice takes, while the card list shows them
   const [preview, setPreview] = useState<MetaPreview | null>(null);
@@ -75,13 +74,11 @@ export default function App() {
   const openList = lists.find((list) => list.id === openId) ?? null;
   // Its cards' ids, the same array until its cards change
   const ownIds = openList?.ids ?? null;
-  // The list the add screen adds to at first, null for a new one
-  const [addTarget, setAddTarget] = useState<string | null>(null);
-  // The list the edit screen changes: any of the player's, open or not
+  // The list the edit screen opens with: any of the player's, open or
+  // not, or null for a new one
   const [editId, setEditId] = useState<string | null>(null);
-  const editList = lists.find((list) => list.id === editId) ?? null;
-  // The Formats screen's tab. Kept here, as the screen closes when Add
-  // cards or Edit list opens from it: Back finds it as it was.
+  // The Formats screen's tab. Kept here, as the screen closes when a
+  // list's edit screen opens from it: Back finds it as it was.
   const [formatsTab, setFormatsTab] = useState<FormatsTab>(openList !== null ? 'lists' : 'meta');
   // The last format whose cards loaded; the way back when a new one fails.
   // The one saved had loaded.
@@ -290,28 +287,22 @@ export default function App() {
     if (id !== null) setScreen('home');
   }
 
-  /** Add cards, to one of the player's lists or with null to a new one */
-  function addCards(target: string | null) {
-    setAddTarget(target);
-    setScreen('add');
-  }
-
-  function editOwnList(id: string) {
+  /** Edits one of the player's lists, or with null makes a new one */
+  function editOwnList(id: string | null) {
     setEditId(id);
     setScreen('edit');
   }
 
   /**
-   * Deletes the list being edited, and goes back to the player's lists.
-   * If it was the one open, the format's list is open again.
+   * Deletes one of the player's lists, and goes back to them. If it was
+   * the one open, the format's list is open again.
    */
-  function deleteEditedList() {
-    if (editList === null) return;
-    const after = lists.filter((each) => each.id !== editList.id);
+  function deleteOwnList(id: string) {
+    const after = lists.filter((each) => each.id !== id);
     // Saving less never runs out of room; storage switched off forgets it anyway
     saveLists(after);
     setLists(after);
-    if (editList.id === openId) openOwnList(null);
+    if (id === openId) openOwnList(null);
     setScreen('formats');
   }
 
@@ -334,29 +325,17 @@ export default function App() {
   const title =
     openList !== null ? openList.name : format !== null ? metaListName(format, metaChoice) : '';
 
-  if (screen === 'edit' && editList !== null) {
+  if (screen === 'edit') {
     return (
       <EditList
-        // A fresh screen for each list, so it starts from that list's name
-        key={editList.id}
-        list={editList}
-        loaded={loaded}
-        onSave={saveOwnList}
-        onDelete={deleteEditedList}
-        onBack={() => setScreen('formats')}
-      />
-    );
-  }
-
-  if (screen === 'add') {
-    return (
-      <AddCards
         lists={lists}
-        target={addTarget}
+        target={editId}
+        loaded={loaded}
         formats={formats?.formats ?? []}
         startFormat={format}
         onSave={saveOwnList}
         onOpen={openOwnList}
+        onDelete={deleteOwnList}
         onBack={() => setScreen('formats')}
       />
     );
@@ -396,7 +375,6 @@ export default function App() {
         lists={lists}
         currentList={openList?.id ?? null}
         onChooseList={openOwnList}
-        onAddCards={addCards}
         onEditList={editOwnList}
         onBack={format === null && openList === null ? null : goHome}
       />

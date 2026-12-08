@@ -2,20 +2,32 @@
 // card list's bar: one row instead of two, so the screen's own fields
 // start higher.
 
-import { type RefObject, useLayoutEffect, useRef } from 'react';
+import { type ReactNode, type RefObject, useLayoutEffect, useRef } from 'react';
 
 import './ScreenTitle.css';
 
 export default function ScreenTitle({
   title,
   onBack,
+  cut = false,
+  field,
+  end,
 }: {
   title: string;
   /** None on a screen there is no going back from: the first one a new player sees */
   onBack: (() => void) | null;
+  /**
+   * A long title cut off with "…" rather than in smaller letters: a name
+   * the player typed, which can be any length
+   */
+  cut?: boolean;
+  /** In the title's place while it is being changed: a field for it */
+  field?: ReactNode;
+  /** At the row's end: what acts on the screen as a whole, like a menu */
+  end?: ReactNode;
 }) {
   const heading = useRef<HTMLHeadingElement>(null);
-  useOneLine(heading, title);
+  useOneLine(heading, title, !cut);
   return (
     <div className="screen-title">
       {onBack !== null && (
@@ -23,7 +35,8 @@ export default function ScreenTitle({
           ←
         </button>
       )}
-      <h1 ref={heading}>{title}</h1>
+      {field ?? <h1 ref={heading}>{title}</h1>}
+      {end}
     </div>
   );
 }
@@ -34,14 +47,14 @@ export default function ScreenTitle({
  * them. Measured on the device, not worked out from the screen's width:
  * phones' fonts differ in width, and an iPhone's is wider than most.
  * Measured again whenever the row's width changes, as when the phone
- * turns, and for other words.
+ * turns, and for other words. Not at all unless `wanted`.
  */
-function useOneLine(ref: RefObject<HTMLHeadingElement | null>, text: string) {
+function useOneLine(ref: RefObject<HTMLHeadingElement | null>, text: string, wanted: boolean) {
   // Before the screen is drawn, so the heading never shows too big first
   useLayoutEffect(() => {
     const heading = ref.current;
     const row = heading?.parentElement;
-    if (!heading || !row) return;
+    if (!wanted || !heading || !row) return;
     // The words' width on their one line (see ScreenTitle.css), to the
     // fraction of a pixel: scrollWidth would round it, and an overflow
     // of less than a pixel would cut off the end
@@ -69,5 +82,5 @@ function useOneLine(ref: RefObject<HTMLHeadingElement | null>, text: string) {
     const observer = new ResizeObserver(fit);
     observer.observe(row);
     return () => observer.disconnect();
-  }, [ref, text]);
+  }, [ref, text, wanted]);
 }

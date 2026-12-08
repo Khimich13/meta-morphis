@@ -91,9 +91,9 @@ what has been done is in the commit history.
   that can't load (offline, never downloaded) leaves only its cards out
   of a lesson, rather than failing the whole list. A meta list's cards
   come from its format's file, which has them all, and are found the
-  same way. Edit list names the cards from their data when every one is
-  loaded, else from the search file, which has every card's name, rather
-  than load thousands of cards' data.
+  same way. A list's edit screen names the cards from their data when
+  every one is loaded, else from the search file, which has every card's
+  name, rather than load thousands of cards' data.
 - **Two kinds of question about the name:** a card's artwork alone, or its full picture with
   the name painted over by the title bar around it, the mana cost still
   showing, and painted over in the text box too. The second is asked only

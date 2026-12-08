@@ -21,8 +21,8 @@
   width: 100%;
 }
 
-/* A list of the player's: its name, as wide as there is room, then Add
-   cards and Edit beside it */
+/* A list of the player's: its name, as wide as there is room, then Edit
+   beside it */
 .formats li.own-list {
   display: flex;
   align-items: center;

@@ -285,7 +285,7 @@ button {
   background: color-mix(in srgb, #2e9e5b 40%, transparent);
 }
 
-/* A screen with fields to fill in: Add cards and Edit list */
+/* A screen with fields to fill in: a list's edit screen */
 .form-screen {
   box-sizing: border-box;
   max-width: 480px;
