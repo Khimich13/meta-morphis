@@ -1,11 +1,13 @@
 // The player's own lists of cards, made by entering card names - one
-// card, or a whole decklist pasted in - or by filters (see filters.ts).
-// Names are found among every card, in the files data/cards/ holds - see
-// export_every_card in meta_morphis/export.py.
+// card, or a whole decklist pasted in - and by filters (see filters.ts),
+// which narrow the names entered, or pick from every card when there are
+// none. Names are found in the search file's rows (see search.ts).
 // No React and no browser storage in here, so it can be tested alone;
 // storage.ts keeps the lists.
 
-import { type Card, loadDataFile } from './cards';
+import { type Card } from './cards';
+import { type Filters, matches, matchingIds } from './filters';
+import { type SearchRow } from './search';
 
 export interface CustomList {
   id: string;
@@ -75,58 +77,60 @@ export function nameKey(name: string): string {
 }
 
 /**
- * The cards by every name they can be entered by: the full name, and
- * each half of a split, double-faced or adventure card. A full name wins
- * over another card's half of the same name.
+ * The search file's rows by every name a card can be entered by: the
+ * full name, and each half of a split, double-faced or adventure card,
+ * which the full name writes "Brazen Borrower // Petty Theft". A full
+ * name wins over another card's half of the same name.
  */
-export function cardsByName(cards: readonly Card[]): Map<string, Card> {
-  const byName = new Map<string, Card>();
-  for (const card of cards) byName.set(nameKey(card.name), card);
-  for (const card of cards) {
-    const halves = card.name.split(' // ');
-    if (card.spell) halves.push(card.spell.name);
-    for (const half of halves) {
-      if (!byName.has(nameKey(half))) byName.set(nameKey(half), card);
+export function rowsByName(rows: readonly SearchRow[]): Map<string, SearchRow> {
+  const byName = new Map<string, SearchRow>();
+  for (const row of rows) byName.set(nameKey(row[1]), row);
+  for (const row of rows) {
+    for (const half of row[1].split(' // ')) {
+      if (!byName.has(nameKey(half))) byName.set(nameKey(half), row);
     }
   }
   return byName;
 }
 
-/** What adding names to a list did, by the names as the player entered them */
-export interface Added {
-  list: CustomList;
-  added: string[];
-  /** Names of cards the list had already */
-  already: string[];
+/** The cards the names entered and the filters pick, before they are added */
+export interface Picked {
+  /**
+   * Their oracle ids, each once: in the order the names were entered,
+   * or the search file's order, by name, when none was
+   */
+  ids: string[];
   /** Names that are no card the app has: a typo, a joke card, a basic land */
   unknown: string[];
+  /** Names of cards the filters leave out */
+  leftOut: string[];
 }
 
-/** The list with the named cards added at its end */
-export function addCards(
-  list: CustomList,
+/**
+ * The cards a list's edit screen adds: the named cards that pass the
+ * filters, or every card that does when no name is entered
+ */
+export function pickCards(
+  rows: readonly SearchRow[],
+  byName: ReadonlyMap<string, SearchRow>,
   names: readonly string[],
-  known: ReadonlyMap<string, Card>,
-): Added {
-  const ids = [...list.ids];
-  const had = new Set(ids);
-  const result: Added = { list: { ...list, ids }, added: [], already: [], unknown: [] };
+  filters: Filters,
+): Picked {
+  if (names.length === 0) return { ids: matchingIds(rows, filters), unknown: [], leftOut: [] };
+  // A card entered by two of its names ("Fire", "Ice") is picked once
+  const ids = new Set<string>();
+  const unknown: string[] = [];
+  const leftOut: string[] = [];
   for (const name of names) {
-    const card = known.get(nameKey(name));
-    if (card === undefined) {
-      result.unknown.push(name);
-    } else if (had.has(card.oracle_id)) {
-      result.already.push(name);
-    } else {
-      had.add(card.oracle_id);
-      ids.push(card.oracle_id);
-      result.added.push(name);
-    }
+    const row = byName.get(nameKey(name));
+    if (row === undefined) unknown.push(name);
+    else if (!matches(row, filters)) leftOut.push(name);
+    else ids.add(row[0]);
   }
-  return result;
+  return { ids: [...ids], unknown, leftOut };
 }
 
-/** What adding the cards filters match did */
+/** What adding cards did */
 export interface AddedIds {
   list: CustomList;
   added: number;
@@ -182,58 +186,7 @@ export function isCustomList(value: unknown): value is CustomList {
   );
 }
 
-/**
- * The shape of data/cards/index.json: the names of the cards in each of
- * data/cards/<key>.json, by key - the first two characters of the cards'
- * oracle ids
- */
-export type CardIndexFile = Record<string, string[]>;
-
-/** The shape of data/cards/<key>.json */
+/** The shape of data/cards/<key>.json, every card's data, as loadedCards.ts loads it */
 export interface CardsFile {
   cards: Card[];
-}
-
-/**
- * The file each card is in, by every name it can be entered by, as
- * cardsByName finds cards: a full name wins over another card's half
- */
-export function indexByName(index: CardIndexFile): Map<string, string> {
-  const byName = new Map<string, string>();
-  for (const [key, names] of Object.entries(index)) {
-    for (const name of names) byName.set(nameKey(name), key);
-  }
-  for (const [key, names] of Object.entries(index)) {
-    for (const name of names) {
-      for (const half of name.split(' // ')) {
-        if (!byName.has(nameKey(half))) byName.set(nameKey(half), key);
-      }
-    }
-  }
-  return byName;
-}
-
-/** Loads the index of every card. Fails offline if it was never loaded. */
-export async function loadCardIndex(): Promise<Map<string, string>> {
-  return indexByName(await loadDataFile<CardIndexFile>('cards/index'));
-}
-
-/**
- * The cards of the files the names are in, by every name they can be
- * entered by - what addCards looks the names up in. Loads each file
- * once. Fails if a file can't be loaded (e.g. offline, for one never
- * loaded before), so nothing is added half.
- */
-export async function cardsNamed(
-  names: readonly string[],
-  index: ReadonlyMap<string, string>,
-  load: (key: string) => Promise<CardsFile> = (key) => loadDataFile(`cards/${key}`),
-): Promise<Map<string, Card>> {
-  const keys = new Set<string>();
-  for (const name of names) {
-    const key = index.get(nameKey(name));
-    if (key !== undefined) keys.add(key);
-  }
-  const files = await Promise.all([...keys].map(load));
-  return cardsByName(files.flatMap((file) => file.cards));
 }

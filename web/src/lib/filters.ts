@@ -154,7 +154,7 @@ export interface Filters extends FormatChoice, ColorChoice, TypeChoice {
   manaValues: number[];
 }
 
-/** The filters a list's edit screen starts with: the cards legal in a format, or every card without one */
+/** Filters that pass the cards legal in a format, or every card without one, as a list's edit screen starts */
 export function newFilters(format: string | null): Filters {
   return {
     formats: format === null ? [] : [format],

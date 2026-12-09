@@ -1,4 +1,4 @@
-// The filters a list's edit screen adds cards by, and how many cards they match.
+// The filters a list's edit screen adds cards by, and how many cards Add would add.
 
 import { cardCount } from '../lib/cards';
 import { type Filters, MANA_VALUES, manaValueLabel, manaValuesSummary } from '../lib/filters';
@@ -6,7 +6,7 @@ import { PickSome } from './Dropdown';
 import { ColorToggles, FormatToggles, TypeToggles } from './Toggles';
 import './FilterFields.css';
 
-/** How many cards the filters match, as the player changes them */
+/** How many cards Add would add, as the player changes the names or the filters */
 export interface MatchCount {
   /** Null while the search file loads */
   found: number | null;

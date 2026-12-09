@@ -286,14 +286,18 @@ what has been done is in the commit history.
 - **The player's own lists are fixed:** they change only when the player
   changes them; meta lists are the ones that follow the meta. A list
   keeps only its cards' oracle ids, about 39 bytes a card, saved on the
-  device. Cards go in by name, typed or pasted from a decklist, or by
-  filters (issue #75): every card they match is added, skipping those
-  the list has already, so filtering again after a new set adds only
-  its cards. They are added in no particular order (the search file's,
-  by name): the card list sorts them for viewing (issue #76), and
-  lessons take new cards in an order of their own. Lists made from
-  filters were saved as their filters and worked out again each time
-  they opened (issue #57) until 2026-12-05, when they gave way to this.
+  device. Cards go in on one form, by name, typed or pasted from a
+  decklist, and by filters (issue #75): the filters narrow the names
+  entered, or with none pick from every card. Every card picked is
+  added, skipping those the list has already, so filtering again after
+  a new set adds only its cards. No format is chosen when the form
+  opens, so a pasted decklist comes in whole rather than losing the
+  cards not legal in the format being played. Cards picked by filters
+  alone are added in no particular order (the search file's, by name),
+  named ones in the order entered: the card list sorts them for
+  viewing (issue #76), and lessons take new cards in an order of their
+  own. Lists made from filters were saved as their filters and worked
+  out again each time they opened (issue #57) until 2026-12-05, when they gave way to this.
   Filters take cards from the cards legal in a format or every card
   (the cards played in a format were a third choice, dropped the same
   day), and pick them by colors, types and mana value. The search file

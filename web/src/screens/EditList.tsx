@@ -3,20 +3,18 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import FilterFields from '../components/FilterFields';
 import ListMenu from '../components/ListMenu';
 import ScreenTitle from '../components/ScreenTitle';
-import { TabPanel, Tabs } from '../components/Tabs';
 import { cardCount } from '../lib/cards';
 import {
-  addCards,
   addIds,
   cardNamesFrom,
-  cardsNamed,
   type CustomList,
   DEFAULT_LIST_NAME,
-  loadCardIndex,
   newList,
+  pickCards,
   removeCard,
+  rowsByName,
 } from '../lib/customLists';
-import { describe, matchCount, matchingIds, newFilters } from '../lib/filters';
+import { describe, newFilters } from '../lib/filters';
 import { type LoadedCards } from '../lib/loadedCards';
 import { loadSearchFile, type SearchRow } from '../lib/search';
 import './EditList.css';
@@ -30,8 +28,6 @@ interface EditListProps {
   loaded: LoadedCards;
   /** The formats filters can take cards from */
   formats: string[];
-  /** The format the filters start with: the one chosen now, if any */
-  startFormat: string | null;
   /** Saves the list, new or changed; false when the device couldn't */
   onSave: (list: CustomList) => boolean;
   onOpen: (id: string) => void;
@@ -39,15 +35,7 @@ interface EditListProps {
   onBack: () => void;
 }
 
-/** The ways to add cards: by their names, or by what they are */
-type Way = 'name' | 'filters';
-
-const WAYS: { tab: Way; label: string }[] = [
-  { tab: 'name', label: 'By name' },
-  { tab: 'filters', label: 'By filters' },
-];
-
-/** What an add did, either way */
+/** What an add did */
 interface Result {
   list: CustomList;
   added: number;
@@ -55,6 +43,8 @@ interface Result {
   already: number;
   /** Names entered that are no card the app has */
   unknown: string[];
+  /** How many names entered the filters left out */
+  leftOut: number;
 }
 
 /** A new list's cards, before it has any */
@@ -62,14 +52,13 @@ const NO_IDS: readonly string[] = [];
 
 /**
  * One of the player's own lists, or a new one: renaming it, adding cards
- * by name or by filters, taking cards out, deleting it
+ * by their names, by filters or both, taking cards out, deleting it
  */
 export default function EditList({
   lists,
   target,
   loaded,
   formats,
-  startFormat,
   onSave,
   onOpen,
   onDelete,
@@ -86,22 +75,14 @@ export default function EditList({
   // A rename or a card taken out that the device couldn't save
   const [changeFailed, setChangeFailed] = useState(false);
 
-  const [way, setWay] = useState<Way>('name');
   const [result, setResult] = useState<Result | null>(null);
   const [saveFailed, setSaveFailed] = useState(false);
 
-  // By name: the file of every card, by every name it can be entered by;
-  // null while loading
-  const [index, setIndex] = useState<Map<string, string> | null>(null);
-  const [loadFailed, setLoadFailed] = useState(false);
-  // While the files of the names entered load
-  const [adding, setAdding] = useState(false);
-  const [addFailed, setAddFailed] = useState(false);
+  // The cards to add: the names entered, narrowed by the filters, or
+  // every card the filters pass when there are none. No format is chosen
+  // at first, so a pasted decklist comes in whole.
   const [text, setText] = useState('');
-
-  // By filters: what they are, matched in the search file's rows
-  const [filters, setFilters] = useState(() => newFilters(startFormat));
-  const [filtersShown, setFiltersShown] = useState(false);
+  const [filters, setFilters] = useState(() => newFilters(null));
 
   // The list's cards' names from their data when every one's is at hand,
   // as a list of up to 200 cards has it once Home has opened it; else
@@ -110,11 +91,20 @@ export default function EditList({
   const ids = list?.ids ?? NO_IDS;
   const atHand = useMemo(() => loaded.atHand(ids), [ids, loaded]);
 
-  // The search file, loaded once filters or the cards' names need it
-  const search = useSearchRows(filtersShown || atHand === null);
-  const found = useMemo(
-    () => (search.rows === null ? null : matchCount(search.rows, filters)),
-    [search.rows, filters],
+  // The search file: every card's name and what the filters look at
+  const search = useSearchRows();
+  const byName = useMemo(
+    () => (search.rows === null ? null : rowsByName(search.rows)),
+    [search.rows],
+  );
+  const names = useMemo(() => cardNamesFrom(text), [text]);
+  // What Add would add, counted again as the player types or filters
+  const picked = useMemo(
+    () =>
+      search.rows === null || byName === null
+        ? null
+        : pickCards(search.rows, byName, names, filters),
+    [search.rows, byName, names, filters],
   );
   const cardNames = useMemo(
     () =>
@@ -126,20 +116,7 @@ export default function EditList({
     [atHand, search.rows],
   );
 
-  // Runs once: the index of every card, to find the names in
-  useEffect(() => {
-    loadCardIndex()
-      .then(setIndex)
-      .catch(() => setLoadFailed(true));
-  }, []);
-
-  const names = cardNamesFrom(text);
   const title = list?.name ?? (newName || 'New list');
-
-  function show(tab: Way) {
-    setWay(tab);
-    if (tab === 'filters') setFiltersShown(true);
-  }
 
   /** Saves a rename or a card taken out; what the last add did no longer holds */
   function change(changed: CustomList) {
@@ -175,33 +152,15 @@ export default function EditList({
     if (list === null) setListId(added.list.id);
   }
 
-  async function addByName() {
-    if (index === null || adding) return;
-    setAdding(true);
-    setAddFailed(false);
-    let known;
-    try {
-      known = await cardsNamed(names, index);
-    } catch {
-      setAddFailed(true);
-      return;
-    } finally {
-      setAdding(false);
-    }
-    const added = addCards(addingTo(DEFAULT_LIST_NAME), names, known);
-    save({
-      list: added.list,
-      added: added.added.length,
-      already: added.already.length,
-      unknown: added.unknown,
-    });
+  function add() {
+    if (picked === null) return;
+    // A new list made from filters alone is named after them
+    const added = addIds(
+      addingTo(names.length === 0 ? describe(filters) : DEFAULT_LIST_NAME),
+      picked.ids,
+    );
+    save({ ...added, unknown: picked.unknown, leftOut: picked.leftOut.length });
     setText('');
-  }
-
-  function addByFilters() {
-    if (search.rows === null) return;
-    const added = addIds(addingTo(describe(filters)), matchingIds(search.rows, filters));
-    save({ ...added, unknown: [] });
   }
 
   return (
@@ -241,57 +200,42 @@ export default function EditList({
 
       <h2>Add cards</h2>
 
-      <Tabs tabs={WAYS} shown={way} onShow={show} />
-
-      <TabPanel tab="name" shown={way}>
-        <p className="hint">One card a line, or paste a whole decklist.</p>
-        <label>
-          Cards
-          <textarea
-            value={text}
-            rows={8}
-            placeholder={'4 Lightning Bolt\n4 Counterspell'}
-            autoCapitalize="off"
-            autoCorrect="off"
-            spellCheck={false}
-            onChange={(event) => setText(event.target.value)}
-          />
-        </label>
-
-        {loadFailed ? (
-          <p role="status">
-            Couldn't load the cards to look the names up in. Check the connection and try again.
-          </p>
-        ) : (
-          <button
-            className="primary"
-            disabled={index === null || adding || names.length === 0}
-            onClick={() => void addByName()}
-          >
-            {index === null ? 'Loading cards…' : adding ? 'Adding…' : 'Add'}
-          </button>
-        )}
-
-        {addFailed && (
-          <p role="status">Couldn't load the cards to add. Check the connection and try again.</p>
-        )}
-      </TabPanel>
-
-      <TabPanel tab="filters" shown={way}>
-        <p className="hint">
-          Every card that matches. Choosing none of the formats, colors, types or mana values takes
-          them all.
-        </p>
-        <FilterFields
-          formats={formats}
-          filters={filters}
-          onChange={setFilters}
-          count={{ found, failed: search.failed }}
+      <p className="hint">
+        One card a line, or paste a whole decklist. Leave it empty to add every card the filters
+        match.
+      </p>
+      <label>
+        Cards
+        <textarea
+          value={text}
+          rows={8}
+          placeholder={'4 Lightning Bolt\n4 Counterspell'}
+          autoCapitalize="off"
+          autoCorrect="off"
+          spellCheck={false}
+          onChange={(event) => setText(event.target.value)}
         />
-        <button className="primary" disabled={!found} onClick={addByFilters}>
-          {found ? `Add ${cardCount(found)}` : 'Add'}
-        </button>
-      </TabPanel>
+      </label>
+
+      <p className="hint">
+        The filters narrow the cards entered. Choosing none of the formats, colors, types or mana
+        values takes them all.
+      </p>
+      <FilterFields
+        formats={formats}
+        filters={filters}
+        onChange={setFilters}
+        count={{ found: picked?.ids.length ?? null, failed: search.failed }}
+      />
+      {/* With names entered, Add works even when none is a card, so the
+          result can say which names weren't found */}
+      <button
+        className="primary"
+        disabled={picked === null || (picked.ids.length === 0 && names.length === 0)}
+        onClick={add}
+      >
+        {picked !== null && picked.ids.length > 0 ? `Add ${cardCount(picked.ids.length)}` : 'Add'}
+      </button>
 
       {result !== null && (
         <AddResult result={result} saveFailed={saveFailed} onOpen={() => onOpen(result.list.id)} />
@@ -348,17 +292,15 @@ function NameField({
 }
 
 /**
- * The search file's rows, for filters to match in and the names of a big
- * list's cards: loaded once `wanted` is true - adding by name to a small
- * list has no need of its 1.5 MB
+ * The search file's rows, for the names entered to be found in, filters
+ * to match in and the names of a big list's cards: loaded as the screen
+ * opens, and kept while it is open
  */
-function useSearchRows(wanted: boolean): { rows: SearchRow[] | null; failed: boolean } {
+function useSearchRows(): { rows: SearchRow[] | null; failed: boolean } {
   const [rows, setRows] = useState<SearchRow[] | null>(null);
   const [failed, setFailed] = useState(false);
-  // Once loaded, kept while the screen is open, whatever needs it later
-  const load = wanted && rows === null;
+  // Runs once
   useEffect(() => {
-    if (!load) return;
     // Not after the screen has closed
     let closed = false;
     loadSearchFile()
@@ -371,7 +313,7 @@ function useSearchRows(wanted: boolean): { rows: SearchRow[] | null; failed: boo
     return () => {
       closed = true;
     };
-  }, [load]);
+  }, []);
   return { rows, failed };
 }
 
@@ -384,7 +326,7 @@ function AddResult({
   saveFailed: boolean;
   onOpen: () => void;
 }) {
-  const { list, added, already, unknown } = result;
+  const { list, added, already, unknown, leftOut } = result;
   const saved = !saveFailed && list.ids.length > 0;
   return (
     <section className="add-result" role="status">
@@ -396,6 +338,7 @@ function AddResult({
         <p>
           {added.toLocaleString()} added
           {already > 0 && ` · ${already.toLocaleString()} already there`}
+          {leftOut > 0 && ` · ${leftOut.toLocaleString()} not matching the filters`}
           {saved && ` · ${list.name} has ${cardCount(list.ids.length)}`}
         </p>
       )}

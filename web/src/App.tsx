@@ -332,7 +332,6 @@ export default function App() {
         target={editId}
         loaded={loaded}
         formats={formats?.formats ?? []}
-        startFormat={format}
         onSave={saveOwnList}
         onOpen={openOwnList}
         onDelete={deleteOwnList}

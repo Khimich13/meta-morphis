@@ -1,51 +1,22 @@
 import { expect, test } from 'vitest';
 
-import { type Card } from './cards';
 import {
-  addCards,
   addIds,
   cardNamesFrom,
-  cardsByName,
-  cardsNamed,
-  type CardsFile,
   DEFAULT_LIST_NAME,
-  indexByName,
   isCustomList,
   nameKey,
   newList,
+  pickCards,
   removeCard,
+  rowsByName,
 } from './customLists';
+import { newFilters } from './filters';
+import { type SearchRow } from './search';
 
-/** A card with nothing to it but what matching names looks at */
-function card(name: string, extra: Partial<Card> = {}): Card {
-  return {
-    oracle_id: name,
-    name,
-    images: [],
-    large_images: [],
-    art_box: null,
-    name_box: null,
-    name_text_boxes: [],
-    art: '',
-    artist: '',
-    art_from: null,
-    horizontal: [],
-    back: null,
-    spell: null,
-    halves: null,
-    type: 'card',
-    cost: null,
-    power_toughness: null,
-    creature_type: null,
-    colors: '',
-    mana_value: 1,
-    type_line: 'Instant',
-    legal_in: [],
-    first_printed: null,
-    edhrec_rank: null,
-    played: {},
-    ...extra,
-  };
+/** A row of the search file whose oracle id is its name, an instant legal in Modern */
+function row(name: string, legalIn = ['modern']): SearchRow {
+  return [name, name, '', 1, 'Instant', legalIn, null, null, {}];
 }
 
 test('a single name is one card', () => {
@@ -76,90 +47,57 @@ test('names compare without case, accents, curly apostrophes or spacing', () => 
 });
 
 test('a card is found by its full name or by either half', () => {
-  const borrower = card('Brazen Borrower // Petty Theft');
-  const byName = cardsByName([borrower]);
+  const borrower = row('Brazen Borrower // Petty Theft');
+  const byName = rowsByName([borrower, row('Lórien Revealed')]);
   expect(byName.get(nameKey('Brazen Borrower // Petty Theft'))).toBe(borrower);
   expect(byName.get(nameKey('brazen borrower'))).toBe(borrower);
   expect(byName.get(nameKey('Petty Theft'))).toBe(borrower);
+  expect(byName.get(nameKey('Lorien Revealed'))?.[1]).toBe('Lórien Revealed');
+  expect(byName.has(nameKey('Pyroblast'))).toBe(false);
 });
 
 test("a card's full name wins over another card's half", () => {
-  const fire = card('Fire');
-  const split = card('Fire // Ice');
-  expect(cardsByName([split, fire]).get(nameKey('Fire'))).toBe(fire);
+  const fire = row('Fire');
+  const split = row('Fire // Ice');
+  const byName = rowsByName([split, fire]);
+  expect(byName.get(nameKey('Fire'))).toBe(fire);
+  expect(byName.get(nameKey('Ice'))).toBe(split);
 });
 
-test("the index finds a card's file by its full name or by either half", () => {
-  const index = indexByName({
-    '0a': ['Brazen Borrower // Petty Theft'],
-    '1b': ['Lórien Revealed'],
+test('with no names, every card the filters pass is picked', () => {
+  const rows = [row('Counterspell'), row('Brainstorm', ['legacy']), row('Opt')];
+  const picked = pickCards(rows, rowsByName(rows), [], {
+    ...newFilters(null),
+    formats: ['modern'],
   });
-  expect(index.get(nameKey('Brazen Borrower // Petty Theft'))).toBe('0a');
-  expect(index.get(nameKey('petty theft'))).toBe('0a');
-  expect(index.get(nameKey('Lorien Revealed'))).toBe('1b');
-  expect(index.get(nameKey('Pyroblast'))).toBeUndefined();
+  expect(picked).toEqual({ ids: ['Counterspell', 'Opt'], unknown: [], leftOut: [] });
 });
 
-test("in the index too, a card's full name wins over another card's half", () => {
-  const index = indexByName({ '0a': ['Fire // Ice'], ff: ['Fire'] });
-  expect(index.get(nameKey('Fire'))).toBe('ff');
-  expect(index.get(nameKey('Ice'))).toBe('0a');
+test('names are picked in the order entered, sorted from the unknown and those filtered out', () => {
+  const rows = [row('Brainstorm', ['legacy']), row('Counterspell'), row('Lightning Bolt')];
+  const names = ['lightning bolt', 'Pyroblast', 'Brainstorm', 'Counterspell'];
+  const picked = pickCards(rows, rowsByName(rows), names, {
+    ...newFilters(null),
+    formats: ['modern'],
+  });
+  expect(picked.ids).toEqual(['Lightning Bolt', 'Counterspell']);
+  expect(picked.unknown).toEqual(['Pyroblast']);
+  expect(picked.leftOut).toEqual(['Brainstorm']);
 });
 
-test('only the files of the names entered are loaded, each once', async () => {
-  const files: Record<string, CardsFile> = {
-    '0a': { cards: [card('Counterspell'), card('Brazen Borrower // Petty Theft')] },
-    '1b': { cards: [card('Lightning Bolt')] },
-    ff: { cards: [card('Pyroblast')] },
-  };
-  const index = indexByName(
-    Object.fromEntries(Object.entries(files).map(([key, f]) => [key, f.cards.map((c) => c.name)])),
-  );
-  const loaded: string[] = [];
-  const known = await cardsNamed(
-    ['Counterspell', 'Petty Theft', 'Bolt', 'lightning bolt'],
-    index,
-    (key) => {
-      loaded.push(key);
-      return Promise.resolve(files[key]);
-    },
-  );
-  expect(loaded.sort()).toEqual(['0a', '1b']);
-  expect(known.get(nameKey('petty theft'))?.name).toBe('Brazen Borrower // Petty Theft');
-  expect(known.get(nameKey('Lightning Bolt'))?.name).toBe('Lightning Bolt');
-  expect(known.has(nameKey('Pyroblast'))).toBe(false);
+test('with no filters, every named card is picked', () => {
+  const rows = [row('Brainstorm', ['legacy']), row('Counterspell')];
+  const picked = pickCards(rows, rowsByName(rows), ['Brainstorm'], newFilters(null));
+  expect(picked.ids).toEqual(['Brainstorm']);
 });
 
-test('a file that fails to load fails the whole lookup', async () => {
-  const index = indexByName({ '0a': ['Counterspell'] });
-  await expect(
-    cardsNamed(['Counterspell'], index, () => Promise.reject(new Error('offline'))),
-  ).rejects.toThrow('offline');
+test('a card entered by two of its names is picked once', () => {
+  const rows = [row('Fire // Ice')];
+  const picked = pickCards(rows, rowsByName(rows), ['Fire', 'Ice'], newFilters(null));
+  expect(picked.ids).toEqual(['Fire // Ice']);
 });
 
-test('adding sorts the names into added, already there and unknown', () => {
-  const bolt = card('Lightning Bolt');
-  const spell = card('Counterspell');
-  const known = cardsByName([bolt, spell]);
-  const list = { ...newList('Burn'), ids: [bolt.oracle_id] };
-  const result = addCards(list, ['Counterspell', 'lightning bolt', 'Pyroblast'], known);
-  expect(result.list.ids).toEqual([bolt.oracle_id, spell.oracle_id]);
-  expect(result.added).toEqual(['Counterspell']);
-  expect(result.already).toEqual(['lightning bolt']);
-  expect(result.unknown).toEqual(['Pyroblast']);
-  // The list it was given stays as it was
-  expect(list.ids).toEqual([bolt.oracle_id]);
-});
-
-test('a card entered by two of its names is added once', () => {
-  const fireIce = card('Fire // Ice');
-  const result = addCards(newList('Burn'), ['Fire', 'Ice'], cardsByName([fireIce]));
-  expect(result.list.ids).toEqual([fireIce.oracle_id]);
-  expect(result.added).toEqual(['Fire']);
-  expect(result.already).toEqual(['Ice']);
-});
-
-test('adding by filters skips the cards the list has already', () => {
+test('adding skips the cards the list has already', () => {
   const list = { ...newList('Blue'), ids: ['b', 'a'] };
   const result = addIds(list, ['c', 'a', 'd']);
   expect(result.list.ids).toEqual(['b', 'a', 'c', 'd']);
@@ -182,6 +120,6 @@ test('removing a card leaves the others in their order', () => {
 
 test("a list saved with its cards' data, before lists kept only ids, is passed over", () => {
   expect(isCustomList(newList('Burn'))).toBe(true);
-  expect(isCustomList({ id: 'a', name: 'Burn', cards: [card('Lightning Bolt')] })).toBe(false);
+  expect(isCustomList({ id: 'a', name: 'Burn', cards: [{ name: 'Lightning Bolt' }] })).toBe(false);
   expect(isCustomList({ id: 'a', name: 'Burn', ids: [1, 2] })).toBe(false);
 });
