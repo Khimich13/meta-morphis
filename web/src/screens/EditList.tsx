@@ -80,8 +80,10 @@ export default function EditList({
   // A new list's name, made with it when the first cards are added;
   // blank until the player gives one
   const [newName, setNewName] = useState('');
-  // The name as typed while renaming; null the rest of the time
-  const [renaming, setRenaming] = useState<string | null>(null);
+  // The name as typed while renaming; null the rest of the time. A new
+  // list opens with it on, blank, as naming it is the first thing to do;
+  // left blank, the list is named as it would be without (see add)
+  const [renaming, setRenaming] = useState<string | null>(target === null ? '' : null);
   // A rename or a card taken out that the device couldn't save
   const [changeFailed, setChangeFailed] = useState(false);
 
