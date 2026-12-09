@@ -241,14 +241,20 @@ function freeName(lists: readonly CustomList[], given: GivenName): string {
 }
 
 /**
- * A new, empty list; its name as listName keeps it, and an empty or blank
+ * The name a new list gets: as listName keeps it, and an empty or blank
  * one becomes DEFAULT_LIST_NAME. A name one of the lists has already gets
  * a number: the player's own names are refused before this (see
  * nameTaken), so it is one the app made, the default or the filters'.
+ * A new list's edit screen shows it before the list is made.
  */
-export function newList(name: GivenName, lists: readonly CustomList[] = []): CustomList {
+export function newListName(name: GivenName, lists: readonly CustomList[] = []): string {
   const given = typeof name === 'string' && listName(name) === '' ? DEFAULT_LIST_NAME : name;
-  return { id: newListId(), name: freeName(lists, given), ids: [] };
+  return freeName(lists, given);
+}
+
+/** A new, empty list, named as newListName says */
+export function newList(name: GivenName, lists: readonly CustomList[] = []): CustomList {
+  return { id: newListId(), name: newListName(name, lists), ids: [] };
 }
 
 /** An id for a new list of the player's */

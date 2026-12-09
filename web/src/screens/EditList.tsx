@@ -11,10 +11,10 @@ import {
   cardNamesFrom,
   type CustomList,
   DEFAULT_LIST_NAME,
-  type GivenName,
   listName,
   nameTaken,
   newList,
+  newListName,
   pickCards,
   removeCard,
   rowsByName,
@@ -84,9 +84,9 @@ export default function EditList({
   // blank until the player gives one
   const [newName, setNewName] = useState('');
   // The name as typed while renaming; null the rest of the time. A new
-  // list opens with it on, blank, as naming it is the first thing to do;
-  // left blank, the list is named as it would be without (see add)
-  const [renaming, setRenaming] = useState<string | null>(target === null ? '' : null);
+  // list opens without it: the name it would get shows in the title
+  // instead (see suggested), for the player to change if they like
+  const [renaming, setRenaming] = useState<string | null>(null);
   // A rename or a card taken out that the device couldn't save
   const [changeFailed, setChangeFailed] = useState(false);
 
@@ -136,7 +136,19 @@ export default function EditList({
     [atHand, search.rows],
   );
 
-  const title = list?.name ?? (newName || 'New list');
+  // The name a new list gets when the player gives none, shown in the
+  // title until they do, so Add never names it by surprise: after the
+  // filters with no names entered, as the list is just what they pass
+  // ("Pauper-legal blue instants"), else DEFAULT_LIST_NAME. Made as Add
+  // makes it, a number and all when another list has it.
+  const suggested =
+    list === null
+      ? newListName(
+          names.length === 0 ? (room) => describe(filters, room) : DEFAULT_LIST_NAME,
+          lists,
+        )
+      : null;
+  const title = list?.name ?? (newName || suggested || DEFAULT_LIST_NAME);
 
   // The cards Add would add, while the card list shows them; null the
   // rest of the time
@@ -157,9 +169,14 @@ export default function EditList({
     else if (given !== list.name) change({ ...list, name: given });
   }
 
-  /** The list to add to: this one, or a new one with the name given, or else this */
-  function addingTo(unnamed: GivenName): CustomList {
-    return list ?? newList(newName || unnamed, lists);
+  /**
+   * The list to add to: this one, or a new one with the name in the
+   * title. A name still in the field counts too: a tap on Add ends the
+   * field, but Add may act before the screen sees that.
+   */
+  function addingTo(): CustomList {
+    const typed = renaming === null ? '' : listName(renaming);
+    return list ?? newList(typed !== '' && !nameTaken(lists, typed) ? typed : title, lists);
   }
 
   /** Saves the list the cards were added to, and says what was added */
@@ -178,12 +195,7 @@ export default function EditList({
 
   function add() {
     if (picked === null) return;
-    // A new list made from filters alone is named after them, in the
-    // room a name has
-    const added = addIds(
-      addingTo(names.length === 0 ? (room) => describe(filters, room) : DEFAULT_LIST_NAME),
-      picked.ids,
-    );
+    const added = addIds(addingTo(), picked.ids);
     save({ ...added, unknown: picked.unknown, leftOut: picked.leftOut.length });
     setText('');
   }
@@ -210,16 +222,22 @@ export default function EditList({
       <header>
         <ScreenTitle
           title={title}
+          suggested={list === null && newName === ''}
           onBack={onBack}
           slides
           field={
             renaming === null ? null : (
               <NameField
                 value={renaming}
+                // A new list's field shows the name it gets if left blank
+                placeholder={suggested ?? undefined}
                 taken={nameTaken(lists, renaming, listId)}
                 onChange={setRenaming}
                 onDone={rename}
-                onCancel={() => setRenaming(null)}
+                // A new list has no name to go back to, so leaving its
+                // field any way at all keeps what was typed: a tap on the
+                // filters or Add mustn't lose it
+                onCancel={list === null ? () => rename(renaming) : () => setRenaming(null)}
               />
             )
           }

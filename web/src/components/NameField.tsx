@@ -28,12 +28,15 @@ const TAP_MOVE = 10;
  */
 export default function NameField({
   value,
+  placeholder = 'List name',
   taken,
   onChange,
   onDone,
   onCancel,
 }: {
   value: string;
+  /** What shows while the field is blank */
+  placeholder?: string;
   /** Another list has the name typed (see nameTaken) */
   taken: boolean;
   onChange: (typed: string) => void;
@@ -89,7 +92,7 @@ export default function NameField({
     <div ref={box} className={`name-field${taken ? ' taken' : ''}`}>
       <input
         aria-label="List name"
-        placeholder="List name"
+        placeholder={placeholder}
         value={value}
         aria-invalid={taken}
         aria-describedby={taken ? warning : undefined}

@@ -23,6 +23,13 @@
   text-overflow: ellipsis;
 }
 
+/* A name the app suggests: dimmer than one given, though not as faint as
+   a field's hint (see .form-screen ::placeholder in App.css), as it is
+   read as the title until the player gives their own */
+.screen-title h1.suggested {
+  color: color-mix(in srgb, currentColor 55%, transparent);
+}
+
 .screen-title .back {
   flex: none;
   width: 44px;

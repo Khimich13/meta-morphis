@@ -10,6 +10,7 @@ import {
   nameTaken,
   nameKey,
   newList,
+  newListName,
   pickCards,
   removeCard,
   rowsByName,
@@ -159,6 +160,13 @@ test("a name another list has is taken, capitals or not, but not the renamed lis
   expect(nameTaken(lists, ' burn ')).toBe(true);
   expect(nameTaken(lists, 'Burn 2')).toBe(false);
   expect(nameTaken(lists, 'BURN', 'burn')).toBe(false);
+});
+
+test("a new list's name is known before the list is made, as its edit screen shows it", () => {
+  const first = newList('', []);
+  expect(newListName('', [first])).toBe(`${DEFAULT_LIST_NAME} (2)`);
+  expect(newList(newListName('', [first]), [first]).name).toBe(`${DEFAULT_LIST_NAME} (2)`);
+  expect(newListName((room) => 'c'.repeat(room))).toBe('c'.repeat(MAX_NAME_LENGTH));
 });
 
 test('a new list gets a number after a name another list has', () => {

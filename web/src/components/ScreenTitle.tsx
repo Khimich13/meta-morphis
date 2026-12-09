@@ -9,12 +9,18 @@ import './ScreenTitle.css';
 
 export default function ScreenTitle({
   title,
+  suggested = false,
   onBack,
   slides = false,
   field,
   end,
 }: {
   title: string;
+  /**
+   * The title is the app's suggestion, not yet the player's choice: a
+   * new list's name made from its filters. Drawn dimmer, like a hint.
+   */
+  suggested?: boolean;
   /** None on a screen there is no going back from: the first one a new player sees */
   onBack: (() => void) | null;
   /**
@@ -43,7 +49,7 @@ export default function ScreenTitle({
         </button>
       )}
       {field ?? (
-        <h1 ref={heading}>
+        <h1 ref={heading} className={suggested ? 'suggested' : undefined}>
           {/* What slides when the name is too long (see useSlideWhenLong) */}
           <span>{title}</span>
         </h1>

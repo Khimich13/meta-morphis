@@ -59,8 +59,9 @@
   font-weight: bold;
 }
 
-/* The hint in a new list's blank name: the size and weight of the form's
-   other hints, not the title's, so it doesn't pass for a name given */
+/* The name a new list gets when its field is left blank: the size and
+   weight of the form's other hints, not the title's, so it doesn't pass
+   for a name given, and more of a long one shows */
 .edit-list .name-field ::placeholder {
   font-size: 16px;
   font-weight: normal;
