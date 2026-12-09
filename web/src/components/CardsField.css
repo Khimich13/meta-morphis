@@ -1,0 +1,38 @@
+/* The box, and the list of names under it, over the filters below */
+.cards-field {
+  position: relative;
+}
+
+/* In the box's frame and color, with a shadow to lift it off the
+   screen, as a dropdown's list (see Dropdown.css). Its greatest height
+   is set as it opens (see CardsField): past it, the rows scroll. */
+.name-suggestions {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 0;
+  right: 0;
+  z-index: 10;
+  box-sizing: border-box;
+  margin: 0;
+  padding: 4px 0;
+  list-style: none;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border: 2px solid color-mix(in srgb, currentColor 30%, transparent);
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--page) 50%, Canvas);
+  box-shadow: 0 8px 24px rgb(0 0 0 / 25%);
+}
+
+/* A row for each name, the full width, 44px high to tap comfortably */
+.name-suggestions button {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  min-height: 44px;
+  padding: 0 14px;
+  border: none;
+  border-radius: 0;
+  font-size: 16px;
+  text-align: left;
+}

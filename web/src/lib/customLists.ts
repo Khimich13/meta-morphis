@@ -86,16 +86,28 @@ const HEADINGS = new Set([
 export function cardNamesFrom(text: string): string[] {
   const names = new Map<string, string>();
   for (const line of text.split('\n')) {
-    let name = line.trim();
-    const counted = /^\d+x?\s+/i.test(name);
-    name = name.replace(/^\d+x?\s+/i, '');
-    // From the set code to the end of the line: "(MH2) 123 *F*"
-    name = name.replace(/\s+\([a-z0-9]{2,6}\)(\s.*)?$/i, '').trim();
-    if (name === '' || name.endsWith(':')) continue;
-    if (!counted && HEADINGS.has(nameKey(name))) continue;
-    if (!names.has(nameKey(name))) names.set(nameKey(name), name);
+    const name = nameInLine(line)?.name;
+    if (name !== undefined && !names.has(nameKey(name))) names.set(nameKey(name), name);
   }
   return [...names.values()];
+}
+
+/**
+ * One line of what the player entered: its count as written ("4 ",
+ * "4x ", or "" when it has none) and the card's name, without a set code
+ * after it. Null for a line with no card: blank, or a heading.
+ */
+export function nameInLine(line: string): { count: string; name: string } | null {
+  const trimmed = line.trim();
+  const count = /^\d+x?\s+/i.exec(trimmed)?.[0] ?? '';
+  // From the set code to the end of the line: "(MH2) 123 *F*"
+  const name = trimmed
+    .slice(count.length)
+    .replace(/\s+\([a-z0-9]{2,6}\)(\s.*)?$/i, '')
+    .trim();
+  if (name === '' || name.endsWith(':')) return null;
+  if (count === '' && HEADINGS.has(nameKey(name))) return null;
+  return { count, name };
 }
 
 /**

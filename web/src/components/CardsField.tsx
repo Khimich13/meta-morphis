@@ -1,0 +1,158 @@
+// A list's Cards box, on its edit screen: one card a line, or a pasted
+// decklist. While a name is being typed, the full names it could be show
+// in a list under the box; a tap on one puts it in the line.
+
+import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
+
+import { lineAt, type NameIndex, suggestNames, withName } from '../lib/nameSuggestions';
+import './CardsField.css';
+
+export default function CardsField({
+  text,
+  names,
+  onChange,
+}: {
+  text: string;
+  /** Every card's name; null until the search file has come in */
+  names: NameIndex | null;
+  onChange: (text: string) => void;
+}) {
+  const field = useRef<HTMLDivElement>(null);
+  const box = useRef<HTMLTextAreaElement>(null);
+  const list = useRef<HTMLUListElement>(null);
+  const id = useId();
+  // Where the caret is while the box is being typed in; null when it
+  // isn't, or a run of text is selected, or Escape put the list away
+  const [caret, setCaret] = useState<number | null>(null);
+  // A finger or mouse is down on the list: the box losing focus to it
+  // then doesn't close the list before the tap has picked a name
+  const pressing = useRef(false);
+  // Where the caret goes once a name picked is in the box
+  const placeCaret = useRef<number | null>(null);
+
+  const line = caret === null ? null : lineAt(text, caret);
+  // Looked for again each time the box changes: about a millisecond
+  const suggested = names === null || line === null ? [] : suggestNames(names, line.name);
+  const shown = suggested.length > 0;
+
+  /** Follows the caret as the player types, taps or moves it */
+  function follow(field: HTMLTextAreaElement) {
+    setCaret(field.selectionStart === field.selectionEnd ? field.selectionStart : null);
+  }
+
+  function pick(name: string) {
+    pressing.current = false;
+    if (line === null) return;
+    const picked = withName(text, line, name);
+    placeCaret.current = picked.caret;
+    setCaret(picked.caret);
+    onChange(picked.text);
+  }
+
+  // Once the name picked is in the box: the caret after it, and the box
+  // focused, in case the tap took its focus away (the keyboard stays up
+  // or comes back for the next name)
+  useLayoutEffect(() => {
+    const field = box.current;
+    const at = placeCaret.current;
+    if (field === null || at === null) return;
+    placeCaret.current = null;
+    field.focus();
+    field.setSelectionRange(at, at);
+  }, [text]);
+
+  // A tap anywhere else closes the list, as it does a dropdown's: in
+  // case the box lost its focus to a press on the list that picked
+  // nothing, the box's own blur having let the list be
+  useEffect(() => {
+    if (!shown) return;
+    const closeOutside = (event: PointerEvent) => {
+      if (!field.current?.contains(event.target as Node)) setCaret(null);
+    };
+    document.addEventListener('pointerdown', closeOutside);
+    return () => document.removeEventListener('pointerdown', closeOutside);
+  }, [shown]);
+
+  // No taller than the room above the phone's keyboard (the part of the
+  // screen still seen, visualViewport): past it, the rows scroll
+  useLayoutEffect(() => {
+    const shownList = list.current;
+    const seen = window.visualViewport;
+    if (!shown || shownList === null) return;
+    const fit = () => {
+      const bottom = seen === null ? innerHeight : seen.offsetTop + seen.height;
+      const room = bottom - shownList.getBoundingClientRect().top - 8;
+      // Two rows at least, even under the keyboard: the page can scroll to them
+      shownList.style.maxHeight = `${Math.max(room, 88)}px`;
+    };
+    fit();
+    seen?.addEventListener('resize', fit);
+    return () => seen?.removeEventListener('resize', fit);
+  }, [shown]);
+
+  return (
+    <div className="cards-field" ref={field}>
+      {/* No hint above the box: the placeholder says one card a line or a
+          decklist, and with the box empty the Add button counts every card
+          the filters match. No example cards in it: they could pass for
+          cards already entered, above an Add that counts thousands */}
+      <label>
+        Cards
+        <textarea
+          ref={box}
+          value={text}
+          rows={5}
+          placeholder="One card a line, or paste a whole decklist"
+          autoCapitalize="off"
+          autoCorrect="off"
+          spellCheck={false}
+          aria-autocomplete="list"
+          aria-controls={shown ? id : undefined}
+          aria-expanded={shown}
+          onChange={(event) => {
+            onChange(event.target.value);
+            follow(event.target);
+          }}
+          onSelect={(event) => follow(event.currentTarget)}
+          onBlur={() => {
+            if (!pressing.current) setCaret(null);
+          }}
+          onKeyDown={(event) => {
+            if (event.key === 'Escape' && shown) {
+              event.preventDefault();
+              setCaret(null);
+            }
+          }}
+        />
+      </label>
+      {shown && (
+        <ul
+          ref={list}
+          id={id}
+          className="name-suggestions"
+          aria-label="Cards it could be"
+          onPointerDown={() => {
+            pressing.current = true;
+          }}
+          // A mouse's press would take the box's focus: kept, so the
+          // caret stays where the name goes
+          onMouseDown={(event) => event.preventDefault()}
+          // Scrolled rather than tapped: the list closes if the box has
+          // lost its focus meanwhile
+          onPointerCancel={() => {
+            pressing.current = false;
+            if (document.activeElement !== box.current) setCaret(null);
+          }}
+        >
+          {suggested.map((name) => (
+            <li key={name}>
+              <button type="button" onClick={() => pick(name)}>
+                {name}
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}

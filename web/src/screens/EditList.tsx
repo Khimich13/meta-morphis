@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 
+import CardsField from '../components/CardsField';
 import FilterFields from '../components/FilterFields';
 import ListMenu from '../components/ListMenu';
 import NameField from '../components/NameField';
@@ -20,6 +21,7 @@ import {
 } from '../lib/customLists';
 import { describe, newFilters } from '../lib/filters';
 import { CARD_LIST_PAGE, type LoadedCards, useCards } from '../lib/loadedCards';
+import { nameIndex } from '../lib/nameSuggestions';
 import { type Progress } from '../lib/progress';
 import { loadSearchFile, type SearchRow } from '../lib/search';
 import CardList from './CardList';
@@ -108,6 +110,11 @@ export default function EditList({
   const search = useSearchRows();
   const byName = useMemo(
     () => (search.rows === null ? null : rowsByName(search.rows)),
+    [search.rows],
+  );
+  // The full names suggested as a name is typed in the Cards box
+  const suggestFrom = useMemo(
+    () => (search.rows === null ? null : nameIndex(search.rows)),
     [search.rows],
   );
   const names = useMemo(() => cardNamesFrom(text), [text]);
@@ -234,22 +241,7 @@ export default function EditList({
         </p>
       )}
 
-      {/* No hint above the box: the placeholder says one card a line or a
-          decklist, and with the box empty the Add button counts every card
-          the filters match. No example cards in it: they could pass for
-          cards already entered, above an Add that counts thousands */}
-      <label>
-        Cards
-        <textarea
-          value={text}
-          rows={5}
-          placeholder="One card a line, or paste a whole decklist"
-          autoCapitalize="off"
-          autoCorrect="off"
-          spellCheck={false}
-          onChange={(event) => setText(event.target.value)}
-        />
-      </label>
+      <CardsField text={text} names={suggestFrom} onChange={setText} />
 
       <FilterFields
         formats={formats}
