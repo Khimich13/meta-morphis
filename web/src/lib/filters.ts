@@ -244,12 +244,49 @@ const TYPE_PLURALS: Record<CardType, string> = {
 };
 
 /**
+ * Filters with fewer details for a list's name, each step leaving out
+ * one more of those that matter least: which formats the cards aren't
+ * legal in, their mana values, the colors and types left out ("nonblue,
+ * noncreature"), the formats they are legal in, their colors, their types
+ */
+const LESS_DETAIL: ((filters: Filters) => Filters)[] = [
+  (filters) => ({ ...filters, formatsLeftOut: [] }),
+  (filters) => ({ ...filters, manaValues: [] }),
+  (filters) => ({ ...filters, colorsLeftOut: [], typesLeftOut: [] }),
+  (filters) => ({ ...filters, formats: [] }),
+  (filters) => ({ ...filters, colors: [] }),
+  (filters) => ({ ...filters, types: [] }),
+];
+
+/**
  * A name for a list with these filters, which a new one gets when the
  * player leaves its name empty: "Pauper-legal blue instants", "Pioneer-legal
  * red or green creatures", "Modern- or Pauper-legal lands", "Modern-legal
- * cards not legal in Standard", "Every card, mana value 0, 1 or 2"
+ * cards not legal in Standard", "Every card, mana value 0, 1 or 2".
+ *
+ * No longer than `room` letters (a list's name has MAX_NAME_LENGTH in
+ * customLists.ts), and never cut off with "…": a name too long says
+ * "MV" for mana value, then leaves out details (see LESS_DETAIL) until it
+ * fits. Still true of every card in the list, only less exact:
+ * "Pauper-legal white or blue creatures" for those of mana value 1 alone.
+ * The list's cards are the filters' all the same.
  */
-export function describe(filters: Filters): string {
+export function describe(filters: Filters, room = Infinity): string {
+  const fits = (name: string) => [...name].length <= room;
+  let name = nameOf(filters, 'mana value');
+  if (fits(name)) return name;
+  let less = filters;
+  name = nameOf(less, 'MV');
+  for (const step of LESS_DETAIL) {
+    if (fits(name)) break;
+    less = step(less);
+    name = nameOf(less, 'MV');
+  }
+  return name;
+}
+
+/** describe's name with every detail of the filters, its mana values after `manaValue` */
+function nameOf(filters: Filters, manaValue: string): string {
   const { formats, formatsLeftOut, manaValues } = filters;
   let name = cardWords(filters);
   if (formats.length > 0) {
@@ -259,7 +296,7 @@ export function describe(filters: Filters): string {
     name = `${joinOr(labels)}-legal ${name}`;
   } else if (name === 'cards' && formatsLeftOut.length === 0) name = 'every card';
   if (formatsLeftOut.length > 0) name += ` not legal in ${joinOr(formatsLeftOut.map(formatLabel))}`;
-  if (manaValues.length > 0) name += `, mana value ${joinOr(manaValues.map(manaValueLabel))}`;
+  if (manaValues.length > 0) name += `, ${manaValue} ${joinOr(manaValues.map(manaValueLabel))}`;
   return name.charAt(0).toUpperCase() + name.slice(1);
 }
 

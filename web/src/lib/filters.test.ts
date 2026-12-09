@@ -1,6 +1,8 @@
 import { expect, test } from 'vitest';
 
 import {
+  type CardType,
+  type Color,
   type ColorChoice,
   colorsSummary,
   cycleColor,
@@ -15,6 +17,7 @@ import {
   matchingIds,
   newFilters,
   toggle,
+  TYPES,
   typesSummary,
 } from './filters';
 import { type SearchRow } from './search';
@@ -256,6 +259,46 @@ test('a list is named after its filters', () => {
   expect(describe(only({ formatsLeftOut: ['standard'], manaValues: [1] }))).toBe(
     'Cards not legal in Standard, mana value 1',
   );
+});
+
+test('a name too long for its room leaves out the details that matter least', () => {
+  const whiteOnes = {
+    ...newFilters('pauper'),
+    colors: ['W' as const],
+    types: ['creature' as const],
+  };
+  // Whole when it fits
+  expect(describe({ ...whiteOnes, manaValues: [1] }, 42)).toBe(
+    'Pauper-legal white creatures, mana value 1',
+  );
+  // Else "MV" first
+  expect(describe({ ...whiteOnes, manaValues: [1] }, 40)).toBe(
+    'Pauper-legal white creatures, MV 1',
+  );
+  // Then the formats left out, then the mana values
+  const notStandard = { ...whiteOnes, formatsLeftOut: ['standard'], manaValues: [1, 2] };
+  expect(describe(notStandard)).toBe(
+    'Pauper-legal white creatures not legal in Standard, mana value 1 or 2',
+  );
+  expect(describe(notStandard, 40)).toBe('Pauper-legal white creatures, MV 1 or 2');
+  expect(describe(notStandard, 30)).toBe('Pauper-legal white creatures');
+  // Then the colors and types left out, the formats, the colors
+  const many = {
+    formats: ['modern', 'pioneer', 'pauper'],
+    formatsLeftOut: [],
+    colors: ['W', 'U', 'B'] as Color[],
+    colorsLeftOut: ['R'] as Color[],
+    types: ['creature', 'sorcery'] as CardType[],
+    typesLeftOut: ['land'] as CardType[],
+    manaValues: [],
+  };
+  expect(describe(many, 80)).toBe(
+    'Modern-, Pioneer- or Pauper-legal white, blue or black creatures or sorceries',
+  );
+  expect(describe(many, 50)).toBe('White, blue or black creatures or sorceries');
+  expect(describe(many, 40)).toBe('Creatures or sorceries');
+  // At least "Every card", which leaves nothing out
+  expect(describe({ ...many, types: [...TYPES] }, 10)).toBe('Every card');
 });
 
 test('tapping a value takes it out or puts it in, in the order of all values', () => {

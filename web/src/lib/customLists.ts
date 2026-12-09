@@ -26,17 +26,26 @@ export const DEFAULT_LIST_NAME = 'My list';
 
 /**
  * The longest a list's name can be, in letters: room for a deck's name
- * ("Mono-Red Aggro (sideboard)"), and short enough that every place
- * showing it has room for all or most of it
+ * ("Mono-Red Aggro (sideboard)") and most names made from the filters
+ * ("Pauper-legal white creatures, mana value 1"). Where a name has too
+ * little room on the screen it slides to show the rest (see
+ * useSlideWhenLong in oneLine.ts), so a long one costs only the time to
+ * read it.
  */
-export const MAX_NAME_LENGTH = 30;
+export const MAX_NAME_LENGTH = 40;
+
+/**
+ * A new list's name: as the player gave it, or made to fit the room
+ * given, in letters (see describe in filters.ts)
+ */
+export type GivenName = string | ((room: number) => string);
 
 /**
  * A name as a list keeps it: without spaces at either end, and no longer
- * than MAX_NAME_LENGTH (or the room given). The name field stops typing
- * there already; a name made from the filters (see describe in
- * filters.ts) can run longer, and is cut at a word's end with "…". Empty
- * when only spaces were given.
+ * than MAX_NAME_LENGTH (or the room given), cut at a word's end with "…".
+ * The name field stops typing there already, and a name made from the
+ * filters fits the room it is given (see GivenName). Empty when only
+ * spaces were given.
  */
 export function listName(given: string, room = MAX_NAME_LENGTH): string {
   const name = given.trim();
@@ -44,9 +53,13 @@ export function listName(given: string, room = MAX_NAME_LENGTH): string {
   const letters = [...name];
   if (letters.length <= room) return name;
   const cut = letters.slice(0, room - 1).join('');
-  // At the last word's end, unless that would lose more than half the room
+  // A word the cut ends with is whole when a space or comma follows it,
+  // in the cut or just past it: "white creatures," keeps "creatures"
+  const whole = /[\s,]$/.test(cut) || /[\s,]/.test(letters[room - 1]);
+  // Otherwise cut at the last word's end, unless that would lose more
+  // than half the room
   const space = cut.lastIndexOf(' ');
-  const words = space > cut.length / 2 ? cut.slice(0, space) : cut;
+  const words = !whole && space > cut.length / 2 ? cut.slice(0, space) : cut;
   return `${words.replace(/[\s,]+$/, '')}…`;
 }
 
@@ -201,13 +214,16 @@ export function nameTaken(
 
 /**
  * A name no other list has: the one given, or with a number after it
- * ("My list 2"), cut shorter to leave room for the number
+ * ("My list (2)"), cut shorter to leave room for the number. In
+ * brackets, so it isn't read as part of a name that ends in a number:
+ * "Pauper-legal creatures, MV 1 (2)", not "MV 1 2".
  */
-function freeName(lists: readonly CustomList[], given: string): string {
-  let name = listName(given);
+function freeName(lists: readonly CustomList[], given: GivenName): string {
+  const inRoom = (room: number) => listName(typeof given === 'string' ? given : given(room), room);
+  let name = inRoom(MAX_NAME_LENGTH);
   for (let number = 2; nameTaken(lists, name); number++) {
-    const end = ` ${number}`;
-    name = `${listName(given, MAX_NAME_LENGTH - end.length)}${end}`;
+    const end = ` (${number})`;
+    name = `${inRoom(MAX_NAME_LENGTH - end.length)}${end}`;
   }
   return name;
 }
@@ -218,8 +234,8 @@ function freeName(lists: readonly CustomList[], given: string): string {
  * a number: the player's own names are refused before this (see
  * nameTaken), so it is one the app made, the default or the filters'.
  */
-export function newList(name: string, lists: readonly CustomList[] = []): CustomList {
-  const given = listName(name) === '' ? DEFAULT_LIST_NAME : name;
+export function newList(name: GivenName, lists: readonly CustomList[] = []): CustomList {
+  const given = typeof name === 'string' && listName(name) === '' ? DEFAULT_LIST_NAME : name;
   return { id: newListId(), name: freeName(lists, given), ids: [] };
 }
 

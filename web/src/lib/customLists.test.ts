@@ -119,16 +119,26 @@ test("a long name is cut at a word's end with an ellipsis", () => {
   expect(listName(' Mono-Red Aggro (sideboard) ')).toBe('Mono-Red Aggro (sideboard)');
   expect(listName('a'.repeat(MAX_NAME_LENGTH))).toBe('a'.repeat(MAX_NAME_LENGTH));
   expect(listName('Modern- or Pauper-legal blue or red noncreature, nonland cards')).toBe(
-    'Modern- or Pauper-legal blue…',
+    'Modern- or Pauper-legal blue or red…',
   );
   // Not ending in a comma before the "…"
-  expect(listName('Blue or red noncreatures, mana value 2')).toBe('Blue or red noncreatures…');
+  expect(listName('Pauper-legal blue or red noncreatures, mana value 2')).toBe(
+    'Pauper-legal blue or red noncreatures…',
+  );
+  // A word the room ends with, a comma after it, is whole and kept
+  expect(listName('Modern- or Pauper-legal blue creatures, mana value 1')).toBe(
+    'Modern- or Pauper-legal blue creatures…',
+  );
+  // So is one with a space just past the room
+  expect(listName('Modern- or Pauper-legal white creatures and more')).toBe(
+    'Modern- or Pauper-legal white creatures…',
+  );
   // One long word: cut where the room ends
   expect(listName('a'.repeat(50))).toBe(`${'a'.repeat(MAX_NAME_LENGTH - 1)}…`);
   // An emoji counts as one letter and is never cut in half
   expect([...listName('🔥'.repeat(50))]).toHaveLength(MAX_NAME_LENGTH);
   expect(newList('Modern- or Pauper-legal blue or red noncreature cards').name).toBe(
-    'Modern- or Pauper-legal blue…',
+    'Modern- or Pauper-legal blue or red…',
   );
 });
 
@@ -154,11 +164,15 @@ test("a name another list has is taken, capitals or not, but not the renamed lis
 test('a new list gets a number after a name another list has', () => {
   const first = newList('', []);
   const second = newList('  ', [first]);
-  expect(second.name).toBe(`${DEFAULT_LIST_NAME} 2`);
-  expect(newList('my list', [first, second]).name).toBe(`my list 3`);
+  expect(second.name).toBe(`${DEFAULT_LIST_NAME} (2)`);
+  expect(newList('my list', [first, second]).name).toBe(`my list (3)`);
   // A long name is cut shorter to leave room for the number
   const long = 'Modern- or Pauper-legal blue or red noncreature cards';
   const cut = newList(long);
-  expect(cut.name).toBe('Modern- or Pauper-legal blue…');
-  expect(newList(long, [cut]).name).toBe('Modern- or Pauper-legal… 2');
+  expect(cut.name).toBe('Modern- or Pauper-legal blue or red…');
+  expect(newList(long, [cut]).name).toBe('Modern- or Pauper-legal blue or red… (2)');
+  // A name made to fit is made for the room the number leaves
+  const made = (room: number) => (room >= 40 ? 'a'.repeat(40) : 'b'.repeat(room));
+  expect(newList(made).name).toBe('a'.repeat(40));
+  expect(newList(made, [newList(made)]).name).toBe(`${'b'.repeat(36)} (2)`);
 });

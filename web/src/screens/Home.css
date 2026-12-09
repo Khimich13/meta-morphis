@@ -41,7 +41,7 @@
   opacity: 0.7;
 }
 
-/* What is being learned: a list's name is 30 letters at most (see
+/* What is being learned: a list's name is 40 letters at most (see
    listName in customLists.ts), two lines at most here, ending in "…"
    should a wide font need more. A name of one long word breaks where the
    line ends rather than running past the screen's edge. */

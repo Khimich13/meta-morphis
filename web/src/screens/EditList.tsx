@@ -10,6 +10,7 @@ import {
   cardNamesFrom,
   type CustomList,
   DEFAULT_LIST_NAME,
+  type GivenName,
   listName,
   nameTaken,
   newList,
@@ -150,7 +151,7 @@ export default function EditList({
   }
 
   /** The list to add to: this one, or a new one with the name given, or else this */
-  function addingTo(unnamed: string): CustomList {
+  function addingTo(unnamed: GivenName): CustomList {
     return list ?? newList(newName || unnamed, lists);
   }
 
@@ -170,9 +171,10 @@ export default function EditList({
 
   function add() {
     if (picked === null) return;
-    // A new list made from filters alone is named after them
+    // A new list made from filters alone is named after them, in the
+    // room a name has
     const added = addIds(
-      addingTo(names.length === 0 ? describe(filters) : DEFAULT_LIST_NAME),
+      addingTo(names.length === 0 ? (room) => describe(filters, room) : DEFAULT_LIST_NAME),
       picked.ids,
     );
     save({ ...added, unknown: picked.unknown, leftOut: picked.leftOut.length });
