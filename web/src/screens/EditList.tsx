@@ -1,10 +1,10 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 
 import FilterFields from '../components/FilterFields';
 import ListMenu from '../components/ListMenu';
 import NameField from '../components/NameField';
 import ScreenTitle from '../components/ScreenTitle';
-import { cardCount } from '../lib/cards';
+import { type Card, cardCount } from '../lib/cards';
 import {
   addIds,
   cardNamesFrom,
@@ -16,8 +16,10 @@ import {
   rowsByName,
 } from '../lib/customLists';
 import { describe, newFilters } from '../lib/filters';
-import { type LoadedCards } from '../lib/loadedCards';
+import { CARD_LIST_PAGE, type LoadedCards, useCards } from '../lib/loadedCards';
+import { type Progress } from '../lib/progress';
 import { loadSearchFile, type SearchRow } from '../lib/search';
+import CardList from './CardList';
 import './EditList.css';
 
 interface EditListProps {
@@ -27,6 +29,8 @@ interface EditListProps {
   target: string | null;
   /** Cards' data as loaded so far, where the list finds its cards' names */
   loaded: LoadedCards;
+  /** For how each card is doing, as the card list shows it */
+  progress: Progress;
   /** The formats filters can take cards from */
   formats: string[];
   /** Saves the list, new or changed; false when the device couldn't */
@@ -51,14 +55,19 @@ interface Result {
 /** A new list's cards, before it has any */
 const NO_IDS: readonly string[] = [];
 
+/** The card list's cards before its first page has loaded */
+const NO_CARDS: readonly Card[] = [];
+
 /**
  * One of the player's own lists, or a new one: renaming it, adding cards
- * by their names, by filters or both, taking cards out, deleting it
+ * by their names, by filters or both, seeing those cards before adding
+ * them, taking cards out, deleting it
  */
 export default function EditList({
   lists,
   target,
   loaded,
+  progress,
   formats,
   onSave,
   onOpen,
@@ -119,6 +128,10 @@ export default function EditList({
 
   const title = list?.name ?? (newName || 'New list');
 
+  // The cards Add would add, while the card list shows them; null the
+  // rest of the time
+  const seen = useSeenCards(loaded);
+
   /** Saves a rename or a card taken out; what the last add did no longer holds */
   function change(changed: CustomList) {
     setResult(null);
@@ -162,6 +175,23 @@ export default function EditList({
     );
     save({ ...added, unknown: picked.unknown, leftOut: picked.leftOut.length });
     setText('');
+  }
+
+  // Shown in the form's place rather than as a screen of App's, so the
+  // names entered, the filters and the rest of the form are still here
+  // when the player comes back
+  if (seen.ids !== null) {
+    return (
+      <CardList
+        title={`Cards to add to ${title}`}
+        decksTo={null}
+        cards={seen.cards}
+        total={seen.ids.length}
+        onMore={seen.showMore}
+        progress={progress}
+        onBack={seen.close}
+      />
+    );
   }
 
   return (
@@ -230,13 +260,25 @@ export default function EditList({
       />
       {/* With names entered, Add works even when none is a card, so the
           result can say which names weren't found */}
-      <button
-        className="primary"
-        disabled={picked === null || (picked.ids.length === 0 && names.length === 0)}
-        onClick={add}
-      >
-        {picked !== null && picked.ids.length > 0 ? `Add ${cardCount(picked.ids.length)}` : 'Add'}
-      </button>
+      {/* Add as wide as there is room, See them beside it, as on the
+          Most played tab */}
+      <div className="add-actions">
+        <button
+          className="primary"
+          disabled={picked === null || (picked.ids.length === 0 && names.length === 0)}
+          onClick={add}
+        >
+          {picked !== null && picked.ids.length > 0 ? `Add ${cardCount(picked.ids.length)}` : 'Add'}
+        </button>
+        <button
+          disabled={picked === null || picked.ids.length === 0}
+          onClick={() => {
+            if (picked !== null) seen.open(picked.ids);
+          }}
+        >
+          See them
+        </button>
+      </div>
 
       {result !== null && (
         <AddResult result={result} saveFailed={saveFailed} onOpen={() => onOpen(result.list.id)} />
@@ -273,6 +315,43 @@ function useSearchRows(): { rows: SearchRow[] | null; failed: boolean } {
     };
   }, []);
   return { rows, failed };
+}
+
+/**
+ * The cards Add would add, a page at a time as the card list scrolls,
+ * as App shows a list's cards. The form's scroll position is kept: the
+ * card list opens at its top, and Back brings the form back where it was.
+ */
+function useSeenCards(loaded: LoadedCards) {
+  const [ids, setIds] = useState<readonly string[] | null>(null);
+  // How many of them the card list asks for, from the first
+  const [length, setLength] = useState(CARD_LIST_PAGE);
+  const pageIds = useMemo(() => ids?.slice(0, length) ?? null, [ids, length]);
+  // The cards shown stay while more load
+  const cards = useCards(pageIds, loaded, true).cards ?? NO_CARDS;
+  const showMore = useCallback(
+    () => setLength((before) => Math.max(before, cards.length + CARD_LIST_PAGE)),
+    [cards.length],
+  );
+
+  // How far the form was scrolled when the card list opened. Before the
+  // screen is drawn: the top as it opens, then back to it.
+  const scrolled = useRef(0);
+  useLayoutEffect(() => {
+    window.scrollTo(0, ids === null ? scrolled.current : 0);
+  }, [ids]);
+
+  return {
+    ids,
+    cards,
+    showMore,
+    open: (seen: readonly string[]) => {
+      scrolled.current = window.scrollY;
+      setLength(CARD_LIST_PAGE);
+      setIds(seen);
+    },
+    close: () => setIds(null),
+  };
 }
 
 function AddResult({

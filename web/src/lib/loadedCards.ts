@@ -11,6 +11,12 @@ import { useEffect, useMemo, useState } from 'react';
 import { type Card, loadDataFile } from './cards';
 import { type CardsFile } from './customLists';
 
+/**
+ * How many cards the card list shows when it opens, and how many more
+ * join them each time its end comes near: a list can have thousands
+ */
+export const CARD_LIST_PAGE = 50;
+
 /** The every-card file a card is in: data/cards/<the first two characters of its oracle id>.json */
 export function fileKey(oracleId: string): string {
   return oracleId.slice(0, 2);

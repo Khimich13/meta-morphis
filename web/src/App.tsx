@@ -5,7 +5,7 @@ import { type MetaPreview } from './components/MetaFields';
 import { type Card, loadCards } from './lib/cards';
 import { type CustomList } from './lib/customLists';
 import { type FormatsFile, loadFormats, startFormat } from './lib/formats';
-import { LoadedCards, useCards } from './lib/loadedCards';
+import { CARD_LIST_PAGE, LoadedCards, useCards } from './lib/loadedCards';
 import { type MetaChoice, metaCards, metaListName } from './lib/metaLists';
 import { learningOrder, nextLessonIds } from './lib/nextLessons';
 import { cardsByFormat, formatCards, savePictures } from './lib/offline';
@@ -31,12 +31,6 @@ import EditList from './screens/EditList';
 import Formats, { type FormatsTab } from './screens/Formats';
 import Home from './screens/Home';
 import Lesson from './screens/Lesson';
-
-/**
- * How many cards the card list shows when it opens, and how many more
- * join them each time its end comes near: a list can have thousands
- */
-const CARD_LIST_PAGE = 50;
 
 /** The card list's cards before its first page has loaded */
 const NO_CARDS: readonly Card[] = [];
@@ -331,6 +325,7 @@ export default function App() {
         lists={lists}
         target={editId}
         loaded={loaded}
+        progress={progress}
         formats={formats?.formats ?? []}
         onSave={saveOwnList}
         onOpen={openOwnList}

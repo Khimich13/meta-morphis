@@ -1,3 +1,13 @@
+/* Add as wide as there is room, See them beside it */
+.add-actions {
+  display: flex;
+  gap: 8px;
+}
+
+.add-actions .primary {
+  flex: 1;
+}
+
 .add-result p {
   margin: 0 0 8px;
 }
