@@ -248,10 +248,6 @@ export default function EditList({
         />
       </label>
 
-      <p className="hint">
-        The filters narrow the cards entered. Choosing none of the formats, colors, types or mana
-        values takes them all.
-      </p>
       <FilterFields
         formats={formats}
         filters={filters}
