@@ -211,10 +211,7 @@ export function describe(filters: Filters): string {
   let name = cardWords(filters);
   if (format !== null) name = `${formatLabel(format)}-legal ${name}`;
   else if (name === 'cards') name = 'every card';
-  if (manaValues.length > 0) {
-    const values = manaValues.map((value) => (value === MOST ? `${MOST}+` : String(value)));
-    name += `, mana value ${joinOr(values)}`;
-  }
+  if (manaValues.length > 0) name += `, mana value ${joinOr(manaValues.map(manaValueLabel))}`;
   return name.charAt(0).toUpperCase() + name.slice(1);
 }
 
@@ -264,6 +261,19 @@ export function typesSummary({ types, typesLeftOut }: TypeChoice): string {
   if (types.length === 0 && typesLeftOut.length === 0) return 'Any';
   const words = cardWords({ colors: [], colorsLeftOut: [], types, typesLeftOut });
   return words.charAt(0).toUpperCase() + words.slice(1);
+}
+
+/**
+ * The mana values chosen, as their dropdown shows them: "0, 1 or 7+",
+ * or "Any" when there are none
+ */
+export function manaValuesSummary(manaValues: readonly number[]): string {
+  return manaValues.length === 0 ? 'Any' : joinOr(manaValues.map(manaValueLabel));
+}
+
+/** A mana value as the player reads it: the last is "7+" */
+export function manaValueLabel(value: number): string {
+  return value === MOST ? `${MOST}+` : String(value);
 }
 
 /** "0, 1 or 2" */

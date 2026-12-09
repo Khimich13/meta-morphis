@@ -1,7 +1,7 @@
 // What chooses which cards a list takes, in the filters a list adds
-// cards by and on the meta list's: rows of buttons for the mana value
-// or how many, and dropdowns for the colors and types (see Dropdown.tsx,
-// which has the format's too).
+// cards by and on the meta list's: a row of buttons for how many, and
+// dropdowns for the colors and types (see Dropdown.tsx, which has the
+// format's and the mana values' too).
 
 import { type ReactNode } from 'react';
 
@@ -13,7 +13,6 @@ import {
   COLORS,
   cycleColor,
   cycleType,
-  toggle,
   type TypeChoice,
   TYPES,
   typesSummary,
@@ -21,40 +20,6 @@ import {
 import { symbolUrl } from '../lib/manaCost';
 import { Dropdown } from './Dropdown';
 import './Toggles.css';
-
-/** A row of buttons, each on or off: say the mana values */
-export function Toggles<T extends string | number>({
-  legend,
-  className = '',
-  values,
-  chosen,
-  onChange,
-  show,
-}: {
-  legend: string;
-  className?: string;
-  values: readonly T[];
-  chosen: readonly T[];
-  onChange: (chosen: T[]) => void;
-  show: (value: T) => ReactNode;
-}) {
-  return (
-    <fieldset className={`toggles ${className}`}>
-      <legend>{legend}</legend>
-      <div>
-        {values.map((value) => (
-          <button
-            key={value}
-            aria-pressed={chosen.includes(value)}
-            onClick={() => onChange(toggle(values, chosen, value))}
-          >
-            {show(value)}
-          </button>
-        ))}
-      </div>
-    </fieldset>
-  );
-}
 
 /** A row of buttons of which one is on: say how many */
 export function OneOf<T extends string | number>({

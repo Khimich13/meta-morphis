@@ -1,11 +1,13 @@
 // A field that shows what is chosen and opens a list over the screen to
-// choose from: the format (PickOne), and the types (TypeToggles). Not
-// the phone's own picker: on an iPhone it rolls up from the screen's
-// bottom, far from the field, and can't leave a type out, so the format
-// and the types would be chosen in two different ways.
+// choose from: the format (PickOne), the mana values (PickSome), and the
+// colors and types (ColorToggles, TypeToggles). Not the phone's own
+// picker: on an iPhone it rolls up from the screen's bottom, far from
+// the field, and can't leave a type out, so the filters would be chosen
+// in different ways.
 
 import { type ReactNode, useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 
+import { toggle } from '../lib/filters';
 import { prefersLessMotion } from '../lib/motion';
 import './Dropdown.css';
 
@@ -150,6 +152,51 @@ export function PickOne<T extends string>({
             {show(value)}
           </button>
         ))
+      }
+    </Dropdown>
+  );
+}
+
+/**
+ * A dropdown of rows each ticked or not: say the mana values. A tap on
+ * a row ticks it or takes its tick off, and the list stays open for
+ * several.
+ */
+export function PickSome<T extends string | number>({
+  name,
+  values,
+  chosen,
+  onChange,
+  summary,
+  show,
+}: {
+  name: string;
+  values: readonly T[];
+  chosen: readonly T[];
+  onChange: (chosen: T[]) => void;
+  /** What is chosen, as the field shows it */
+  summary: string;
+  show: (value: T) => string;
+}) {
+  return (
+    <Dropdown name={name} summary={summary}>
+      {() =>
+        values.map((value) => {
+          const on = chosen.includes(value);
+          return (
+            <button
+              key={value}
+              aria-pressed={on}
+              className={on ? 'chosen' : undefined}
+              onClick={() => onChange(toggle(values, chosen, value))}
+            >
+              <span className="mark" aria-hidden="true">
+                {on ? '✓' : ''}
+              </span>
+              {show(value)}
+            </button>
+          );
+        })
       }
     </Dropdown>
   );

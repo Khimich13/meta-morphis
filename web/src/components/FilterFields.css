@@ -1,14 +1,3 @@
-/* The mana values fit one row on a phone, the buttons sharing its width */
-.mana-value-toggles > div {
-  display: grid;
-  grid-template-columns: repeat(8, 1fr);
-  gap: 6px;
-}
-
-.mana-value-toggles button {
-  padding: 0;
-}
-
 .found {
   margin: 0;
 }

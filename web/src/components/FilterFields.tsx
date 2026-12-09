@@ -1,9 +1,9 @@
 // The filters a list's edit screen adds cards by, and how many cards they match.
 
 import { cardCount, formatLabel } from '../lib/cards';
-import { type Filters, MANA_VALUES } from '../lib/filters';
-import { PickOne } from './Dropdown';
-import { ColorToggles, Toggles, TypeToggles } from './Toggles';
+import { type Filters, MANA_VALUES, manaValueLabel, manaValuesSummary } from '../lib/filters';
+import { PickOne, PickSome } from './Dropdown';
+import { ColorToggles, TypeToggles } from './Toggles';
 import './FilterFields.css';
 
 /** How many cards the filters match, as the player changes them */
@@ -50,13 +50,13 @@ export default function FilterFields({ formats, filters, onChange, count }: Filt
 
       <TypeToggles choice={filters} onChange={(types) => onChange({ ...filters, ...types })} />
 
-      <Toggles
-        legend="Mana value"
-        className="mana-value-toggles"
+      <PickSome
+        name="Mana value"
         values={MANA_VALUES}
         chosen={filters.manaValues}
         onChange={(manaValues) => onChange({ ...filters, manaValues })}
-        show={(value) => (value === MANA_VALUES.at(-1) ? `${value}+` : value)}
+        summary={manaValuesSummary(filters.manaValues)}
+        show={manaValueLabel}
       />
 
       <p className="found" role="status">

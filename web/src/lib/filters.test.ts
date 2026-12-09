@@ -7,6 +7,7 @@ import {
   cycleType,
   describe,
   type Filters,
+  manaValuesSummary,
   matchCount,
   matches,
   matchingIds,
@@ -160,6 +161,12 @@ test('the types dropdown sums up the types chosen', () => {
   expect(typesSummary({ types: [], typesLeftOut: ['creature', 'land'] })).toBe(
     'Noncreature, nonland cards',
   );
+});
+
+test('the mana value dropdown sums up the values chosen, the last as "or more"', () => {
+  expect(manaValuesSummary([])).toBe('Any');
+  expect(manaValuesSummary([2])).toBe('2');
+  expect(manaValuesSummary([0, 1, 7])).toBe('0, 1 or 7+');
 });
 
 test('a card shows when it has any chosen mana value, the last taking the larger ones', () => {
