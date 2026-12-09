@@ -205,15 +205,17 @@ def _read_json(path: Path) -> Any:
     return json.loads(path.read_text(encoding="utf-8"))
 
 
-def test_export_every_card_writes_the_index_and_each_file(
+def test_export_every_card_writes_each_file(
     tmp_path: Path, monkeypatch: MonkeyPatch
 ) -> None:
     monkeypatch.setattr(config, "EXPORT_MIN_EVERY_CARD", 3)
-    # From an earlier run: cards still in a file, and a file with none now
+    # From an earlier run: cards still in a file, a file with none now,
+    # and the index of names runs wrote before 2026-12-08
     cards_dir = tmp_path / "cards"
     cards_dir.mkdir()
     (cards_dir / "a1.json").write_text('{"cards": []}', encoding="utf-8")
     (cards_dir / "ff.json").write_text('{"cards": []}', encoding="utf-8")
+    (cards_dir / "index.json").write_text('{"a1": []}', encoding="utf-8")
 
     cards = _every(
         ("Pyroblast", "a1-p"), ("Hydroblast", "a1-h"), ("Counterspell", "07-c")
@@ -221,15 +223,7 @@ def test_export_every_card_writes_the_index_and_each_file(
     files = export_every_card(cards, tmp_path)
     assert files == build_every_card(cards)
 
-    assert sorted(f.name for f in cards_dir.iterdir()) == [
-        "07.json",
-        "a1.json",
-        "index.json",
-    ]
-    assert _read_json(cards_dir / "index.json") == {
-        "07": ["Counterspell"],
-        "a1": ["Hydroblast", "Pyroblast"],
-    }
+    assert sorted(f.name for f in cards_dir.iterdir()) == ["07.json", "a1.json"]
     a1 = _read_json(cards_dir / "a1.json")
     assert [card["oracle_id"] for card in a1["cards"]] == ["a1-h", "a1-p"]
     assert a1["cards"][0] == build_card(cards[1])
@@ -241,13 +235,13 @@ def test_export_every_card_with_too_few_cards_keeps_the_old_files(
     monkeypatch.setattr(config, "EXPORT_MIN_EVERY_CARD", 3)
     cards_dir = tmp_path / "cards"
     cards_dir.mkdir()
-    (cards_dir / "index.json").write_text('{"00": ["Old"]}', encoding="utf-8")
+    (cards_dir / "00.json").write_text('{"cards": []}', encoding="utf-8")
 
     with pytest.raises(RuntimeError, match="Only 2 cards usable in Scryfall's data"):
         export_every_card(_every(("A", "00-a"), ("B", "01-b")), tmp_path)
 
-    assert sorted(f.name for f in cards_dir.iterdir()) == ["index.json"]
-    assert _read_json(cards_dir / "index.json") == {"00": ["Old"]}
+    assert sorted(f.name for f in cards_dir.iterdir()) == ["00.json"]
+    assert _read_json(cards_dir / "00.json") == {"cards": []}
 
 
 def _on_list(*cards: Card) -> tuple[list[MetaEntry], dict[str, Card]]:

@@ -352,18 +352,17 @@ def export_every_card(
     played: PlayedCards = NOT_PLAYED,
 ) -> dict[str, list[ExportCard]]:
     """Writes every card to EVERY_CARD_DIR in `out_dir`, for the player's
-    own lists: index.json with the names in each file, e.g. {"00":
-    ["Abrade", ...], "01": [...]}, and the cards themselves in 00.json to
-    ff.json (CardsFile). The app looks a name up in the index and loads
-    only that card's file.
+    own lists: 00.json to ff.json (CardsFile), by the first two
+    characters of the oracle id. The app finds a card in the search file
+    (see export_search.py), by its name or by filters, and loads only
+    that card's file.
 
-    Each file is swapped in whole, the index last, so a run that stops
-    halfway leaves every file readable, and the old index names only
-    cards that are still in their file: a card's file never changes, as
-    its oracle id doesn't. Files of an earlier run that this one has no
-    cards for are removed. Fails with fewer than EXPORT_MIN_EVERY_CARD,
-    writing nothing. Returns the cards written, by file, for the search
-    file - see export_search.py.
+    Each file is swapped in whole, so a run that stops halfway leaves
+    every file readable, and the old search file names only cards that
+    are still in their file: a card's file never changes, as its oracle
+    id doesn't. Files of an earlier run that this one has no cards for
+    are removed. Fails with fewer than EXPORT_MIN_EVERY_CARD, writing
+    nothing. Returns the cards written, by file, for the search file.
     """
     files = build_every_card(cards, read_text, symbols, played)
     count = sum(len(file_cards) for file_cards in files.values())
@@ -377,16 +376,10 @@ def export_every_card(
     for key, file_cards in files.items():
         data: CardsFile = {"cards": file_cards}
         write_json(cards_dir / f"{key}.json", data)
-    index = cards_dir / "index.json"
-    write_json(
-        index,
-        {
-            key: [card["name"] for card in file_cards]
-            for key, file_cards in files.items()
-        },
-    )
+    # index.json among them, the index of names a run before 2026-12-08
+    # wrote, before names were found in the search file
     for old in cards_dir.glob("*.json"):
-        if old != index and old.stem not in files:
+        if old.stem not in files:
             old.unlink()
     log.info(f"Wrote {cards_dir}: {card_count(count)} in {len(files)} files")
     return files

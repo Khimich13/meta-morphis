@@ -17,17 +17,18 @@ what has been done is in the commit history.
   `export_search.py`, the search file below.
   It writes one file per format (`pauper.json`, …), of every card its
   decks play, and `formats.json`, which lists what exists. It also writes
-  every card, for the player's own lists, in `cards/`: an
-  index of the names, and the cards in 256 files by the first two
-  characters of their oracle id, so a phone loads only the files of the
-  cards it adds. A card's file never changes, as its oracle id doesn't.
+  every card, for the player's own lists, in `cards/`: 256 files by the
+  first two characters of their oracle id, so a phone loads only the
+  files of the cards it adds. Their names are found in the search file
+  below (the index of names that `cards/` once had went on 2026-12-08). A card's file never changes, as its oracle id doesn't.
   Cards printed only in joke sets are left out.
 - **One search file for finding cards by what they are,** `search.json`:
   a short row for each card in `cards/`, with its colors, mana value,
   front type line, the app's formats it is legal in, the day of its first
   printing, EDHREC's rank, and each format's rank and share of decks for
   every card played there. The filters that add cards to the player's
-  lists pick and order cards by these. Every card in the other files has
+  lists pick and order cards by these, and the names entered are found
+  in it. Every card in the other files has
   them too, but a filter would have to load all 256 files in `cards/`
   (5.0 MB compressed). Each
   row is an array rather than an object, so field names aren't repeated

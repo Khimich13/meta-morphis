@@ -134,9 +134,9 @@ WORDS_DIR = PROJECT_ROOT / "data" / "words"
 # Web app data: one <format>.json per format, read by the app, and
 # formats.json listing the formats that have one
 EXPORT_DIR = PROJECT_ROOT / "web" / "public" / "data"
-# Every card, in EXPORT_DIR: index.json and one file per first two
-# characters of the oracle id - see export_every_card
+# Every card, in EXPORT_DIR: one file per first two characters of the
+# oracle id - see export_every_card
 EVERY_CARD_DIR = "cards"
-# A short row for each of those cards, in EXPORT_DIR, for lists made
-# from filters - see export_search.py
+# A short row for each of those cards, in EXPORT_DIR, for adding cards to
+# the player's lists by name or by filters - see export_search.py
 SEARCH_FILE = "search.json"
