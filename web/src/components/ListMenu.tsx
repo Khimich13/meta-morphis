@@ -1,6 +1,7 @@
-// The ⋯ menu beside one of the player's lists' names, on its edit screen:
-// renaming it and deleting it, kept out of the way of adding cards,
-// which is what the screen is mostly for.
+// The ⋯ menu beside one of the player's lists' names: on its edit screen,
+// renaming it and deleting it, kept out of the way of adding cards, which
+// is what the screen is mostly for; in its row on Your lists, editing it
+// as well.
 
 import { useEffect, useRef, useState } from 'react';
 
@@ -8,11 +9,14 @@ import './ListMenu.css';
 
 export default function ListMenu({
   name,
+  onEdit = null,
   onRename,
   onDelete,
 }: {
   /** The list's name, for asking before it is deleted */
   name: string;
+  /** Opens its edit screen; none there already */
+  onEdit?: (() => void) | null;
   onRename: () => void;
   /** None for a new list not saved yet: there is nothing to delete */
   onDelete: (() => void) | null;
@@ -49,14 +53,14 @@ export default function ListMenu({
     <div className="list-menu" ref={menu}>
       <button
         className="more"
-        aria-label="List options"
+        aria-label={`${name} options`}
         aria-expanded={open}
         onClick={() => (open ? close() : setOpen(true))}
       >
         ⋯
       </button>
       {open && (
-        <div className="list-menu-panel" role="group" aria-label="List options">
+        <div className="list-menu-panel" role="group" aria-label={`${name} options`}>
           {deleting ? (
             <>
               <p>Delete {name}? What you learned about its cards is kept.</p>
@@ -67,6 +71,16 @@ export default function ListMenu({
             </>
           ) : (
             <>
+              {onEdit !== null && (
+                <button
+                  onClick={() => {
+                    close();
+                    onEdit();
+                  }}
+                >
+                  Edit
+                </button>
+              )}
               <button
                 onClick={() => {
                   close();

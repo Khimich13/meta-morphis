@@ -1,4 +1,8 @@
+import { useState } from 'react';
+
+import ListMenu from '../components/ListMenu';
 import MetaFields, { type MetaPreview } from '../components/MetaFields';
+import NameField from '../components/NameField';
 import ScreenTitle from '../components/ScreenTitle';
 import { TabPanel, Tabs } from '../components/Tabs';
 import { cardCount } from '../lib/cards';
@@ -37,6 +41,9 @@ interface FormatsProps {
   onChooseList: (id: string) => void;
   /** Edits one of the lists, or with null makes a new one */
   onEditList: (id: string | null) => void;
+  /** Saves a renamed list; false when the device couldn't */
+  onSaveList: (list: CustomList) => boolean;
+  onDeleteList: (id: string) => void;
   /** Only when a format is already chosen: back without changing it */
   onBack: (() => void) | null;
 }
@@ -55,8 +62,23 @@ export default function Formats({
   currentList,
   onChooseList,
   onEditList,
+  onSaveList,
+  onDeleteList,
   onBack,
 }: FormatsProps) {
+  // The list being renamed and its name as typed; null the rest of the time
+  const [renaming, setRenaming] = useState<{ id: string; typed: string } | null>(null);
+  // A rename the device couldn't save
+  const [renameFailed, setRenameFailed] = useState(false);
+
+  /** Ends renaming; a blank name leaves the list's as it was */
+  function rename(list: CustomList, typed: string) {
+    setRenaming(null);
+    const given = typed.trim();
+    if (given === '' || given === list.name) return;
+    setRenameFailed(!onSaveList({ ...list, name: given }));
+  }
+
   return (
     <main className="formats">
       <header>
@@ -85,25 +107,41 @@ export default function Formats({
       </TabPanel>
 
       <TabPanel tab="lists" shown={tab}>
+        {renameFailed && (
+          <p role="status">
+            <strong>Couldn't save the change:</strong> this device's storage for the app is full.
+          </p>
+        )}
         <ul>
           {lists.map((list) => (
-            // The list to learn, then what changes it: kept here rather
-            // than on Home, so any list can change without opening it
-            <li key={list.id} className="own-list">
-              <button
-                className={list.id === currentList ? 'primary' : ''}
-                aria-current={list.id === currentList}
-                onClick={() => onChooseList(list.id)}
-              >
-                {list.name} · {cardCount(list.ids.length)}
-              </button>
-              <button
-                className="link"
-                aria-label={`Edit ${list.name}`}
-                onClick={() => onEditList(list.id)}
-              >
-                Edit
-              </button>
+            // The list to learn, with a ⋯ in its row for what changes it:
+            // kept here rather than on Home, so any list can change
+            // without opening it
+            <li key={list.id} className={`own-list${list.id === currentList ? ' current' : ''}`}>
+              {renaming?.id === list.id ? (
+                <NameField
+                  value={renaming.typed}
+                  onChange={(typed) => setRenaming({ id: list.id, typed })}
+                  onDone={(typed) => rename(list, typed)}
+                  onCancel={() => setRenaming(null)}
+                />
+              ) : (
+                <>
+                  <button
+                    className={list.id === currentList ? 'primary' : ''}
+                    aria-current={list.id === currentList}
+                    onClick={() => onChooseList(list.id)}
+                  >
+                    {list.name} · {cardCount(list.ids.length)}
+                  </button>
+                  <ListMenu
+                    name={list.name}
+                    onEdit={() => onEditList(list.id)}
+                    onRename={() => setRenaming({ id: list.id, typed: list.name })}
+                    onDelete={() => onDeleteList(list.id)}
+                  />
+                </>
+              )}
             </li>
           ))}
           <li>

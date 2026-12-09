@@ -375,6 +375,8 @@ export default function App() {
         currentList={openList?.id ?? null}
         onChooseList={openOwnList}
         onEditList={editOwnList}
+        onSaveList={saveOwnList}
+        onDeleteList={deleteOwnList}
         onBack={format === null && openList === null ? null : goHome}
       />
     );

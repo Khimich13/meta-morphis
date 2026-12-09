@@ -21,24 +21,50 @@
   width: 100%;
 }
 
-/* A list of the player's: its name, as wide as there is room, then Edit
-   beside it */
+/* A list of the player's: one button with its name, the ⋯ of its menu
+   laid over the button's right end, so the row reads as one piece */
 .formats li.own-list {
-  display: flex;
-  align-items: center;
-  gap: 4px;
+  position: relative;
 }
 
-.formats li.own-list button {
-  width: auto;
+/* As much room on the left as the ⋯ takes on the right, so the name
+   stays centered like the other buttons' words */
+.formats li.own-list > button {
+  padding-inline: 48px;
 }
 
-/* Less room around the links than a button's, to leave the name more */
-.formats li.own-list .link {
-  padding-inline: 8px;
+.formats li.own-list .list-menu {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
 }
 
-.formats li.own-list button:first-child {
-  flex: 1;
-  min-width: 0;
+.formats li.own-list .more {
+  width: 48px;
+  height: 100%;
+  text-align: center;
+}
+
+/* On the open list's green, white like its name */
+.formats li.own-list.current .more {
+  color: #fff;
+}
+
+/* Renaming: the field in the button's place, the same size and shape */
+.formats li.own-list .name-field {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 48px;
+  padding: 8px 20px;
+  /* 16px at least, or Safari on iPhones zooms the page into the field */
+  font: inherit;
+  font-size: 16px;
+  border: 2px solid currentColor;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--page) 50%, Canvas);
+  color: inherit;
+  /* Text selection is off everywhere (see App.css); typing needs it */
+  -webkit-user-select: text;
+  user-select: text;
 }

@@ -1,7 +1,8 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 
 import FilterFields from '../components/FilterFields';
 import ListMenu from '../components/ListMenu';
+import NameField from '../components/NameField';
 import ScreenTitle from '../components/ScreenTitle';
 import { cardCount } from '../lib/cards';
 import {
@@ -245,49 +246,6 @@ export default function EditList({
         <ListCards list={list} names={cardNames} failed={search.failed} onSave={change} />
       )}
     </main>
-  );
-}
-
-/**
- * The list's name in the title's place, to rename it: done with the
- * keyboard's Done or a tap anywhere else, called off with Escape
- */
-function NameField({
-  value,
-  onChange,
-  onDone,
-  onCancel,
-}: {
-  value: string;
-  onChange: (typed: string) => void;
-  onDone: (typed: string) => void;
-  onCancel: () => void;
-}) {
-  // Escape takes the field away, and a field taken away while it has the
-  // keyboard may lose it as well: that is no rename
-  const cancelled = useRef(false);
-  return (
-    <input
-      className="name-field"
-      aria-label="List name"
-      placeholder="List name"
-      value={value}
-      // Straight to typing, the old name chosen so it is easy to replace
-      autoFocus
-      onFocus={(event) => event.currentTarget.select()}
-      enterKeyHint="done"
-      onChange={(event) => onChange(event.target.value)}
-      onBlur={(event) => {
-        if (!cancelled.current) onDone(event.currentTarget.value);
-      }}
-      onKeyDown={(event) => {
-        if (event.key === 'Enter') event.currentTarget.blur();
-        if (event.key === 'Escape') {
-          cancelled.current = true;
-          onCancel();
-        }
-      }}
-    />
   );
 }
 
