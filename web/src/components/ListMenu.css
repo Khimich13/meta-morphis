@@ -35,6 +35,9 @@
 
 .list-menu-panel p {
   margin: 0;
+  /* A list's name of one long word ("Delete …?") breaks where the line
+     ends rather than running past the panel's edge */
+  overflow-wrap: anywhere;
 }
 
 /* Deleting can't be undone: red rather than the green of the main action */

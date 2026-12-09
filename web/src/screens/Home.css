@@ -41,6 +41,18 @@
   opacity: 0.7;
 }
 
+/* What is being learned: a list's name is 30 letters at most (see
+   listName in customLists.ts), two lines at most here, ending in "…"
+   should a wide font need more. A name of one long word breaks where the
+   line ends rather than running past the screen's edge. */
+.home-title .home-list-name {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
+
 /* "Change" sits in the line of text, so it drops the full button size */
 .home-title .link {
   min-height: 0;

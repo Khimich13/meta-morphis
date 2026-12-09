@@ -25,6 +25,31 @@ export interface CustomList {
 export const DEFAULT_LIST_NAME = 'My list';
 
 /**
+ * The longest a list's name can be, in letters: room for a deck's name
+ * ("Mono-Red Aggro (sideboard)"), and short enough that every place
+ * showing it has room for all or most of it
+ */
+export const MAX_NAME_LENGTH = 30;
+
+/**
+ * A name as a list keeps it: without spaces at either end, and no longer
+ * than MAX_NAME_LENGTH. The name field stops typing there already; a name
+ * made from the filters (see describe in filters.ts) can run longer, and
+ * is cut at a word's end with "…". Empty when only spaces were given.
+ */
+export function listName(given: string): string {
+  const name = given.trim();
+  // Counted by letters, not UTF-16 units, so an emoji is never cut in half
+  const letters = [...name];
+  if (letters.length <= MAX_NAME_LENGTH) return name;
+  const cut = letters.slice(0, MAX_NAME_LENGTH - 1).join('');
+  // At the last word's end, unless that would lose more than half the room
+  const space = cut.lastIndexOf(' ');
+  const words = space > cut.length / 2 ? cut.slice(0, space) : cut;
+  return `${words.replace(/[\s,]+$/, '')}…`;
+}
+
+/**
  * Section headings of decklists exported by MTG Arena, MTGO, Moxfield and
  * the like, which are not cards. Compared as nameKey gives them.
  */
@@ -158,9 +183,12 @@ export function removeCard(list: CustomList, oracleId: string): CustomList {
   return { ...list, ids: list.ids.filter((id) => id !== oracleId) };
 }
 
-/** A new, empty list; an empty or blank name becomes DEFAULT_LIST_NAME */
+/**
+ * A new, empty list; its name as listName keeps it, and an empty or blank
+ * one becomes DEFAULT_LIST_NAME
+ */
 export function newList(name: string): CustomList {
-  return { id: newListId(), name: name.trim() || DEFAULT_LIST_NAME, ids: [] };
+  return { id: newListId(), name: listName(name) || DEFAULT_LIST_NAME, ids: [] };
 }
 
 /** An id for a new list of the player's */

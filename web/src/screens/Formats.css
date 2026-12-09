@@ -22,15 +22,35 @@
 }
 
 /* A list of the player's: one button with its name, the ⋯ of its menu
-   laid over the button's right end, so the row reads as one piece */
+   laid over the button's right end, so the row reads as one piece. As
+   wide as the screen, whatever its name's length: the list's grid would
+   otherwise widen to fit a long name on one line (see own-list-name). */
 .formats li.own-list {
   position: relative;
+  min-width: 0;
 }
 
 /* As much room on the left as the ⋯ takes on the right, so the name
-   stays centered like the other buttons' words */
+   stays centered like the other buttons' words. One line, so every row
+   is as high as the others: a long name ends in "…" and gives up its
+   room before the card count does. */
 .formats li.own-list > button {
+  display: flex;
+  justify-content: center;
+  align-items: center;
   padding-inline: 48px;
+  white-space: nowrap;
+}
+
+/* min-width lets it shrink below its words' width in the flex row */
+.formats li.own-list .own-list-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.formats li.own-list .own-list-count {
+  flex: none;
 }
 
 .formats li.own-list .list-menu {

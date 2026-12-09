@@ -5,6 +5,8 @@ import {
   cardNamesFrom,
   DEFAULT_LIST_NAME,
   isCustomList,
+  listName,
+  MAX_NAME_LENGTH,
   nameKey,
   newList,
   pickCards,
@@ -110,6 +112,23 @@ test('a new list without a name gets the default one', () => {
   expect(newList('  ').name).toBe(DEFAULT_LIST_NAME);
   expect(newList(' Burn ').name).toBe('Burn');
   expect(newList('a').id).not.toBe(newList('a').id);
+});
+
+test("a long name is cut at a word's end with an ellipsis", () => {
+  expect(listName(' Mono-Red Aggro (sideboard) ')).toBe('Mono-Red Aggro (sideboard)');
+  expect(listName('a'.repeat(MAX_NAME_LENGTH))).toBe('a'.repeat(MAX_NAME_LENGTH));
+  expect(listName('Modern- or Pauper-legal blue or red noncreature, nonland cards')).toBe(
+    'Modern- or Pauper-legal blue…',
+  );
+  // Not ending in a comma before the "…"
+  expect(listName('Blue or red noncreatures, mana value 2')).toBe('Blue or red noncreatures…');
+  // One long word: cut where the room ends
+  expect(listName('a'.repeat(50))).toBe(`${'a'.repeat(MAX_NAME_LENGTH - 1)}…`);
+  // An emoji counts as one letter and is never cut in half
+  expect([...listName('🔥'.repeat(50))]).toHaveLength(MAX_NAME_LENGTH);
+  expect(newList('Modern- or Pauper-legal blue or red noncreature cards').name).toBe(
+    'Modern- or Pauper-legal blue…',
+  );
 });
 
 test('removing a card leaves the others in their order', () => {

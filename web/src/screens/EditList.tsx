@@ -10,6 +10,7 @@ import {
   cardNamesFrom,
   type CustomList,
   DEFAULT_LIST_NAME,
+  listName,
   newList,
   pickCards,
   removeCard,
@@ -141,7 +142,7 @@ export default function EditList({
   /** Ends renaming; a blank name leaves the list's as it was */
   function rename(typed: string) {
     setRenaming(null);
-    const given = typed.trim();
+    const given = listName(typed);
     if (given === '') return;
     if (list === null) setNewName(given);
     else if (given !== list.name) change({ ...list, name: given });
@@ -200,7 +201,7 @@ export default function EditList({
         <ScreenTitle
           title={title}
           onBack={onBack}
-          cut
+          fades
           field={
             renaming === null ? null : (
               <NameField
@@ -370,7 +371,7 @@ function AddResult({
           {added.toLocaleString()} added
           {already > 0 && ` · ${already.toLocaleString()} already there`}
           {leftOut > 0 && ` · ${leftOut.toLocaleString()} not matching the filters`}
-          {saved && ` · ${list.name} has ${cardCount(list.ids.length)}`}
+          {saved && ` · the list has ${cardCount(list.ids.length)}`}
         </p>
       )}
       {unknown.length > 0 && (
@@ -385,7 +386,7 @@ function AddResult({
       )}
       {saved && (
         <button className="primary" onClick={onOpen}>
-          Open {list.name}
+          Open list
         </button>
       )}
     </section>

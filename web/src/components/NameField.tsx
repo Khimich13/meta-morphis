@@ -3,6 +3,8 @@
 
 import { useRef } from 'react';
 
+import { MAX_NAME_LENGTH } from '../lib/customLists';
+
 /**
  * Done with the keyboard's Done or a tap anywhere else, called off with
  * Escape. Each screen sizes it (the name-field class) to the name it
@@ -28,6 +30,8 @@ export default function NameField({
       aria-label="List name"
       placeholder="List name"
       value={value}
+      // Typing stops at the longest name a list keeps (see listName)
+      maxLength={MAX_NAME_LENGTH}
       // Straight to typing, the old name chosen so it is easy to replace
       autoFocus
       onFocus={(event) => event.currentTarget.select()}

@@ -6,7 +6,7 @@ import NameField from '../components/NameField';
 import ScreenTitle from '../components/ScreenTitle';
 import { TabPanel, Tabs } from '../components/Tabs';
 import { cardCount } from '../lib/cards';
-import { type CustomList } from '../lib/customLists';
+import { type CustomList, listName } from '../lib/customLists';
 import { type MetaChoice } from '../lib/metaLists';
 import './Formats.css';
 
@@ -77,7 +77,7 @@ export default function Formats({
   /** Ends renaming; a blank name leaves the list's as it was */
   function rename(list: CustomList, typed: string) {
     setRenaming(null);
-    const given = typed.trim();
+    const given = listName(typed);
     if (given === '' || given === list.name) return;
     setRenameFailed(!onSaveList({ ...list, name: given }));
   }
@@ -135,7 +135,8 @@ export default function Formats({
                     aria-current={list.id === currentList}
                     onClick={() => onChooseList(list.id)}
                   >
-                    {list.name} · {cardCount(list.ids.length)}
+                    <span className="own-list-name">{list.name}</span>
+                    <span className="own-list-count">&nbsp;· {cardCount(list.ids.length)}</span>
                   </button>
                   <ListMenu
                     name={list.name}

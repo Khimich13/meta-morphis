@@ -6,7 +6,7 @@
 }
 
 /* On one line: its letters get smaller when it is too long for the row
-   (see useOneLine in ScreenTitle.tsx). */
+   (see useOneLine in lib/oneLine.ts). */
 .screen-title h1 {
   /* The rest of the row is its room, grown from nothing rather than from
      the words' width: a screen whose width follows what is on it (the

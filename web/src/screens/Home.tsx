@@ -50,7 +50,7 @@ export default function Home({
     <main className="home">
       <header className="home-title">
         <h1>MetaMorphis</h1>
-        <p>{title}</p>
+        <p className="home-list-name">{title}</p>
         <p>
           <DecksTo day={decksTo} />
           <button className="link" onClick={onChangeFormat}>

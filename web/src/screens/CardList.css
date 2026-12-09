@@ -37,7 +37,9 @@ html.scroll-held .card-list {
   /* Above the cards, which may be turning over */
   z-index: 1;
   display: grid;
-  grid-template-columns: 44px 1fr 44px;
+  /* The name's column as wide as the bar leaves it, not as its words on
+     one line (see .card-list-bar h1) */
+  grid-template-columns: 44px minmax(0, 1fr) 44px;
   align-items: center;
   gap: 8px;
   padding: 4px 16px;
@@ -93,8 +95,15 @@ html:has(.enlarged[open]:not(.closing)) .card-list-bar {
   margin: 0;
   font-size: 1.2rem;
   text-align: center;
-  /* A long list's name runs over two lines: as even as they can be */
-  text-wrap: balance;
+  /* On one line: a long name in smaller letters, then its end faded out
+     (see useOneLine in lib/oneLine.ts). The line as high as the styles'
+     letters make it whatever their size, so the bar doesn't change
+     height with the name. Should the measuring fail, the end is cut off
+     with "…" rather than running off the screen. */
+  line-height: 1.5rem;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 /* How recent the list is: "Decks to Nov 19" */

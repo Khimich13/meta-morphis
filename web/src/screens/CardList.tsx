@@ -19,6 +19,7 @@ import { type Card, shortDay } from '../lib/cards';
 import { isLandscape, useLandscape, useLandscapeAllowed } from '../lib/landscape';
 import { useLargeView } from '../lib/largeView';
 import { prefersLessMotion } from '../lib/motion';
+import { useOneLine } from '../lib/oneLine';
 import { useColumnLimits, usePinchColumns } from '../lib/pinch';
 import type { Progress } from '../lib/progress';
 import { loadColumns, saveColumns } from '../lib/storage';
@@ -107,6 +108,10 @@ export default function CardList({
   useKeepPlaceOnResize(grid, large.isOpen);
   const bar = useRef<HTMLElement>(null);
   useBarHeight(bar);
+  // The name on one line, so the bar hides no more of the cards for a
+  // long one: smaller letters, then its end faded out
+  const heading = useRef<HTMLHeadingElement>(null);
+  useOneLine(heading, title, { fades: true });
 
   // Cards per row, chosen by pinching, for upright and for sideways; null:
   // as many as fit
@@ -170,7 +175,7 @@ export default function CardList({
           ←
         </button>
         <div>
-          <h1>{title}</h1>
+          <h1 ref={heading}>{title}</h1>
           {day !== null && <p>Decks to {day}</p>}
         </div>
       </header>
@@ -425,8 +430,9 @@ function useKeepPlaceOnResize(grid: RefObject<HTMLElement | null>, largeViewOpen
 
 /**
  * Keeps --bar-height on the screen set to the height of its bar, which
- * stays at the top while the cards scroll under it. A long list name
- * takes two lines, so the height isn't known ahead. The cards use it to
+ * stays at the top while the cards scroll under it. Its name and how
+ * recent the list is take a line each, in the device's font, so the
+ * height isn't known ahead. The cards use it to
  * be scrolled into view below the bar, not under it (see .card-grid li
  * in CardList.css).
  */
