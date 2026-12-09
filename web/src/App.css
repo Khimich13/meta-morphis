@@ -335,6 +335,12 @@ button {
   resize: vertical;
 }
 
+/* Fainter than each browser's own gray, and the same on all of them, so
+   a placeholder reads as a hint and not as something already typed */
+.form-screen ::placeholder {
+  color: color-mix(in srgb, currentColor 35%, transparent);
+}
+
 .form-screen button:disabled {
   opacity: 0.5;
   cursor: default;

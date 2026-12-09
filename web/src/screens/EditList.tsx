@@ -231,16 +231,16 @@ export default function EditList({
 
       <h2>Add cards</h2>
 
-      <p className="hint">
-        One card a line, or paste a whole decklist. Leave it empty to add every card the filters
-        match.
-      </p>
+      {/* No hint above the box: the placeholder says one card a line or a
+          decklist, and with the box empty the Add button counts every card
+          the filters match. No example cards in it: they could pass for
+          cards already entered, above an Add that counts thousands */}
       <label>
         Cards
         <textarea
           value={text}
-          rows={8}
-          placeholder={'4 Lightning Bolt\n4 Counterspell'}
+          rows={5}
+          placeholder="One card a line, or paste a whole decklist"
           autoCapitalize="off"
           autoCorrect="off"
           spellCheck={false}
