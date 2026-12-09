@@ -36,7 +36,6 @@ interface EditListProps {
   formats: string[];
   /** Saves the list, new or changed; false when the device couldn't */
   onSave: (list: CustomList) => boolean;
-  onOpen: (id: string) => void;
   onDelete: (id: string) => void;
   onBack: () => void;
 }
@@ -71,7 +70,6 @@ export default function EditList({
   progress,
   formats,
   onSave,
-  onOpen,
   onDelete,
   onBack,
 }: EditListProps) {
@@ -275,9 +273,7 @@ export default function EditList({
         </button>
       </div>
 
-      {result !== null && (
-        <AddResult result={result} saveFailed={saveFailed} onOpen={() => onOpen(result.list.id)} />
-      )}
+      {result !== null && <AddResult result={result} saveFailed={saveFailed} />}
 
       {list !== null && (
         <ListCards list={list} names={cardNames} failed={search.failed} onSave={change} />
@@ -349,15 +345,7 @@ function useSeenCards(loaded: LoadedCards) {
   };
 }
 
-function AddResult({
-  result,
-  saveFailed,
-  onOpen,
-}: {
-  result: Result;
-  saveFailed: boolean;
-  onOpen: () => void;
-}) {
+function AddResult({ result, saveFailed }: { result: Result; saveFailed: boolean }) {
   const { list, added, already, unknown, leftOut } = result;
   const saved = !saveFailed && list.ids.length > 0;
   return (
@@ -383,11 +371,6 @@ function AddResult({
             ))}
           </ul>
         </>
-      )}
-      {saved && (
-        <button className="primary" onClick={onOpen}>
-          Open list
-        </button>
       )}
     </section>
   );

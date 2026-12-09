@@ -333,7 +333,6 @@ export default function App() {
         progress={progress}
         formats={formats?.formats ?? []}
         onSave={saveOwnList}
-        onOpen={openOwnList}
         onDelete={deleteOwnList}
         onBack={() => setScreen('formats')}
       />
