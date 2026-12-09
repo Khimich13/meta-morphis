@@ -229,8 +229,6 @@ export default function EditList({
         </p>
       )}
 
-      <h2>Add cards</h2>
-
       {/* No hint above the box: the placeholder says one card a line or a
           decklist, and with the box empty the Add button counts every card
           the filters match. No example cards in it: they could pass for

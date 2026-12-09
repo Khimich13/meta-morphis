@@ -27,11 +27,6 @@
   opacity: 0.7;
 }
 
-/* Add cards' heading: the screen's spacing is enough under it */
-.edit-list > h2 {
-  margin: 0;
-}
-
 .list-cards ul {
   list-style: none;
   margin: 0;
