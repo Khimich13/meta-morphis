@@ -11,6 +11,7 @@ import {
   type CustomList,
   DEFAULT_LIST_NAME,
   listName,
+  nameTaken,
   newList,
   pickCards,
   removeCard,
@@ -137,18 +138,18 @@ export default function EditList({
     setChangeFailed(!onSave(changed));
   }
 
-  /** Ends renaming; a blank name leaves the list's as it was */
+  /** Ends renaming; a blank name, or one another list has, leaves the list's as it was */
   function rename(typed: string) {
     setRenaming(null);
     const given = listName(typed);
-    if (given === '') return;
+    if (given === '' || nameTaken(lists, given, listId)) return;
     if (list === null) setNewName(given);
     else if (given !== list.name) change({ ...list, name: given });
   }
 
   /** The list to add to: this one, or a new one with the name given, or else this */
   function addingTo(unnamed: string): CustomList {
-    return list ?? newList(newName || unnamed);
+    return list ?? newList(newName || unnamed, lists);
   }
 
   /** Saves the list the cards were added to, and says what was added */
@@ -204,6 +205,7 @@ export default function EditList({
             renaming === null ? null : (
               <NameField
                 value={renaming}
+                taken={nameTaken(lists, renaming, listId)}
                 onChange={setRenaming}
                 onDone={rename}
                 onCancel={() => setRenaming(null)}

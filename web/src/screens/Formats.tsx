@@ -6,7 +6,7 @@ import NameField from '../components/NameField';
 import ScreenTitle from '../components/ScreenTitle';
 import { TabPanel, Tabs } from '../components/Tabs';
 import { cardCount } from '../lib/cards';
-import { type CustomList, listName } from '../lib/customLists';
+import { type CustomList, listName, nameTaken } from '../lib/customLists';
 import { type MetaChoice } from '../lib/metaLists';
 import './Formats.css';
 
@@ -74,11 +74,11 @@ export default function Formats({
   // A rename the device couldn't save
   const [renameFailed, setRenameFailed] = useState(false);
 
-  /** Ends renaming; a blank name leaves the list's as it was */
+  /** Ends renaming; a blank name, or one another list has, leaves the list's as it was */
   function rename(list: CustomList, typed: string) {
     setRenaming(null);
     const given = listName(typed);
-    if (given === '' || given === list.name) return;
+    if (given === '' || given === list.name || nameTaken(lists, given, list.id)) return;
     setRenameFailed(!onSaveList({ ...list, name: given }));
   }
 
@@ -124,6 +124,7 @@ export default function Formats({
               {renaming?.id === list.id ? (
                 <NameField
                   value={renaming.typed}
+                  taken={nameTaken(lists, renaming.typed, list.id)}
                   onChange={(typed) => setRenaming({ id: list.id, typed })}
                   onDone={(typed) => rename(list, typed)}
                   onCancel={() => setRenaming(null)}

@@ -1,0 +1,66 @@
+/* The field's box, around the name typed and, at its end on the same
+   line, the warning when another list has that name: one line, so the
+   warning never makes the field taller and moves what is under it. The
+   name's own input has no box of its own. Each screen sizes the box to
+   the name it stands in for. */
+.name-field {
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  border: 2px solid color-mix(in srgb, currentColor 30%, transparent);
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--page) 50%, Canvas);
+}
+
+/* The ring that showed while typing, now on the box rather than the input */
+.name-field:focus-within {
+  border-color: currentColor;
+}
+
+/* Over .form-screen input (see App.css), hence the div: the box draws
+   all that */
+div.name-field input {
+  /* As wide as the warning leaves room for; a long name scrolls in it */
+  flex: 1;
+  width: 0;
+  min-width: 0;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  border: none;
+  outline: none;
+  background: none;
+  font: inherit;
+  color: inherit;
+  /* Text selection is off everywhere (see App.css); typing needs it */
+  -webkit-user-select: text;
+  user-select: text;
+}
+
+/* A name another list has: the box in the red of Delete (see ListMenu.css) */
+.name-field.taken,
+.name-field.taken:focus-within {
+  border-color: var(--name-taken);
+}
+
+/* Smaller than the name and plain, so the name still reads first; a line
+   no lower than the name's, so it doesn't make the field taller */
+.name-taken {
+  flex: none;
+  color: var(--name-taken);
+  font-size: 14px;
+  font-weight: normal;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+:root {
+  --name-taken: #c8372d;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --name-taken: #ef6b61;
+  }
+}

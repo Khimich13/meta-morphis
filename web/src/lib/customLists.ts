@@ -33,16 +33,17 @@ export const MAX_NAME_LENGTH = 30;
 
 /**
  * A name as a list keeps it: without spaces at either end, and no longer
- * than MAX_NAME_LENGTH. The name field stops typing there already; a name
- * made from the filters (see describe in filters.ts) can run longer, and
- * is cut at a word's end with "…". Empty when only spaces were given.
+ * than MAX_NAME_LENGTH (or the room given). The name field stops typing
+ * there already; a name made from the filters (see describe in
+ * filters.ts) can run longer, and is cut at a word's end with "…". Empty
+ * when only spaces were given.
  */
-export function listName(given: string): string {
+export function listName(given: string, room = MAX_NAME_LENGTH): string {
   const name = given.trim();
   // Counted by letters, not UTF-16 units, so an emoji is never cut in half
   const letters = [...name];
-  if (letters.length <= MAX_NAME_LENGTH) return name;
-  const cut = letters.slice(0, MAX_NAME_LENGTH - 1).join('');
+  if (letters.length <= room) return name;
+  const cut = letters.slice(0, room - 1).join('');
   // At the last word's end, unless that would lose more than half the room
   const space = cut.lastIndexOf(' ');
   const words = space > cut.length / 2 ? cut.slice(0, space) : cut;
@@ -184,11 +185,42 @@ export function removeCard(list: CustomList, oracleId: string): CustomList {
 }
 
 /**
- * A new, empty list; its name as listName keeps it, and an empty or blank
- * one becomes DEFAULT_LIST_NAME
+ * Whether another of the lists has this name (as listName keeps it).
+ * Capitals don't count: "Burn" and "burn" look like the same list in a
+ * row of names. The list being renamed, if any, is passed over, so it can
+ * change only its capitals.
  */
-export function newList(name: string): CustomList {
-  return { id: newListId(), name: listName(name) || DEFAULT_LIST_NAME, ids: [] };
+export function nameTaken(
+  lists: readonly CustomList[],
+  name: string,
+  renamed: string | null = null,
+): boolean {
+  const key = listName(name).toLocaleLowerCase();
+  return lists.some((list) => list.id !== renamed && list.name.toLocaleLowerCase() === key);
+}
+
+/**
+ * A name no other list has: the one given, or with a number after it
+ * ("My list 2"), cut shorter to leave room for the number
+ */
+function freeName(lists: readonly CustomList[], given: string): string {
+  let name = listName(given);
+  for (let number = 2; nameTaken(lists, name); number++) {
+    const end = ` ${number}`;
+    name = `${listName(given, MAX_NAME_LENGTH - end.length)}${end}`;
+  }
+  return name;
+}
+
+/**
+ * A new, empty list; its name as listName keeps it, and an empty or blank
+ * one becomes DEFAULT_LIST_NAME. A name one of the lists has already gets
+ * a number: the player's own names are refused before this (see
+ * nameTaken), so it is one the app made, the default or the filters'.
+ */
+export function newList(name: string, lists: readonly CustomList[] = []): CustomList {
+  const given = listName(name) === '' ? DEFAULT_LIST_NAME : name;
+  return { id: newListId(), name: freeName(lists, given), ids: [] };
 }
 
 /** An id for a new list of the player's */

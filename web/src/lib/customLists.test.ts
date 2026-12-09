@@ -7,6 +7,7 @@ import {
   isCustomList,
   listName,
   MAX_NAME_LENGTH,
+  nameTaken,
   nameKey,
   newList,
   pickCards,
@@ -141,4 +142,23 @@ test("a list saved with its cards' data, before lists kept only ids, is passed o
   expect(isCustomList(newList('Burn'))).toBe(true);
   expect(isCustomList({ id: 'a', name: 'Burn', cards: [{ name: 'Lightning Bolt' }] })).toBe(false);
   expect(isCustomList({ id: 'a', name: 'Burn', ids: [1, 2] })).toBe(false);
+});
+
+test("a name another list has is taken, capitals or not, but not the renamed list's own", () => {
+  const lists = [{ ...newList('Burn'), id: 'burn' }, newList('Blue')];
+  expect(nameTaken(lists, ' burn ')).toBe(true);
+  expect(nameTaken(lists, 'Burn 2')).toBe(false);
+  expect(nameTaken(lists, 'BURN', 'burn')).toBe(false);
+});
+
+test('a new list gets a number after a name another list has', () => {
+  const first = newList('', []);
+  const second = newList('  ', [first]);
+  expect(second.name).toBe(`${DEFAULT_LIST_NAME} 2`);
+  expect(newList('my list', [first, second]).name).toBe(`my list 3`);
+  // A long name is cut shorter to leave room for the number
+  const long = 'Modern- or Pauper-legal blue or red noncreature cards';
+  const cut = newList(long);
+  expect(cut.name).toBe('Modern- or Pauper-legal blue…');
+  expect(newList(long, [cut]).name).toBe('Modern- or Pauper-legal… 2');
 });

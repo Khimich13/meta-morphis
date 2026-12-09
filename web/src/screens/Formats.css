@@ -71,20 +71,12 @@
   color: #fff;
 }
 
-/* Renaming: the field in the button's place, the same size and shape */
+/* Renaming: the field in the button's place, the same size and shape
+   (its box and colors are NameField.css's) */
 .formats li.own-list .name-field {
-  box-sizing: border-box;
   width: 100%;
   min-height: 48px;
   padding: 8px 20px;
   /* 16px at least, or Safari on iPhones zooms the page into the field */
-  font: inherit;
   font-size: 16px;
-  border: 2px solid currentColor;
-  border-radius: 12px;
-  background: color-mix(in srgb, var(--page) 50%, Canvas);
-  color: inherit;
-  /* Text selection is off everywhere (see App.css); typing needs it */
-  -webkit-user-select: text;
-  user-select: text;
 }
