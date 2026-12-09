@@ -1,9 +1,14 @@
 /* A dropdown: its name above the field, as a label's on a form screen
-   (see .form-screen label in App.css). The list opens from it. */
+   (see .form-screen label in App.css). The list opens from it. As
+   narrow as the screen allows, whatever its words' length: a grid or
+   flex row it stands in, and its own column, would otherwise grow to
+   fit a long choice on one line (see .dropdown-summary). */
 .dropdown {
   position: relative;
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 4px;
+  min-width: 0;
 }
 
 /* The field looks like a form screen's text field (see .form-screen
@@ -20,6 +25,23 @@
   border: 2px solid color-mix(in srgb, currentColor 30%, transparent);
   background: color-mix(in srgb, var(--page) 50%, Canvas);
   text-align: left;
+}
+
+/* What is chosen, on the field and the open list's first row: one
+   line, cut off with "…" when it runs out of room, so a long choice
+   ("Modern, Pauper, Legacy, not in Standard") never makes the field
+   taller. Every row of the open list shows the whole choice. min-width
+   lets it shrink below its words' width in the field's flex row. The
+   room on each side keeps the first and last letters' edges ("A", "r"),
+   which reach a pixel past the words' box, from being cut; the margin
+   takes that room back, so the words stay where they were. */
+.dropdown .dropdown-summary {
+  min-width: 0;
+  padding: 0 2px;
+  margin: 0 -2px;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
 }
 
 /* Nothing chosen yet: "Choose one", dimmed as a text field's hint */

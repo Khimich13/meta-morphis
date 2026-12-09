@@ -73,7 +73,9 @@ export function Dropdown({
     );
   }, [open]);
 
-  const summaryClass = dim ? 'unchosen' : undefined;
+  // One line, cut off with "…" when it runs out of room, so a long
+  // choice never makes the field taller: the open list's rows show it all
+  const summaryClass = dim ? 'dropdown-summary unchosen' : 'dropdown-summary';
   return (
     <div className="dropdown" ref={dropdown}>
       <span id={`${id}-name`}>{name}</span>
