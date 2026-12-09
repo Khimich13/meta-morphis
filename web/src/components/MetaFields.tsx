@@ -12,7 +12,7 @@ import { META_SIZES, type MetaChoice, metaCards, metaListName } from '../lib/met
 import { OPTION_COUNT } from '../lib/questionKinds';
 import { PickOne } from './Dropdown';
 import './MetaFields.css';
-import { ColorToggles, OneOf, TypeToggles } from './Toggles';
+import { ColorToggles, TypeToggles } from './Toggles';
 
 /** The cards a choice takes, as the card list shows them before they are learned */
 export interface MetaPreview {
@@ -65,13 +65,12 @@ export default function MetaFields({
         onChoose={setFormat}
         show={formatLabel}
       />
-      <OneOf
-        legend="How many"
-        className="size-toggles"
+      <PickOne
+        name="How many"
         values={META_SIZES}
         chosen={choice.size}
         onChoose={(size) => setChoice({ ...choice, size })}
-        show={(size) => size}
+        show={(size) => String(size)}
       />
       <ColorToggles choice={choice} onChange={(colors) => setChoice({ ...choice, ...colors })} />
       <TypeToggles choice={choice} onChange={(types) => setChoice({ ...choice, ...types })} />

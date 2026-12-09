@@ -7,12 +7,6 @@
   margin: 0;
 }
 
-/* The sizes in one row, the buttons sharing its width */
-.size-toggles > div {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-}
-
 /* Dimmed when the choice can't be learned, as on the filters screen */
 .meta-fields button:disabled {
   opacity: 0.5;

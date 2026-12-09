@@ -1,8 +1,7 @@
 // What chooses which cards a list takes, in the filters a list adds
-// cards by and on the meta list's: a row of buttons for how many, and
-// dropdowns for the formats, colors and types, each chosen or left out
-// (see Dropdown.tsx, which has the meta list's format's and the mana
-// values' too).
+// cards by and on the meta list's: dropdowns for the formats, colors and
+// types, each chosen or left out (see Dropdown.tsx, which has the meta
+// list's format's and size's, and the mana values', too).
 
 import { type ReactNode } from 'react';
 
@@ -22,38 +21,6 @@ import { formatLabel } from '../lib/cards';
 import { cycleFormat, type FormatChoice, formatLeftOutWords, formatsSummary } from '../lib/filters';
 import { symbolUrl } from '../lib/manaCost';
 import { Dropdown } from './Dropdown';
-import './Toggles.css';
-
-/** A row of buttons of which one is on: say how many */
-export function OneOf<T extends string | number>({
-  legend,
-  className = '',
-  values,
-  chosen,
-  onChoose,
-  show,
-}: {
-  legend: string;
-  className?: string;
-  values: readonly T[];
-  /** Null when none is chosen yet */
-  chosen: T | null;
-  onChoose: (value: T) => void;
-  show: (value: T) => ReactNode;
-}) {
-  return (
-    <fieldset className={`toggles ${className}`}>
-      <legend>{legend}</legend>
-      <div>
-        {values.map((value) => (
-          <button key={value} aria-pressed={value === chosen} onClick={() => onChoose(value)}>
-            {show(value)}
-          </button>
-        ))}
-      </div>
-    </fieldset>
-  );
-}
 
 /**
  * The formats a card is legal in, in a dropdown that shows the ones
