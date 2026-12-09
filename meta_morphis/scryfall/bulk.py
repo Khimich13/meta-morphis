@@ -36,10 +36,19 @@ log = logging.getLogger(__name__)
 # Things in the file that aren't cards a deck can hold
 NOT_CARDS = {"token", "double_faced_token", "art_series", "emblem"}
 
-# The joke sets - Unglued, Unhinged, Unfinity and the like - and playtest
-# cards. Their frames break the rules the app covers names by, and no
-# deck for a real format holds them.
+# The joke sets - Unglued, Unhinged, Unfinity and the like - and most
+# playtest cards. Their frames break the rules the app covers names by,
+# and no deck for a real format holds them.
 FUNNY_SET_TYPE = "funny"
+
+# What a format's entry in Scryfall's `legalities` says of a card that
+# belongs to the game: allowed, or named to be kept out (the ante cards,
+# Conspiracy's cards). A card no format names at all is one no deck can
+# hold: a playtest card outside the joke sets (Mystery Booster 2's, about
+# 120), a souvenir front card, a plane, a scheme, a Vanguard. Scryfall
+# marks a new set's cards legal on its release day, so a card previewed
+# before then waits until that day.
+IN_A_FORMAT = {"legal", "restricted", "banned"}
 
 # How a name on a list matched a card: its full name ("Fire // Ice"),
 # its front face (a decklist may name a double-faced card by its front),
@@ -125,13 +134,18 @@ def bulk_file_age(path: Path) -> float:
 def read_cards(path: Path, names: Iterable[str]) -> dict[str, Card]:
     """The card each name stands for, in the printing the app shows - see
     artwork.py - keyed by normalize_name of the name, each with the day it
-    was first printed. A name with no card, more than one card, or no
-    printing to show is left out and logged.
+    was first printed. A name with no card, or no printing to show, is
+    left out and logged; so is one with more than one card, unless only
+    one of them is in a format (IN_A_FORMAT): a playtest or souvenir card
+    may share a real card's name, as Pick Your Poison's and Savage
+    Lands' do.
     """
     wanted = {normalize_name(name): name for name in names}
     # For each name, the cards it matched, by how - see FULL_NAME
     matches: dict[str, list[set[str]]] = {}
     printings: dict[str, list[dict[str, Any]]] = {}
+    # The cards matched that some format names
+    in_formats: set[str] = set()
     unreadable = 0
 
     with gzip.open(path, "rt", encoding="utf-8") as file:
@@ -158,6 +172,8 @@ def read_cards(path: Path, names: Iterable[str]) -> dict[str, Card]:
                     matched = True
             if matched:
                 _keep_printing(printing, oracle_id, printings)
+                if _in_a_format(printing):
+                    in_formats.add(oracle_id)
 
     if unreadable:
         log.warning(f"Skipped {unreadable} unreadable line(s) of Scryfall's card data")
@@ -166,6 +182,10 @@ def read_cards(path: Path, names: Iterable[str]) -> dict[str, Card]:
     found_ids: dict[str, str] = {}
     for key, name in wanted.items():
         found = next((ids for ids in matches.get(key, []) if ids), set())
+        # Only a tie is settled so: a card no format names yet, on the
+        # lists before Scryfall marks it legal, is still found
+        if len(found & in_formats) == 1:
+            found = found & in_formats
         if not found:
             log.warning(
                 f"Leaving out '{name}' - no card of that name in Scryfall's data"
@@ -204,8 +224,9 @@ def read_cards(path: Path, names: Iterable[str]) -> dict[str, Card]:
 def read_every_card(path: Path) -> dict[str, Card]:
     """Every card in Scryfall's data, in the printing the app shows - see
     artwork.py - keyed by oracle id, each with the day it was first
-    printed. Left out: a card with no printing to show, and one printed
-    only in the joke sets (FUNNY_SET_TYPE).
+    printed. Left out: a card printed only in the joke sets
+    (FUNNY_SET_TYPE), one no format names (IN_A_FORMAT), and one with no
+    printing to show.
 
     The file is read twice. Holding all 120,000 printings whole until
     each card's is chosen takes 2.3 GB, so the first reading keeps only
@@ -216,6 +237,8 @@ def read_every_card(path: Path) -> dict[str, Card]:
     printings: dict[str, list[dict[str, Any]]] = {}
     # The cards with a printing outside the joke sets
     serious: set[str] = set()
+    # The cards some format names
+    in_formats: set[str] = set()
     unreadable = 0
     with gzip.open(path, "rt", encoding="utf-8") as file:
         for line in file:
@@ -233,6 +256,8 @@ def read_every_card(path: Path) -> dict[str, Card]:
             printings.setdefault(oracle_id, []).append(for_choosing(printing))
             if printing.get("set_type") != FUNNY_SET_TYPE:
                 serious.add(oracle_id)
+            if _in_a_format(printing):
+                in_formats.add(oracle_id)
 
     if unreadable:
         log.warning(f"Skipped {unreadable} unreadable line(s) of Scryfall's card data")
@@ -242,7 +267,7 @@ def read_every_card(path: Path) -> dict[str, Card]:
     first_printed: dict[str, str | None] = {}
     no_printing = 0
     for oracle_id, its_printings in printings.items():
-        if oracle_id not in serious:
+        if oracle_id not in serious or oracle_id not in in_formats:
             continue
         printing = choose_printing(its_printings)
         if printing is None:
@@ -251,10 +276,11 @@ def read_every_card(path: Path) -> dict[str, Card]:
         chosen[printing["id"]] = oracle_id
         first_printed[oracle_id] = _first_printed(its_printings)
     jokes = len(printings) - len(serious)
+    in_no_format = len(serious - in_formats)
     log.info(
         f"Found {card_count(len(chosen))} in Scryfall's data, leaving out "
-        f"{jokes} printed only in joke sets and {no_printing} with no "
-        "regular printing to show"
+        f"{jokes} printed only in joke sets, {in_no_format} in no format "
+        f"and {no_printing} with no regular printing to show"
     )
     del printings
 
@@ -343,6 +369,15 @@ def _is_game_card(printing: dict[str, Any]) -> bool:
         printing.get("layout") not in NOT_CARDS
         and isinstance(games, list)
         and "paper" in games
+    )
+
+
+def _in_a_format(printing: dict[str, Any]) -> bool:
+    """Whether some format names the card (IN_A_FORMAT). Legalities are
+    the card's, the same on each of its printings."""
+    legalities = printing.get("legalities")
+    return isinstance(legalities, dict) and any(
+        status in IN_A_FORMAT for status in legalities.values()
     )
 
 

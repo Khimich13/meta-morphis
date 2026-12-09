@@ -43,6 +43,9 @@ def _printing(name: str, oracle_id: str, **extra: Any) -> dict[str, Any]:
         "games": ["paper"],
         "lang": "en",
         "layout": "normal",
+        # A card some format allows, as most are; read_edhrec_ranks's
+        # tests give their own
+        "legalities": {"vintage": "legal"},
         "image_uris": {"grid": f"grid/{printing}.webp", "art": f"art/{printing}.webp"},
         **extra,
     }
@@ -132,6 +135,27 @@ def test_a_name_of_two_cards_is_left_out(
     printings = [_printing("Twin", "one"), _printing("Twin", "two")]
     assert _read(tmp_path, printings, ["Twin"]) == {}
     assert "Leaving out 'Twin' - 2 cards have that name" in caplog.text
+
+
+NO_FORMAT = {"legalities": {"vintage": "not_legal", "commander": "not_legal"}}
+
+
+def test_a_name_a_playtest_card_shares_finds_the_card_in_a_format(
+    tmp_path: Path,
+) -> None:
+    printings = [
+        _printing("Pick Your Poison", "playtest", set="cmb1", **NO_FORMAT),
+        _printing("Pick Your Poison", "real", set="mh3"),
+    ]
+    assert _read(tmp_path, printings, ["Pick Your Poison"]) == {
+        "pick your poison": "real-mh3"
+    }
+
+
+def test_a_card_in_no_format_yet_is_still_found_by_its_name(tmp_path: Path) -> None:
+    # A new set's card on a list before Scryfall marks it legal
+    printings = [_printing("Brand New", "new", **NO_FORMAT)]
+    assert _read(tmp_path, printings, ["Brand New"]) == {"brand new": "new-m10"}
 
 
 def test_an_unknown_name_is_left_out(
@@ -399,6 +423,27 @@ def test_a_card_printed_only_in_joke_sets_is_left_out(
     assert "Found 1 card in Scryfall's data, leaving out 1 printed only" in caplog.text
 
 
+def test_a_card_no_format_names_is_left_out_of_every_card(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    caplog.set_level(logging.INFO)
+    printings = [
+        # A playtest card in a real set, as Mystery Booster 2's are
+        _printing("Lifening Elemental", "playtest", set="mb2", **NO_FORMAT),
+        _printing("Bolt", "bolt"),
+        # Banned everywhere it is named, but a card of the game
+        _printing("Contract from Below", "ante", legalities={"vintage": "banned"}),
+        _printing("Mox", "mox", legalities={"vintage": "restricted"}),
+        _printing("No Legalities", "none", legalities=None),
+    ]
+    assert _read_every(tmp_path, printings) == {
+        "bolt": "bolt-m10",
+        "ante": "ante-m10",
+        "mox": "mox-m10",
+    }
+    assert "leaving out 0 printed only in joke sets, 2 in no format and" in caplog.text
+
+
 def test_a_card_with_no_regular_printing_is_left_out_of_every_card(
     tmp_path: Path, caplog: pytest.LogCaptureFixture
 ) -> None:
@@ -462,7 +507,7 @@ def test_unranked_cards_and_cards_not_legal_are_left_out(tmp_path: Path) -> None
             "A-Oko", "arena", edhrec_rank=3, legalities={"commander": "not_legal"}
         ),
         _printing("Brand New", "new", **LEGAL),
-        _printing("No Legalities", "none", edhrec_rank=4),
+        _printing("No Legalities", "none", edhrec_rank=4, legalities=None),
     ]
     assert [m.name for m in _ranks(tmp_path, printings)] == ["Sol Ring"]
 

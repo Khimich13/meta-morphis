@@ -21,7 +21,11 @@ what has been done is in the commit history.
   first two characters of their oracle id, so a phone loads only the
   files of the cards it adds. Their names are found in the search file
   below (the index of names that `cards/` once had went on 2026-12-08). A card's file never changes, as its oracle id doesn't.
-  Cards printed only in joke sets are left out.
+  Left out: cards printed only in joke sets, and cards no format names in
+  Scryfall's `legalities` (legal, restricted or banned): playtest cards in
+  real sets (Mystery Booster 2's), souvenir front cards, planes, schemes,
+  Vanguards, 822 cards on 2026-12-02. A new set's previewed cards come in
+  on its release day, when Scryfall marks them legal.
 - **One search file for finding cards by what they are,** `search.json`:
   a short row for each card in `cards/`, with its colors, mana value,
   front type line, the app's formats it is legal in, the day of its first
@@ -48,7 +52,9 @@ what has been done is in the commit history.
   a list must match a card's name exactly, ignoring case and accents: its
   full name first, then a front face, then another face, then the name
   Magic Online sells a Universes Beyond card under (Scryfall's
-  `printed_name`: Peter Parker is "Surris, Spidersilk Innovator").
+  `printed_name`: Peter Parker is "Surris, Spidersilk Innovator"). A
+  name two cards share stands for the one some format names, if only one
+  does: Pick Your Poison, not its playtest card.
 - **One format failing doesn't stop the others.** It keeps its previous
   file, the other formats are published, and the run is then marked as
   failed, so GitHub reports it. A format whose decks couldn't be counted
