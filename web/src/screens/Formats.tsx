@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 
 import ListMenu from '../components/ListMenu';
 import MetaFields, { type MetaPreview } from '../components/MetaFields';
@@ -8,6 +8,7 @@ import { TabPanel, Tabs } from '../components/Tabs';
 import { cardCount } from '../lib/cards';
 import { type CustomList, listName, nameTaken } from '../lib/customLists';
 import { type MetaChoice } from '../lib/metaLists';
+import { useSlideWhenLong } from '../lib/oneLine';
 import './Formats.css';
 
 /** The screen's tabs: a format's most played cards, or the player's own lists */
@@ -136,7 +137,7 @@ export default function Formats({
                     aria-current={list.id === currentList}
                     onClick={() => onChooseList(list.id)}
                   >
-                    <span className="own-list-name">{list.name}</span>
+                    <ListName name={list.name} />
                     <span className="own-list-count">&nbsp;· {cardCount(list.ids.length)}</span>
                   </button>
                   <ListMenu
@@ -158,5 +159,17 @@ export default function Formats({
         </ul>
       </TabPanel>
     </main>
+  );
+}
+
+/** A list's name in its row: sliding along it and back when too long for it */
+function ListName({ name }: { name: string }) {
+  const box = useRef<HTMLSpanElement>(null);
+  useSlideWhenLong(box, name);
+  return (
+    <span className="own-list-name" ref={box}>
+      {/* What slides (see useSlideWhenLong) */}
+      <span>{name}</span>
+    </span>
   );
 }

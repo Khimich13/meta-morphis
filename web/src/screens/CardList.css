@@ -95,11 +95,10 @@ html:has(.enlarged[open]:not(.closing)) .card-list-bar {
   margin: 0;
   font-size: 1.2rem;
   text-align: center;
-  /* On one line: a long name in smaller letters, then its end faded out
-     (see useOneLine in lib/oneLine.ts). The line as high as the styles'
-     letters make it whatever their size, so the bar doesn't change
-     height with the name. Should the measuring fail, the end is cut off
-     with "…" rather than running off the screen. */
+  /* On one line: a long name slides along the bar and back (see
+     useSlideWhenLong in lib/oneLine.ts). The line a fixed height, so the
+     bar doesn't change height with the name. Should the measuring fail,
+     the end is cut off with "…" rather than running off the screen. */
   line-height: 1.5rem;
   white-space: nowrap;
   overflow: hidden;

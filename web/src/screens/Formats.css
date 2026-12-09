@@ -32,8 +32,9 @@
 
 /* As much room on the left as the ⋯ takes on the right, so the name
    stays centered like the other buttons' words. One line, so every row
-   is as high as the others: a long name ends in "…" and gives up its
-   room before the card count does. */
+   is as high as the others: a long name gives up its room before the
+   card count does, and slides along what is left of it and back (see
+   useSlideWhenLong in lib/oneLine.ts). */
 .formats li.own-list > button {
   display: flex;
   justify-content: center;

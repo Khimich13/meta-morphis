@@ -19,7 +19,7 @@ import { type Card, shortDay } from '../lib/cards';
 import { isLandscape, useLandscape, useLandscapeAllowed } from '../lib/landscape';
 import { useLargeView } from '../lib/largeView';
 import { prefersLessMotion } from '../lib/motion';
-import { useOneLine } from '../lib/oneLine';
+import { useSlideWhenLong } from '../lib/oneLine';
 import { useColumnLimits, usePinchColumns } from '../lib/pinch';
 import type { Progress } from '../lib/progress';
 import { loadColumns, saveColumns } from '../lib/storage';
@@ -109,9 +109,9 @@ export default function CardList({
   const bar = useRef<HTMLElement>(null);
   useBarHeight(bar);
   // The name on one line, so the bar hides no more of the cards for a
-  // long one: smaller letters, then its end faded out
+  // long one: sliding along the bar and back
   const heading = useRef<HTMLHeadingElement>(null);
-  useOneLine(heading, title, { fades: true });
+  useSlideWhenLong(heading, title);
 
   // Cards per row, chosen by pinching, for upright and for sideways; null:
   // as many as fit
@@ -175,7 +175,10 @@ export default function CardList({
           ←
         </button>
         <div>
-          <h1 ref={heading}>{title}</h1>
+          <h1 ref={heading}>
+            {/* What slides when the name is too long (see useSlideWhenLong) */}
+            <span>{title}</span>
+          </h1>
           {day !== null && <p>Decks to {day}</p>}
         </div>
       </header>

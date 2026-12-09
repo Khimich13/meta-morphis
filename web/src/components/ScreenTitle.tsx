@@ -4,13 +4,13 @@
 
 import { type ReactNode, useRef } from 'react';
 
-import { useOneLine } from '../lib/oneLine';
+import { useOneLine, useSlideWhenLong } from '../lib/oneLine';
 import './ScreenTitle.css';
 
 export default function ScreenTitle({
   title,
   onBack,
-  fades = false,
+  slides = false,
   field,
   end,
 }: {
@@ -18,11 +18,12 @@ export default function ScreenTitle({
   /** None on a screen there is no going back from: the first one a new player sees */
   onBack: (() => void) | null;
   /**
-   * A long title in smaller letters only down to the page's text size,
-   * then fading out at its end (see useOneLine): a name the player typed.
-   * Still on one line, so a long name never pushes the screen down.
+   * A long title sliding along the row and back to show it all, at its
+   * usual size (see useSlideWhenLong): a name the player typed. Otherwise
+   * a long one gets smaller letters (see useOneLine). On one line either
+   * way, so a long name never pushes the screen down.
    */
-  fades?: boolean;
+  slides?: boolean;
   /** In the title's place while it is being changed: a field for it */
   field?: ReactNode;
   /** At the row's end: what acts on the screen as a whole, like a menu */
@@ -32,7 +33,8 @@ export default function ScreenTitle({
   // Sized again when it comes back after the field: a new heading, which
   // starts at the styles' size
   const shown = field === undefined || field === null;
-  useOneLine(heading, title, { fades, shown });
+  useOneLine(heading, title, { shown: shown && !slides });
+  useSlideWhenLong(heading, title, { shown: shown && slides });
   return (
     <div className="screen-title">
       {onBack !== null && (
@@ -40,7 +42,12 @@ export default function ScreenTitle({
           ←
         </button>
       )}
-      {field ?? <h1 ref={heading}>{title}</h1>}
+      {field ?? (
+        <h1 ref={heading}>
+          {/* What slides when the name is too long (see useSlideWhenLong) */}
+          <span>{title}</span>
+        </h1>
+      )}
       {end}
     </div>
   );

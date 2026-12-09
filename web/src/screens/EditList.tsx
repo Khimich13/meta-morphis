@@ -202,7 +202,7 @@ export default function EditList({
         <ScreenTitle
           title={title}
           onBack={onBack}
-          fades
+          slides
           field={
             renaming === null ? null : (
               <NameField
