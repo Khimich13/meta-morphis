@@ -36,7 +36,7 @@ import Lesson from './screens/Lesson';
 const NO_CARDS: readonly Card[] = [];
 
 /** Which screen is showing */
-type Screen = 'home' | 'lesson' | 'cards' | 'formats' | 'preview' | 'edit';
+type Screen = 'home' | 'lesson' | 'cards' | 'formats' | 'preview' | 'seen' | 'edit';
 
 export default function App() {
   // Read from the browser's storage once, when the app starts
@@ -68,6 +68,10 @@ export default function App() {
   const openList = lists.find((list) => list.id === openId) ?? null;
   // Its cards' ids, the same array until its cards change
   const ownIds = openList?.ids ?? null;
+  // One of them whose cards are seen from Your lists, open or not
+  const [seenId, setSeenId] = useState<string | null>(null);
+  const seenList = lists.find((list) => list.id === seenId) ?? null;
+  const seenIds = seenList?.ids ?? null;
   // The list the edit screen opens with: any of the player's, open or
   // not, or null for a new one
   const [editId, setEditId] = useState<string | null>(null);
@@ -179,11 +183,12 @@ export default function App() {
   // How many of the list's cards the card list asks for, from the first:
   // a page when it opens, then a page more than it shows each time its
   // end comes near. Asked again while a page loads, it asks no further.
+  // The list is the one being learned, or one seen from Your lists.
   const [listLength, setListLength] = useState(CARD_LIST_PAGE);
-  const pageIds = useMemo(
-    () => (screen === 'cards' ? (shownIds?.slice(0, listLength) ?? null) : null),
-    [screen, shownIds, listLength],
-  );
+  const pageIds = useMemo(() => {
+    const ids = screen === 'cards' ? shownIds : screen === 'seen' ? seenIds : null;
+    return ids?.slice(0, listLength) ?? null;
+  }, [screen, shownIds, seenIds, listLength]);
   // The cards shown stay while more load
   const listPage = useCards(pageIds, loaded, true).cards ?? NO_CARDS;
   const showMore = useCallback(
@@ -350,6 +355,21 @@ export default function App() {
     );
   }
 
+  // One of the player's lists' cards, seen from Your lists
+  if (seenList !== null && screen === 'seen') {
+    return (
+      <CardList
+        title={seenList.name}
+        decksTo={null}
+        cards={listPage}
+        total={seenList.ids.length}
+        onMore={showMore}
+        progress={progress}
+        onBack={() => setScreen('formats')}
+      />
+    );
+  }
+
   if ((format === null && openList === null) || screen === 'formats') {
     return (
       <Formats
@@ -369,6 +389,11 @@ export default function App() {
         lists={lists}
         currentList={openList?.id ?? null}
         onChooseList={openOwnList}
+        onSeeList={(id) => {
+          setSeenId(id);
+          setListLength(CARD_LIST_PAGE);
+          setScreen('seen');
+        }}
         onEditList={editOwnList}
         onSaveList={saveOwnList}
         onDeleteList={deleteOwnList}

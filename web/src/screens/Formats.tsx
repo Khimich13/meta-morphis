@@ -39,6 +39,8 @@ interface FormatsProps {
   lists: CustomList[];
   currentList: string | null;
   onChooseList: (id: string) => void;
+  /** Shows one of the lists' cards, without opening it */
+  onSeeList: (id: string) => void;
   /** Edits one of the lists, or with null makes a new one */
   onEditList: (id: string | null) => void;
   /** Saves a renamed list; false when the device couldn't */
@@ -61,6 +63,7 @@ export default function Formats({
   lists,
   currentList,
   onChooseList,
+  onSeeList,
   onEditList,
   onSaveList,
   onDeleteList,
@@ -136,6 +139,7 @@ export default function Formats({
                   </button>
                   <ListMenu
                     name={list.name}
+                    onSee={list.ids.length > 0 ? () => onSeeList(list.id) : null}
                     onEdit={() => onEditList(list.id)}
                     onRename={() => setRenaming({ id: list.id, typed: list.name })}
                     onDelete={() => onDeleteList(list.id)}

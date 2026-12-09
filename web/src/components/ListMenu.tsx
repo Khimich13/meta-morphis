@@ -1,7 +1,7 @@
 // The ⋯ menu beside one of the player's lists' names: on its edit screen,
 // renaming it and deleting it, kept out of the way of adding cards, which
-// is what the screen is mostly for; in its row on Your lists, editing it
-// as well.
+// is what the screen is mostly for; in its row on Your lists, seeing its
+// cards and editing it as well.
 
 import { useEffect, useRef, useState } from 'react';
 
@@ -9,12 +9,15 @@ import './ListMenu.css';
 
 export default function ListMenu({
   name,
+  onSee = null,
   onEdit = null,
   onRename,
   onDelete,
 }: {
   /** The list's name, for asking before it is deleted */
   name: string;
+  /** Shows its cards, without opening it to learn; none for a list with no cards */
+  onSee?: (() => void) | null;
   /** Opens its edit screen; none there already */
   onEdit?: (() => void) | null;
   onRename: () => void;
@@ -71,6 +74,16 @@ export default function ListMenu({
             </>
           ) : (
             <>
+              {onSee !== null && (
+                <button
+                  onClick={() => {
+                    close();
+                    onSee();
+                  }}
+                >
+                  See cards
+                </button>
+              )}
               {onEdit !== null && (
                 <button
                   onClick={() => {
