@@ -1,11 +1,11 @@
 // Filters: cards picked by what they are - their colors, types and mana
-// value - among the cards legal in a format, or in any, by the rows
-// of the search file (see search.ts). A format's most played cards are
+// value - and the formats they are legal in, by the rows of the search
+// file (see search.ts). A format's most played cards are
 // its meta lists' (see metaLists.ts).
 // A list's edit screen adds every card they match to the list,
-// which then keeps those cards: the filters aren't saved. A meta list
-// picks its cards by the same color and type rules: each chosen or
-// left out.
+// which then keeps those cards: the filters aren't saved. Colors, types
+// and formats are each chosen or left out; a meta list picks its cards
+// by the same color and type rules.
 // No React and no browser storage in here, so it can be tested alone.
 
 import { formatLabel } from './cards';
@@ -98,18 +98,58 @@ function cycle<T>(
   return [toggle(all, chosen, tapped), [...leftOut]];
 }
 
+/**
+ * The formats a list takes: a card shows when it is legal in any of
+ * `formats` - or none is chosen - and in none of `formatsLeftOut`
+ */
+export interface FormatChoice {
+  formats: string[];
+  /** "Not in Standard" leaves out the cards legal in Standard */
+  formatsLeftOut: string[];
+}
+
+/**
+ * The formats after the player taps one, as for a color or a type: from
+ * neither to chosen, to left out, and back. Kept in the order of `all`,
+ * the formats as the dropdown lists them.
+ */
+export function cycleFormat(
+  { formats, formatsLeftOut }: FormatChoice,
+  all: readonly string[],
+  tapped: string,
+): FormatChoice {
+  const [chosen, leftOut] = cycle(all, formats, formatsLeftOut, tapped);
+  return { formats: chosen, formatsLeftOut: leftOut };
+}
+
+/** A format left out, as its row and the dropdown say it: "not in Standard" */
+export function formatLeftOutWords(format: string): string {
+  return `not in ${formatLabel(format)}`;
+}
+
+/**
+ * The formats chosen and left out, as their dropdown shows them:
+ * "Modern or Pauper", "Modern, not in Standard", or "Any" when there
+ * are none
+ */
+export function formatsSummary({ formats, formatsLeftOut }: FormatChoice): string {
+  if (formats.length === 0 && formatsLeftOut.length === 0) return 'Any';
+  const words = [joinOr(formats.map(formatLabel)), ...formatsLeftOut.map(formatLeftOutWords)]
+    .filter((part) => part !== '')
+    .join(', ');
+  return words.charAt(0).toUpperCase() + words.slice(1);
+}
+
 /** The mana values to choose from: the last stands for itself or more */
 export const MANA_VALUES = [0, 1, 2, 3, 4, 5, 6, 7];
 const MOST = MANA_VALUES[MANA_VALUES.length - 1];
 
 /**
- * What filters pick. For colors, types and mana values, a card
+ * What filters pick. For formats, colors, types and mana values, a card
  * shows when it has any of those chosen; none chosen lets every card
- * through. A card with a color or type left out never shows.
+ * through. A card with a format, color or type left out never shows.
  */
-export interface Filters extends ColorChoice, TypeChoice {
-  /** The cards legal in this format; null for any format: every card */
-  format: string | null;
+export interface Filters extends FormatChoice, ColorChoice, TypeChoice {
   /** MOST is that or more */
   manaValues: number[];
 }
@@ -117,7 +157,8 @@ export interface Filters extends ColorChoice, TypeChoice {
 /** The filters a list's edit screen starts with: the cards legal in a format, or every card without one */
 export function newFilters(format: string | null): Filters {
   return {
-    format,
+    formats: format === null ? [] : [format],
+    formatsLeftOut: [],
     colors: [],
     colorsLeftOut: [],
     types: [],
@@ -129,9 +170,10 @@ export function newFilters(format: string | null): Filters {
 /** Whether a row of the search file passes the filters */
 export function matches(row: SearchRow, filters: Filters): boolean {
   const [, , colors, manaValue, typeLine, legalIn] = row;
-  const { format } = filters;
-  if (format !== null && !legalIn.includes(format)) return false;
+  const legal = (format: string) => legalIn.includes(format);
   return (
+    anyOf(filters.formats, legal) &&
+    !filters.formatsLeftOut.some(legal) &&
     hasColors(colors, filters.colors, filters.colorsLeftOut) &&
     hasTypes(typeLine, filters.types, filters.typesLeftOut) &&
     anyOf(filters.manaValues, (value) => value === Math.min(manaValue, MOST))
@@ -204,13 +246,19 @@ const TYPE_PLURALS: Record<CardType, string> = {
 /**
  * A name for a list with these filters, which a new one gets when the
  * player leaves its name empty: "Pauper-legal blue instants", "Pioneer-legal
- * red or green creatures", "Every card, mana value 0, 1 or 2"
+ * red or green creatures", "Modern- or Pauper-legal lands", "Modern-legal
+ * cards not legal in Standard", "Every card, mana value 0, 1 or 2"
  */
 export function describe(filters: Filters): string {
-  const { format, manaValues } = filters;
+  const { formats, formatsLeftOut, manaValues } = filters;
   let name = cardWords(filters);
-  if (format !== null) name = `${formatLabel(format)}-legal ${name}`;
-  else if (name === 'cards') name = 'every card';
+  if (formats.length > 0) {
+    // "Modern- or Pauper-legal": each but the last keeps its hyphen
+    const last = formats.length - 1;
+    const labels = formats.map((format, at) => formatLabel(format) + (at < last ? '-' : ''));
+    name = `${joinOr(labels)}-legal ${name}`;
+  } else if (name === 'cards' && formatsLeftOut.length === 0) name = 'every card';
+  if (formatsLeftOut.length > 0) name += ` not legal in ${joinOr(formatsLeftOut.map(formatLabel))}`;
   if (manaValues.length > 0) name += `, mana value ${joinOr(manaValues.map(manaValueLabel))}`;
   return name.charAt(0).toUpperCase() + name.slice(1);
 }

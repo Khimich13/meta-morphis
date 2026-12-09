@@ -1,7 +1,8 @@
 // What chooses which cards a list takes, in the filters a list adds
 // cards by and on the meta list's: a row of buttons for how many, and
-// dropdowns for the colors and types (see Dropdown.tsx, which has the
-// format's and the mana values' too).
+// dropdowns for the formats, colors and types, each chosen or left out
+// (see Dropdown.tsx, which has the meta list's format's and the mana
+// values' too).
 
 import { type ReactNode } from 'react';
 
@@ -17,6 +18,8 @@ import {
   TYPES,
   typesSummary,
 } from '../lib/filters';
+import { formatLabel } from '../lib/cards';
+import { cycleFormat, type FormatChoice, formatLeftOutWords, formatsSummary } from '../lib/filters';
 import { symbolUrl } from '../lib/manaCost';
 import { Dropdown } from './Dropdown';
 import './Toggles.css';
@@ -49,6 +52,43 @@ export function OneOf<T extends string | number>({
         ))}
       </div>
     </fieldset>
+  );
+}
+
+/**
+ * The formats a card is legal in, in a dropdown that shows the ones
+ * chosen and left out ("Modern, not in Standard"), a row for each: "Not
+ * in Standard" left out (see LeaveOut)
+ */
+export function FormatToggles({
+  formats,
+  choice,
+  onChange,
+}: {
+  /** The formats to choose from */
+  formats: readonly string[];
+  choice: FormatChoice;
+  onChange: (choice: FormatChoice) => void;
+}) {
+  // The formats chosen and left out show even when the formats offered
+  // don't have them: they may not have loaded yet. In the order of the
+  // alphabet, to find one in the list quickly.
+  // A copy sorted: toSorted is missing before iOS 16.
+  const shown = [...new Set([...choice.formats, ...choice.formatsLeftOut, ...formats])].sort(
+    (a, b) => formatLabel(a).localeCompare(formatLabel(b)),
+  );
+  return (
+    <LeaveOut
+      name="Formats"
+      summary={formatsSummary(choice)}
+      values={shown}
+      chosen={choice.formats}
+      leftOut={choice.formatsLeftOut}
+      onTap={(format) => onChange(cycleFormat(choice, shown, format))}
+      label={(format, leftOut) =>
+        capitalized(leftOut ? formatLeftOutWords(format) : formatLabel(format))
+      }
+    />
   );
 }
 

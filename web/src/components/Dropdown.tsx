@@ -1,6 +1,7 @@
 // A field that shows what is chosen and opens a list over the screen to
-// choose from: the format (PickOne), the mana values (PickSome), and the
-// colors and types (ColorToggles, TypeToggles). Not the phone's own
+// choose from: the meta list's format (PickOne), the mana values
+// (PickSome), and the formats, colors and types filters choose or leave
+// out (FormatToggles, ColorToggles, TypeToggles). Not the phone's own
 // picker: on an iPhone it rolls up from the screen's bottom, far from
 // the field, and can't leave a type out, so the filters would be chosen
 // in different ways.
@@ -113,7 +114,7 @@ export function Dropdown({
 }
 
 /**
- * A dropdown of which one row is chosen, ticked: say the format. A tap
+ * A dropdown of which one row is chosen, ticked: say the meta list's format. A tap
  * on a row chooses it and closes the list.
  */
 export function PickOne<T extends string>({

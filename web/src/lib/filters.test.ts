@@ -4,9 +4,11 @@ import {
   type ColorChoice,
   colorsSummary,
   cycleColor,
+  cycleFormat,
   cycleType,
   describe,
   type Filters,
+  formatsSummary,
   manaValuesSummary,
   matchCount,
   matches,
@@ -40,10 +42,41 @@ function only(filters: Partial<Filters>): Filters {
   return { ...newFilters(null), ...filters };
 }
 
-test('a format takes the cards legal in it', () => {
+test('a card shows when it is legal in any chosen format', () => {
   const card = row('Opt', { legalIn: ['modern'] });
-  expect(matches(card, only({ format: 'modern' }))).toBe(true);
-  expect(matches(card, only({ format: 'pauper' }))).toBe(false);
+  expect(matches(card, only({ formats: ['modern'] }))).toBe(true);
+  expect(matches(card, only({ formats: ['pauper'] }))).toBe(false);
+  expect(matches(card, only({ formats: ['pauper', 'modern'] }))).toBe(true);
+});
+
+test('a card legal in a format left out never shows', () => {
+  const card = row('Opt', { legalIn: ['modern', 'pioneer'] });
+  expect(matches(card, only({ formatsLeftOut: ['standard'] }))).toBe(true);
+  expect(matches(card, only({ formatsLeftOut: ['pioneer'] }))).toBe(false);
+  expect(matches(card, only({ formats: ['modern'], formatsLeftOut: ['pioneer'] }))).toBe(false);
+});
+
+test('tapping a format chooses it, then leaves it out, then neither', () => {
+  const all = ['modern', 'pauper', 'standard'];
+  const none = { formats: [], formatsLeftOut: [] };
+  const chosen = cycleFormat(none, all, 'standard');
+  expect(chosen).toEqual({ formats: ['standard'], formatsLeftOut: [] });
+  const leftOut = cycleFormat(chosen, all, 'standard');
+  expect(leftOut).toEqual({ formats: [], formatsLeftOut: ['standard'] });
+  expect(cycleFormat(leftOut, all, 'standard')).toEqual(none);
+  // In the order of all, whatever order they were tapped in
+  expect(cycleFormat(chosen, all, 'modern').formats).toEqual(['modern', 'standard']);
+});
+
+test('the formats dropdown sums up the formats chosen and left out', () => {
+  expect(formatsSummary({ formats: [], formatsLeftOut: [] })).toBe('Any');
+  expect(formatsSummary({ formats: ['modern', 'pauper'], formatsLeftOut: [] })).toBe(
+    'Modern or Pauper',
+  );
+  expect(formatsSummary({ formats: ['modern'], formatsLeftOut: ['standard'] })).toBe(
+    'Modern, not in Standard',
+  );
+  expect(formatsSummary({ formats: [], formatsLeftOut: ['standard'] })).toBe('Not in Standard');
 });
 
 test('any format takes them all', () => {
@@ -192,7 +225,8 @@ test('a list is named after its filters', () => {
   );
   expect(
     describe({
-      format: 'pioneer',
+      formats: ['pioneer'],
+      formatsLeftOut: [],
       colors: ['W', 'U', 'B'],
       colorsLeftOut: [],
       types: ['creature', 'sorcery'],
@@ -213,6 +247,15 @@ test('a list is named after its filters', () => {
     'Nonblue, nonland cards',
   );
   expect(describe(only({ colorsLeftOut: ['C'], types: ['artifact'] }))).toBe('Colored artifacts');
+  expect(describe(only({ formats: ['modern', 'pioneer', 'pauper'], types: ['land'] }))).toBe(
+    'Modern-, Pioneer- or Pauper-legal lands',
+  );
+  expect(describe(only({ formats: ['modern'], formatsLeftOut: ['standard', 'pioneer'] }))).toBe(
+    'Modern-legal cards not legal in Standard or Pioneer',
+  );
+  expect(describe(only({ formatsLeftOut: ['standard'], manaValues: [1] }))).toBe(
+    'Cards not legal in Standard, mana value 1',
+  );
 });
 
 test('tapping a value takes it out or puts it in, in the order of all values', () => {

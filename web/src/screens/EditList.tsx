@@ -279,7 +279,8 @@ export default function EditList({
 
       <TabPanel tab="filters" shown={way}>
         <p className="hint">
-          Every card that matches. Choosing none of the colors, types or mana values takes them all.
+          Every card that matches. Choosing none of the formats, colors, types or mana values takes
+          them all.
         </p>
         <FilterFields
           formats={formats}
