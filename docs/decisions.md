@@ -274,8 +274,12 @@ what has been done is in the commit history.
   2026-12-02, and any list of the format works offline once its file has
   loaded. Magic Online publishes
   only the top finishers of its Challenges and the undefeated League
-  decks, so the lists describe winning decks. The app shows the day of
-  the newest decks counted, which stops moving if the archive stops.
+  decks, so the lists describe winning decks. The app shows the
+  archive's newest day, which stops moving if the archive stops. The 30
+  days counted end on that day rather than today, so while the archive
+  is stopped the lists stay as full as on its last day instead of
+  emptying as the days age out. It stopped on 2026-11-29, and before
+  that for 3 days in April and about 4 weeks in July (issue #79).
   Checked against MTGGoldfish's lists on 2026-11-18: 30
   days with sideboards put 74-94% of each format's 50 most played cards
   in the counted top 50, more than any other rule tried (issue #27).

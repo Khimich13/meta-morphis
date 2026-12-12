@@ -62,8 +62,9 @@ class FormatsFile(TypedDict):
 
 class ExportFile(TypedDict):
     format: str
-    # The day of the newest decks the format was counted from, e.g.
-    # "2026-11-19", which the app shows; None if it isn't known
+    # The day every deck up to was counted, the decklist archive's
+    # newest, e.g. "2026-11-19", which the app shows; None if it isn't
+    # known
     decks_to: str | None
     # Every card the format's count has, the most played first (see
     # pick_cards): the app cuts its lists of most played cards from them

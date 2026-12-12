@@ -34,8 +34,14 @@ DECKLISTS_API_URL = "https://api.github.com/repos/fbettega/MTG_decklistcache/"
 DECKLISTS_RAW_URL = "https://raw.githubusercontent.com/fbettega/MTG_decklistcache/main/"
 # The archive's folder of MTGO events: <yyyy>/<mm>/<dd>/<format>-....json
 DECKLISTS_FOLDER = "Tournaments/MTGO"
-# How many days of events are counted, today included
+# How many days of events are counted, ending on the archive's newest
+# day, which is today or yesterday while the archive is updating
 DECKLISTS_DAYS = 30
+# How many days back, today included, the archive is listed to find its
+# newest day. While the archive is stopped the counted days stay where
+# they were; after this long they start falling out, and by then the
+# daily run has warned of the old count for weeks.
+DECKLISTS_LOOKBACK_DAYS = 90
 DECKLISTS_HEADERS = {
     "User-Agent": "meta-morphis (https://github.com/Khimich13/meta-morphis)",
     "Accept": "application/vnd.github+json",
@@ -105,7 +111,7 @@ COUNTS_DIR = PROJECT_ROOT / "data" / "counts"
 # so the daily run keeps it between runs too
 BULK_PATH = PROJECT_ROOT / "data" / "default-cards.jsonl.gz"
 
-# The downloaded decklists of the last DECKLISTS_DAYS days, in the
+# The downloaded decklists of the DECKLISTS_DAYS days counted, in the
 # archive's <yyyy>/<mm>/<dd> folders, kept between runs like the above
 DECKLISTS_DIR = PROJECT_ROOT / "data" / "decklists"
 

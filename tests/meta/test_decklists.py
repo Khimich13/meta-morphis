@@ -124,20 +124,18 @@ def _ranked(format_name: str, today: date, folder: Path) -> list[MetaEntry] | No
     return None if count is None else count.cards
 
 
-def test_the_count_is_to_the_day_of_its_newest_decks(
+def test_the_count_is_to_the_archives_newest_day(
     github: FakeGitHub, tmp_path: Path
 ) -> None:
     github.files = {
         "2026/11/02/pauper-league.json": _event(_deck({"A": 4})),
         "2026/11/19/pauper-challenge.json": _event(_deck({"A": 4})),
-        "2026/11/18/pauper-league.json": _event(_deck({"A": 4})),
-        # Newer, but with no deck that can be read
-        "2026/11/20/pauper-league.json": json.dumps({"Decks": []}),
+        # Of another format, and newer than any Pauper event
         "2026/11/21/premodern-league.json": _event(_deck({"A": 4})),
     }
     count = count_meta_cards("pauper", TODAY, tmp_path)
     assert count is not None
-    assert count.decks_to == date(2026, 11, 19)
+    assert count.decks_to == date(2026, 11, 21)
 
 
 def test_a_count_of_no_decks_is_to_no_day(github: FakeGitHub, tmp_path: Path) -> None:
@@ -159,7 +157,8 @@ def test_counts_the_formats_files_of_the_last_30_days(
         "2026/10/24/pauper-league.json": _event(_deck({"Lightning Bolt": 4})),
         # The day before the window
         "2026/10/23/pauper-league.json": _event(_deck({"Too Old": 4})),
-        "2026/11/20/premodern-challenge.json": _event(_deck({"Other": 4})),
+        # Today: the archive's newest day, where the window ends
+        "2026/11/22/premodern-challenge.json": _event(_deck({"Other": 4})),
     }
     ranked = _ranked("pauper", TODAY, tmp_path)
     assert ranked is not None
@@ -168,7 +167,8 @@ def test_counts_the_formats_files_of_the_last_30_days(
         ("Hydroblast", 66.7, 2.5),
         ("Lightning Bolt", 33.3, 4.0),
     ]
-    # Two months' trees, from one listing of the year
+    # Two months' trees, from one listing of the year: the months before
+    # in the lookback have no folder
     assert sum(url.startswith(API) for url in github.calls) == 3
     assert sorted(github.downloads()) == [
         "2026/10/24/pauper-league.json",
@@ -209,6 +209,55 @@ def test_deletes_the_days_before_the_window(github: FakeGitHub, tmp_path: Path) 
     count_meta_cards("pauper", TODAY, tmp_path)
     assert not (tmp_path / "2026" / "09").exists()
     assert kept.exists()
+
+
+def test_a_stopped_archive_still_gives_30_days_of_decks(
+    github: FakeGitHub, tmp_path: Path
+) -> None:
+    github.files = {
+        # Its newest day, 10 days before today
+        "2026/11/12/pauper-challenge.json": _event(_deck({"New": 4})),
+        # The first day of the 30 that end on it
+        "2026/10/14/pauper-league.json": _event(_deck({"Old": 4})),
+        "2026/10/13/pauper-league.json": _event(_deck({"Too Old": 4})),
+    }
+    count = count_meta_cards("pauper", TODAY, tmp_path)
+    assert count is not None
+    assert sorted(e.name for e in count.cards) == ["New", "Old"]
+    assert count.decks_to == date(2026, 11, 12)
+
+
+def test_a_stopped_archive_keeps_its_days_on_disk(
+    github: FakeGitHub, tmp_path: Path
+) -> None:
+    github.files = {"2026/11/12/pauper-a.json": _event(_deck({"A": 4}))}
+    old = tmp_path / "2026" / "10" / "13" / "modern-a.json"
+    old.parent.mkdir(parents=True)
+    old.write_text(_event(_deck({"A": 4})))
+    # More than 30 days before today, but in the 30 that end on the
+    # archive's newest day
+    kept = tmp_path / "2026" / "10" / "14" / "modern-b.json"
+    kept.parent.mkdir(parents=True)
+    kept.write_text(_event(_deck({"B": 4})))
+
+    count_meta_cards("pauper", TODAY, tmp_path)
+    assert not old.parent.exists()
+    assert kept.exists()
+
+
+def test_the_days_counted_shrink_once_the_archive_is_stopped_too_long(
+    github: FakeGitHub, tmp_path: Path
+) -> None:
+    # The archive is listed from 2026-08-25, 90 days to today
+    github.files = {
+        "2026/09/10/pauper-challenge.json": _event(_deck({"Newest": 4})),
+        "2026/08/25/pauper-league.json": _event(_deck({"Listed": 4})),
+        # In the 30 days that end on the newest, but not listed
+        "2026/08/24/pauper-league.json": _event(_deck({"Not Listed": 4})),
+    }
+    ranked = _ranked("pauper", TODAY, tmp_path)
+    assert ranked is not None
+    assert sorted(e.name for e in ranked) == ["Listed", "Newest"]
 
 
 def test_none_when_the_archive_cant_be_listed(

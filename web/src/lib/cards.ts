@@ -231,8 +231,8 @@ export interface Card {
 export interface CardFile {
   format: string;
   /**
-   * The day of the newest decks the format was counted from, e.g.
-   * "2026-11-19". Null if not known.
+   * The day every deck up to was counted, the decklist archive's
+   * newest, e.g. "2026-11-19". Null if not known.
    */
   decks_to: string | null;
   /**

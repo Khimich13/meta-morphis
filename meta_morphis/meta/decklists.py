@@ -4,11 +4,14 @@ GitHub keeps them: one JSON file per event, under
 Tournaments/MTGO/<yyyy>/<mm>/<dd>/<format>-....json. The rank, deck %
 and copies are this project's own count, not another site's statistics.
 
-Each run lists the last DECKLISTS_DAYS days of the archive, downloads
-the files not yet in DECKLISTS_DIR, and deletes the days that have
-fallen out of that window. A day's folder fills in during the day, so
-past days are listed again on every run. Listing costs a few calls to
-GitHub's API, one for each year and one for each month in the window.
+Each run lists the last DECKLISTS_LOOKBACK_DAYS days of the archive,
+counts the DECKLISTS_DAYS days that end on the archive's newest day,
+downloads their files not yet in DECKLISTS_DIR, and deletes the days
+before them. Ending on the newest day rather than today keeps the
+lists full while the archive is stopped, as it has been for weeks at a
+time. A day's folder fills in during the day, so past days are listed
+again on every run. Listing costs a few calls to GitHub's API, one for
+each year and one for each month of the lookback.
 
 MTGO publishes the top finishers of its Challenges and only the
 undefeated League decks, so the counts describe winning decks.
@@ -41,8 +44,10 @@ class DeckCount:
 
     # Every card played, most played first - see rank_cards
     cards: list[MetaEntry]
-    # The day of the newest event counted: the archive is a day or two
-    # behind, and stops moving if the archive stops. None with no decks.
+    # The archive's newest day, of any format, which the counted days end
+    # on: every deck up to it was counted. The same day for every
+    # format, a day or two behind while the archive is updating, and
+    # still while it is stopped. None with no decks.
     decks_to: date | None
 
 
@@ -51,36 +56,43 @@ def count_meta_cards(
     today: date | None = None,
     folder: Path = config.DECKLISTS_DIR,
 ) -> DeckCount | None:
-    """Every card played in the format's decks of the last DECKLISTS_DAYS
-    days. None when the archive can't be listed.
+    """Every card played in the format's decks of the DECKLISTS_DAYS days
+    that end on the archive's newest day. None when the archive can't be
+    listed.
     """
-    days = _window(today or datetime.now(timezone.utc).date())
-    paths = _list_files(format_name, days)
-    if paths is None:
+    today = today or datetime.now(timezone.utc).date()
+    listed = _list_files(_days_ending(today, config.DECKLISTS_LOOKBACK_DAYS))
+    if listed is None:
         return None
+    # Of any format: a format with few events, such as Premodern, can go
+    # days without one while the archive is up to date
+    newest = max((_day_of(path) for path in listed), default=today)
+    days = set(_days_ending(newest, config.DECKLISTS_DAYS))
+    paths = [
+        path
+        for path in listed
+        if _day_of(path) in days and _is_of_format(path, format_name)
+    ]
 
-    _delete_old_days(folder, days[0])
+    _delete_old_days(folder, min(days))
     new = [path for path in paths if not (folder / path).exists()]
     for path in new:
         _download(path, folder)
 
     decks: list[Deck] = []
-    # The day of each event with decks
-    event_days: list[date] = []
+    events = 0
     for path in paths:
         file = folder / path
         if file.exists():
             event_decks = _read_decks(file)
             decks.extend(event_decks)
-            if event_decks:
-                event_days.append(_day_of(path))
-    newest = max(event_days, default=None)
+            events += bool(event_decks)
     log.info(
-        f"Counted {len(decks)} {format_name} decks from {len(event_days)} events "
-        f"of the last {config.DECKLISTS_DAYS} days, the newest on {newest} "
-        f"({len(new)} downloaded now)"
+        f"Counted {len(decks)} {format_name} decks from {events} events "
+        f"of the {config.DECKLISTS_DAYS} days to {newest}, the archive's newest "
+        f"day ({len(new)} downloaded now)"
     )
-    return DeckCount(rank_cards(decks), newest)
+    return DeckCount(rank_cards(decks), newest if decks else None)
 
 
 def rank_cards(decks: list[Deck]) -> list[MetaEntry]:
@@ -121,17 +133,16 @@ def rank_cards(decks: list[Deck]) -> list[MetaEntry]:
     ]
 
 
-def _window(today: date) -> list[date]:
-    """The days counted, oldest first, today last"""
-    return [
-        today - timedelta(days=back) for back in reversed(range(config.DECKLISTS_DAYS))
-    ]
+def _days_ending(last: date, count: int) -> list[date]:
+    """`count` days, oldest first, `last` last"""
+    return [last - timedelta(days=back) for back in reversed(range(count))]
 
 
-def _list_files(format_name: str, days: list[date]) -> list[str] | None:
-    """The format's files of these days, as paths under DECKLISTS_FOLDER
-    ("2026/10/10/pauper-challenge-32-....json"). None if GitHub can't be
-    reached or answers with something other than a folder listing.
+def _list_files(days: list[date]) -> list[str] | None:
+    """The events' files of these days, of every format, as paths under
+    DECKLISTS_FOLDER ("2026/10/10/pauper-challenge-32-....json"). None
+    if GitHub can't be reached or answers with something other than a
+    folder listing.
     """
     wanted = set(days)
     paths: list[str] = []
@@ -160,7 +171,7 @@ def _list_files(format_name: str, days: list[date]) -> list[str] | None:
                         "decklists; some events are left out"
                     )
                 for entry in tree["tree"]:
-                    path = _wanted_path(entry, year, month, format_name, wanted)
+                    path = _wanted_path(entry, year, month, wanted)
                     if path:
                         paths.append(path)
     except RequestUnavailable as e:
@@ -173,16 +184,14 @@ def _list_files(format_name: str, days: list[date]) -> list[str] | None:
 
 
 def _wanted_path(
-    entry: dict[str, Any], year: int, month: int, format_name: str, days: set[date]
+    entry: dict[str, Any], year: int, month: int, days: set[date]
 ) -> str | None:
     """The path of one of the month's files under DECKLISTS_FOLDER, if
-    it is an event of the format on one of these days. The format is
-    the start of the file's name, so "modern-" is not "premodern-".
-    """
+    it is an event's file of one of these days"""
     if entry.get("type") != "blob":
         return None
     day, _, name = str(entry.get("path", "")).partition("/")
-    if not (day.isdigit() and name.startswith(f"{format_name}-")):
+    if not day.isdigit():
         return None
     if "/" in name or not name.endswith(".json"):
         return None
@@ -191,6 +200,13 @@ def _wanted_path(
     except ValueError:
         return None
     return f"{year}/{month:02}/{day}/{name}" if on in days else None
+
+
+def _is_of_format(path: str, format_name: str) -> bool:
+    """Whether a file under DECKLISTS_FOLDER is an event of the format.
+    The format is the start of the file's name, so "modern-" is not
+    "premodern-"."""
+    return path.rsplit("/", 1)[-1].startswith(f"{format_name}-")
 
 
 def _day_of(path: str) -> date:

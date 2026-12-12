@@ -30,8 +30,9 @@ class SavedCount:
 
     # When the decks were counted, as Unix time
     counted_at: int
-    # The day of the newest decks counted, e.g. "2026-11-19", which the
-    # app shows - see DeckCount. None for a format ranked by EDHREC.
+    # The day every deck up to was counted, the archive's newest, e.g.
+    # "2026-11-19", which the app shows - see DeckCount. None for a
+    # format ranked by EDHREC.
     decks_to: str | None
     # Every card played, most played first - see rank_cards
     cards: list[MetaEntry]
