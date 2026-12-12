@@ -82,9 +82,15 @@ jobs:
       # A format that fails keeps its previous file and the run carries
       # on, so the other formats are still published; the last step below
       # then marks the run as failed, so GitHub reports it.
+      # The token lets the export list the decklist archive through GitHub's
+      # API at 1,000 calls an hour; without it GitHub allows 60, shared by
+      # every job on the runner, and answers 403 once they run out. The
+      # workflow's "contents: read" is enough to read a public repo.
       - name: Export card data
         id: export
         continue-on-error: true
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: uv run --no-dev python -m meta_morphis.export
 
       # Saved even when a format failed: the formats that worked have
