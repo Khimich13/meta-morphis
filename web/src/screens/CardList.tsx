@@ -135,7 +135,7 @@ export default function CardList({
   usePinchColumns(grid, columns, chooseColumns, open);
 
   const shown = large.isOpen && !large.closing;
-  useScrollHeld(shown);
+  useScrollHeld(grid, shown, index);
 
   // More of a long list's cards join the grid as its end comes within a
   // screen of view, and the large view's row as it nears its last card
@@ -148,10 +148,11 @@ export default function CardList({
 
   // Closing the large view: the list shows the card last looked at
   // there, which may be far from the one opened. As it starts to close,
-  // so the list is in place as the view fades out.
+  // so the list is in place as the view fades out. A page held at the top
+  // shows it as it is let go (see useScrollHeld).
   const wasOpen = useRef(false);
   useEffect(() => {
-    if (wasOpen.current && !shown && grid.current !== null) {
+    if (wasOpen.current && !shown && grid.current !== null && !scrollHeld()) {
       showInList(grid.current, index);
     }
     wasOpen.current = shown;
@@ -310,40 +311,148 @@ function useShowMoreNearEnd(
   }, [end, watching, count, onMore]);
 }
 
-/** The class on the page's root while useScrollHeld holds it at the top */
+/**
+ * The class on the page's root while useScrollHeld holds it at the top:
+ * the list moved up by as much as the page was scrolled (--held-scroll)
+ */
 const SCROLL_HELD = 'scroll-held';
+/** And once the page has settled at the top: the app's box cut to the screen's height */
+const SCROLL_CUT = 'scroll-cut';
 
 function scrollHeld(): boolean {
   return document.documentElement.classList.contains(SCROLL_HELD);
 }
 
 /**
- * Holds the page at the top while the large view is open, with the list
- * moved up by as much as it was scrolled, so nothing moves on the screen
- * (see .scroll-held in CardList.css). Back as it was as the view starts
- * closing, in the same frame.
- *
- * As an iPhone turns, it scrolls the page by the status bar's height,
- * 47px, so the page stays put on the glass: the status bar shows upright
- * and hides sideways. The turning card's copy is in the page (see
- * EaseNewSize.tsx), so it moved with that scroll for a frame,
- * down and back up, before it was put back. A page at the top, with
- * nothing to scroll, isn't scrolled: a short list turned smoothly.
+ * How long the page is given to settle between its scroll to the top and
+ * its box being cut, and between the cut undone and its scroll back, in ms
  */
-function useScrollHeld(holding: boolean) {
+const SETTLE_TIME = 500;
+
+/**
+ * Where to scroll the page, let go, to show the card at `position` in the
+ * grid, as scrollIntoView with block: 'nearest' would: the list as it
+ * shows now, scrolled to `list`, or moved as little as shows the card
+ * whole, below the bar.
+ */
+function placeToShow(grid: HTMLElement, position: number, list: number): number {
+  const item = grid.children[position];
+  const main = grid.closest('main');
+  if (!(item instanceof HTMLElement) || main === null) return list;
+  const box = item.getBoundingClientRect();
+  const height = document.documentElement.clientHeight;
+  // The card's place on the page, which shows from `list` on the screen
+  const top = box.top + list - (parseFloat(getComputedStyle(item).scrollMarginTop) || 0);
+  const bottom = box.bottom + list;
+  let to = list;
+  if (top < list) to = top;
+  else if (bottom > list + height) to = bottom - height;
+  // No further than the page reaches, let go
+  return Math.round(Math.min(Math.max(to, 0), main.offsetTop + main.offsetHeight - height));
+}
+
+/** The page held at the top, or being let go (see useScrollHeld) */
+interface Held {
+  /** Where the list shows as scrolled to, moved by as much */
+  list: number;
+  /** The next step's timer */
+  timer: number;
+  /** Stops listening for a finger that finishes letting go */
+  stop: () => void;
+}
+
+/**
+ * Holds the page at the top while the large view is open, so that a turn
+ * of the phone doesn't move the view's card, and lets it go as the view
+ * closes, showing the card last looked at there (`position`).
+ *
+ * As an iPhone turns, it scrolls the page: by the status bar's height,
+ * and in a long list by far more, likely as the cards' rows change. The
+ * turning card's copy is in the page (see EaseNewSize.tsx), so it moved
+ * with that scroll for a frame before it was put back. Put on the screen
+ * instead, out of the page, it was cut off at the new screen's edge as the
+ * phone turned. A page at the top with nothing to scroll isn't scrolled;
+ * one at the top with more below still was.
+ *
+ * Held in two steps (see .scroll-held and .scroll-cut in CardList.css):
+ * scrolled to the top as the view opens, with the list moved up by as much
+ * so it stays put; then, once the page has settled there, the app's box
+ * cut to the screen's height, so the page has nothing more to scroll. Let
+ * go the other way round: the cut undone as the view starts closing, the
+ * list moved to show the card last looked at, and the page scrolled back
+ * once settled, after the view has faded out; a finger on the screen
+ * meanwhile finishes it at once, so the page can be scrolled.
+ *
+ * Cut while the page was still scrolled down, the browser put it at the
+ * top itself, and from about 600px down, the view's close button, then
+ * its card too, blinked for a frame. Cut two frames after the page's own
+ * scroll to the top, the list behind the view flickered instead; half a
+ * second after, nothing did (iPhone, iOS 18 and 27, December 2026; each
+ * step tried alone with a test panel). A phone turned in that half second
+ * still moves the card.
+ */
+function useScrollHeld(grid: RefObject<HTMLElement | null>, holding: boolean, position: number) {
+  const shownAt = useRef(position);
+  useEffect(() => {
+    shownAt.current = position;
+  }, [position]);
+  const held = useRef<Held | null>(null);
   useLayoutEffect(() => {
-    if (!holding) return;
+    const element = grid.current;
+    if (!holding || element === null) return;
     const root = document.documentElement;
-    const scrolled = window.scrollY;
-    root.style.setProperty('--held-scroll', `${scrolled}px`);
-    root.classList.add(SCROLL_HELD);
-    window.scrollTo(0, 0);
+    let state = held.current;
+    if (state === null) {
+      const list = window.scrollY;
+      root.style.setProperty('--held-scroll', `${list}px`);
+      root.classList.add(SCROLL_HELD);
+      window.scrollTo(0, 0);
+      state = { list, timer: 0, stop: () => {} };
+      held.current = state;
+    } else {
+      // Opened again while being let go: still at the top, the list moved
+      clearTimeout(state.timer);
+      state.stop();
+    }
+    state.timer = window.setTimeout(() => root.classList.add(SCROLL_CUT), SETTLE_TIME);
     return () => {
-      root.classList.remove(SCROLL_HELD);
-      root.style.removeProperty('--held-scroll');
-      window.scrollTo(0, scrolled);
+      const current = held.current;
+      if (current === null) return;
+      clearTimeout(current.timer);
+      root.classList.remove(SCROLL_CUT);
+      current.list = placeToShow(element, shownAt.current, current.list);
+      root.style.setProperty('--held-scroll', `${current.list}px`);
+      const finish = () => {
+        clearTimeout(current.timer);
+        current.stop();
+        held.current = null;
+        root.classList.remove(SCROLL_HELD);
+        root.style.removeProperty('--held-scroll');
+        window.scrollTo(0, current.list);
+      };
+      current.timer = window.setTimeout(finish, SETTLE_TIME);
+      addEventListener('touchstart', finish, { passive: true });
+      addEventListener('wheel', finish, { passive: true });
+      current.stop = () => {
+        removeEventListener('touchstart', finish);
+        removeEventListener('wheel', finish);
+      };
     };
-  }, [holding]);
+  }, [grid, holding]);
+  // Leaving the list: nothing held over to the next screen
+  useEffect(
+    () => () => {
+      const current = held.current;
+      if (current === null) return;
+      clearTimeout(current.timer);
+      current.stop();
+      held.current = null;
+      const root = document.documentElement;
+      root.classList.remove(SCROLL_HELD, SCROLL_CUT);
+      root.style.removeProperty('--held-scroll');
+    },
+    [],
+  );
 }
 
 /** How long after a change of size the browser may still be laying the page out, in ms */

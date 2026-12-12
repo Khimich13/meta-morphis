@@ -8,16 +8,17 @@
 }
 
 /* Held at the top while the large view is open (see useScrollHeld in
-   CardList.tsx): the app's box is only as tall as the screen, so the
-   page has nothing to scroll, and the list is moved up by as much as it
-   was scrolled, to stay where it was on the screen */
-html.scroll-held #app {
-  height: 100dvh;
-  overflow: clip;
-}
-
+   CardList.tsx): the page scrolled to the top and the list moved up by
+   as much as it was scrolled, to stay where it was; then, once settled,
+   the app's box only as tall as the screen, so the page has nothing to
+   scroll */
 html.scroll-held .card-list {
   translate: 0 calc(-1 * var(--held-scroll));
+}
+
+html.scroll-cut #app {
+  height: 100dvh;
+  overflow: clip;
 }
 
 /* Back, and the list's name: laid out like the lesson's bar, and kept at
