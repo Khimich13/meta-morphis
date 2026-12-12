@@ -279,7 +279,10 @@ what has been done is in the commit history.
   days counted end on that day rather than today, so while the archive
   is stopped the lists stay as full as on its last day instead of
   emptying as the days age out. It stopped on 2026-11-29, and before
-  that for 3 days in April and about 4 weeks in July (issue #79).
+  that for 3 days in April and about 4 weeks in July (issue #79). When
+  the newest decks counted are more than 4 days old the lists are still
+  published, and the run is then marked as failed, so GitHub reports the
+  stopped archive (issue #82).
   Checked against MTGGoldfish's lists on 2026-11-18: 30
   days with sideboards put 74-94% of each format's 50 most played cards
   in the counted top 50, more than any other rule tried (issue #27).

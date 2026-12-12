@@ -14,6 +14,7 @@ import time
 from collections.abc import Iterable
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
+from datetime import date, datetime, timezone
 from pathlib import Path
 from typing import Any, TypedDict
 
@@ -29,7 +30,7 @@ from meta_morphis.export_card import (
     image_urls,
 )
 from meta_morphis.export_search import build_search, write_search
-from meta_morphis.meta.saved_count import SavedCount
+from meta_morphis.meta.saved_count import SavedCount, read_count
 from meta_morphis.meta.service import get_count
 from meta_morphis.models.card import Card
 from meta_morphis.models.meta import MetaEntry
@@ -566,9 +567,9 @@ def report_left_out(summary: list[str]) -> None:
 
 
 def main() -> int:
-    """Exit code 1 if any format failed. The files that could be written
-    are still there, so the daily run can publish them and then report
-    the failure.
+    """Exit code 1 if any format failed, or Scryfall's card data or a
+    format's decks are old. The files that could be written are still
+    there, so the daily run can publish them and then report the failure.
     """
     # Show this package's progress and warnings, one plain line each
     logging.basicConfig(level=logging.INFO, format="%(message)s")
@@ -651,9 +652,10 @@ def main() -> int:
         report_left_out(summary)
 
     old_data = _bulk_file_is_old(config.BULK_PATH)
+    old_decks = _decks_are_old(config.COUNTS_DIR, config.FORMATS)
     if failed:
         log.error(f"Failed to export: {', '.join(failed)}")
-    return 1 if failed or old_data else 0
+    return 1 if failed or old_data or old_decks else 0
 
 
 def _bulk_file_is_old(path: Path) -> bool:
@@ -670,6 +672,36 @@ def _bulk_file_is_old(path: Path) -> bool:
         "it has failed since. The warnings above say why."
     )
     return True
+
+
+def _decks_are_old(
+    counts_dir: Path, formats: list[str], today: date | None = None
+) -> bool:
+    """Logs an error if any format's newest counted decks are more than
+    DECKS_STALE_AFTER_DAYS before today - see config.py. It reads the
+    saved counts, so a count reused from an earlier run is checked too.
+    A format ranked by EDHREC has no such day, and one with no count has
+    already failed."""
+    # In UTC, as the archive's days are - see count_meta_cards
+    today = today or datetime.now(timezone.utc).date()
+    # The formats by their day: since every format's decks end on the
+    # archive's newest day, usually one line for them all
+    old: dict[str, list[str]] = {}
+    for format_name in formats:
+        count = read_count(counts_dir, format_name)
+        if count is None or count.decks_to is None:
+            continue
+        age = (today - date.fromisoformat(count.decks_to)).days
+        if age > config.DECKS_STALE_AFTER_DAYS:
+            old.setdefault(count.decks_to, []).append(format_name)
+    for day, names in old.items():
+        age = (today - date.fromisoformat(day)).days
+        log.error(
+            f"The {', '.join(names)} decks were counted only to {day}, "
+            f"{age} days ago - the decklist archive has stopped updating. "
+            "Their files are still published, showing that day."
+        )
+    return bool(old)
 
 
 if __name__ == "__main__":

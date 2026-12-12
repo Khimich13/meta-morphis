@@ -143,9 +143,10 @@ jobs:
         uses: actions/deploy-pages@v5
 
       # Everything that worked is published by now; mark the run as failed
-      # if a format couldn't be exported, or Scryfall's card data is more
-      # than a week old, so GitHub emails about it. The export step's log
-      # says which and why.
+      # if a format couldn't be exported, Scryfall's card data is more
+      # than a week old, or the decklist archive hasn't updated in more
+      # than 4 days, so GitHub emails about it. The export step's log says
+      # which and why.
       - name: Report a failed export
         if: steps.export.outcome == 'failure'
         run: |

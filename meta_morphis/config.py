@@ -100,6 +100,13 @@ EXPORT_STALE_AFTER = 3 * DAY
 # export still uses the old file: cards change little in a week.
 SCRYFALL_STALE_AFTER = 7 * DAY
 
+# A format's newest counted decks more than this many days before today
+# make the run fail after the export, so GitHub reports a decklist
+# archive that has stopped updating. Its file is still published: the
+# day the app shows is honest. The archive usually updates the same day;
+# its longest normal gap seen was 3 days, Nov 20 to Nov 23, 2026.
+DECKS_STALE_AFTER_DAYS = 4
+
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
 
 # Each format's last count of its decks, a JSON file each - see

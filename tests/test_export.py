@@ -2,6 +2,8 @@ import io
 import json
 import logging
 from collections.abc import Callable
+from dataclasses import asdict
+from datetime import date
 from pathlib import Path
 from typing import Any
 
@@ -12,6 +14,7 @@ from pytest import MonkeyPatch
 from meta_morphis import config, name_in_text
 from meta_morphis.export import (
     _bulk_file_is_old,
+    _decks_are_old,
     build_every_card,
     build_export,
     export_all,
@@ -615,6 +618,49 @@ def test_old_card_data_is_reported(
 
 def test_missing_card_data_is_reported_by_the_lists_instead(tmp_path: Path) -> None:
     assert _bulk_file_is_old(tmp_path / "cards.jsonl.gz") is False
+
+
+def _save_decks_to(counts_dir: Path, format_name: str, decks_to: str | None) -> None:
+    """Saves a count of the format's decks, with no cards, to `decks_to`"""
+    counts_dir.mkdir(exist_ok=True)
+    count = SavedCount(counted_at=FETCHED, decks_to=decks_to, cards=[])
+    path = counts_dir / f"{format_name}.json"
+    path.write_text(json.dumps(asdict(count)), encoding="utf-8")
+
+
+@pytest.mark.parametrize("decks_to, old", [("2026-12-08", False), ("2026-12-07", True)])
+def test_old_decks_are_reported(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture, decks_to: str, old: bool
+) -> None:
+    # A count made today from old decks is old too: the day matters, not
+    # when it was counted
+    _save_decks_to(tmp_path, "pauper", decks_to)
+
+    assert _decks_are_old(tmp_path, ["pauper"], today=date(2026, 12, 12)) is old
+    reported = "pauper decks were counted only to 2026-12-07, 5 days ago"
+    assert (reported in caplog.text) is old
+
+
+def test_old_decks_of_every_format_are_one_line(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    for format_name in ["pauper", "modern"]:
+        _save_decks_to(tmp_path, format_name, "2026-11-29")
+    _save_decks_to(tmp_path, "pioneer", "2026-12-11")
+
+    formats = ["pauper", "pioneer", "modern"]
+    assert _decks_are_old(tmp_path, formats, today=date(2026, 12, 12))
+    [line] = caplog.messages
+    assert line.startswith("The pauper, modern decks were counted only to 2026-11-29")
+
+
+def test_formats_with_no_decks_day_are_not_reported(tmp_path: Path) -> None:
+    # Commander follows EDHREC's rank, with no day; Modern was never
+    # counted, which failed its file already
+    _save_decks_to(tmp_path, "commander", None)
+
+    formats = ["commander", "modern"]
+    assert not _decks_are_old(tmp_path, formats, today=date(2026, 12, 12))
 
 
 @pytest.mark.parametrize(
