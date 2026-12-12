@@ -6,7 +6,7 @@ import {
   type MetaChoice,
   metaCards,
   metaListName,
-  parseMetaChoice,
+  readMetaChoice,
 } from './metaLists';
 
 /** A card with nothing to it but what a meta list picks cards by */
@@ -153,7 +153,7 @@ test('a saved choice is read back, its colors and types in order', () => {
     types: ['land'],
     typesLeftOut: ['creature'],
   };
-  expect(parseMetaChoice(JSON.stringify(saved))).toEqual({
+  expect(readMetaChoice(saved)).toEqual({
     size: 200,
     colors: ['W', 'G'],
     colorsLeftOut: ['U', 'C'],
@@ -165,22 +165,15 @@ test('a saved choice is read back, its colors and types in order', () => {
 test('anything else saved gives the first choice', () => {
   for (const saved of [
     null,
-    'not json',
-    '"creatures"',
-    JSON.stringify({ size: 75, colors: [], colorsLeftOut: [], types: [], typesLeftOut: [] }),
-    JSON.stringify({ size: 50, colors: ['P'], colorsLeftOut: [], types: [], typesLeftOut: [] }),
-    JSON.stringify({ size: 50, colors: [], colorsLeftOut: ['P'], types: [], typesLeftOut: [] }),
-    JSON.stringify({
-      size: 50,
-      colors: [],
-      colorsLeftOut: [],
-      types: ['tribal'],
-      typesLeftOut: [],
-    }),
-    JSON.stringify({ size: 50, colors: [], colorsLeftOut: [], types: [] }),
+    'creatures',
+    { size: 75, colors: [], colorsLeftOut: [], types: [], typesLeftOut: [] },
+    { size: 50, colors: ['P'], colorsLeftOut: [], types: [], typesLeftOut: [] },
+    { size: 50, colors: [], colorsLeftOut: ['P'], types: [], typesLeftOut: [] },
+    { size: 50, colors: [], colorsLeftOut: [], types: ['tribal'], typesLeftOut: [] },
+    { size: 50, colors: [], colorsLeftOut: [], types: [] },
     // Saved before colors could be left out
-    JSON.stringify({ size: 50, colors: [], types: [], typesLeftOut: [] }),
+    { size: 50, colors: [], types: [], typesLeftOut: [] },
   ]) {
-    expect(parseMetaChoice(saved)).toEqual(FIRST_CHOICE);
+    expect(readMetaChoice(saved)).toEqual(FIRST_CHOICE);
   }
 });

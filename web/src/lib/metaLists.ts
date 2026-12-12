@@ -61,18 +61,12 @@ export function metaListName(format: string, choice: MetaChoice): string {
 }
 
 /**
- * A choice saved earlier, as JSON, if that is what the text holds; the
- * first choice otherwise: nothing saved, or something this app doesn't
- * know. Its colors and types are kept in the order of COLORS and TYPES,
- * as the buttons keep them.
+ * A choice saved earlier, read back from its JSON, if that is what it
+ * holds; the first choice otherwise: nothing saved, or something this
+ * app doesn't know. Its colors and types are kept in the order of
+ * COLORS and TYPES, as the buttons keep them.
  */
-export function parseMetaChoice(text: string | null): MetaChoice {
-  let saved: unknown = null;
-  try {
-    saved = JSON.parse(text ?? 'null');
-  } catch {
-    // Not JSON: as if nothing were saved
-  }
+export function readMetaChoice(saved: unknown): MetaChoice {
   if (typeof saved !== 'object' || saved === null) return FIRST_CHOICE;
   const fields = saved as Record<string, unknown>;
   const size = META_SIZES.find((each) => each === fields.size);

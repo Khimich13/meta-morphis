@@ -2,15 +2,16 @@ import { afterEach, expect, test, vi } from 'vitest';
 
 import { newList } from './customLists';
 import { newFilters } from './filters';
+import { FIRST_CHOICE } from './metaLists';
 import {
   loadColumns,
+  loadLearning,
   loadLists,
-  loadOpenList,
   loadOrderSeed,
   loadSoundsOn,
   saveColumns,
+  saveLearning,
   saveLists,
-  saveOpenList,
   saveSoundsOn,
 } from './storage';
 
@@ -86,13 +87,15 @@ test('saving reports full storage', () => {
   expect(saveLists([newList('Burn')])).toBe(false);
 });
 
-test('the open list is remembered until a format is chosen', () => {
+test('what is learned is remembered', () => {
   fakeStorage();
-  expect(loadOpenList()).toBeNull();
-  saveOpenList('abc');
-  expect(loadOpenList()).toBe('abc');
-  saveOpenList(null);
-  expect(loadOpenList()).toBeNull();
+  expect(loadLearning()).toEqual({ list: null, meta: null });
+  const saved = {
+    list: 'abc',
+    meta: { kind: 'meta', format: 'modern', choice: FIRST_CHOICE },
+  } as const;
+  saveLearning(saved);
+  expect(loadLearning()).toEqual(saved);
 });
 
 test('the order new cards come in is made once, then kept', () => {

@@ -11,9 +11,9 @@ interface HomeProps {
   cardIds: readonly string[] | null;
   /** The card list could not be loaded */
   failed: boolean;
-  /** A format that did load, to go back to after a failure */
+  /** The format of the most played cards to go back to after a failure, if any */
   fallback: string | null;
-  onChooseFallback: (format: string) => void;
+  onChooseFallback: () => void;
   /** The day of the newest decks a format's list was counted from, if known */
   decksTo: string | null;
   progress: Progress;
@@ -151,9 +151,9 @@ function LoadFailed({
 }: {
   /** The list that failed: "Pauper's 50 most played cards", or a list of the player's own */
   label: string;
-  /** A format that did load */
+  /** The format of the most played cards to go back to */
   fallback: string | null;
-  onChoose: (format: string) => void;
+  onChoose: () => void;
 }) {
   // The browser's own idea of the connection: false means surely offline
   const offline = !navigator.onLine;
@@ -170,7 +170,7 @@ function LoadFailed({
         <p>Couldn't load {label}. Try again later.</p>
       )}
       {fallback !== null && (
-        <button className="primary" onClick={() => onChoose(fallback)}>
+        <button className="primary" onClick={onChoose}>
           Back to {formatLabel(fallback)}
         </button>
       )}

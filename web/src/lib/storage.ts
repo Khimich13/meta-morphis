@@ -4,7 +4,7 @@
 // this device only.
 
 import { type CustomList, isCustomList } from './customLists';
-import { type MetaChoice, parseMetaChoice } from './metaLists';
+import { parseSaved, type SavedLearning } from './learning';
 import { parseProgress, type Progress } from './progress';
 
 const KEY = 'meta-morphis-progress';
@@ -27,44 +27,22 @@ export function saveProgress(progress: Progress): void {
   }
 }
 
-const FORMAT_KEY = 'meta-morphis-format';
+const LEARNING_KEY = 'meta-morphis-learning';
 
-/** The format the player chose last time, or null if none was chosen */
-export function loadFormat(): string | null {
+/** What the player was learning last time (see learning.ts) */
+export function loadLearning(): SavedLearning {
   try {
-    return localStorage.getItem(FORMAT_KEY);
+    return parseSaved(localStorage.getItem(LEARNING_KEY));
   } catch {
-    return null;
+    return parseSaved(null);
   }
 }
 
-export function saveFormat(format: string): void {
+export function saveLearning(saved: SavedLearning): void {
   try {
-    localStorage.setItem(FORMAT_KEY, format);
+    localStorage.setItem(LEARNING_KEY, JSON.stringify(saved));
   } catch {
-    // Not remembered: the player is asked again next time
-  }
-}
-
-const META_KEY = 'meta-morphis-meta';
-
-/**
- * Which of the format's most played cards the player chose to learn
- * last time: how many, and of which colors and types
- */
-export function loadMetaChoice(): MetaChoice {
-  try {
-    return parseMetaChoice(localStorage.getItem(META_KEY));
-  } catch {
-    return parseMetaChoice(null);
-  }
-}
-
-export function saveMetaChoice(choice: MetaChoice): void {
-  try {
-    localStorage.setItem(META_KEY, JSON.stringify(choice));
-  } catch {
-    // Not remembered: the first choice is shown next time (see FIRST_CHOICE)
+    // Not remembered: the player chooses again next time
   }
 }
 
@@ -160,26 +138,5 @@ export function saveLists(lists: readonly CustomList[]): boolean {
     return true;
   } catch {
     return false;
-  }
-}
-
-const OPEN_LIST_KEY = 'meta-morphis-open-list';
-
-/** The id of the player's own list chosen last time, or null for a format's list */
-export function loadOpenList(): string | null {
-  try {
-    return localStorage.getItem(OPEN_LIST_KEY);
-  } catch {
-    return null;
-  }
-}
-
-/** null when a format's list is chosen */
-export function saveOpenList(id: string | null): void {
-  try {
-    if (id === null) localStorage.removeItem(OPEN_LIST_KEY);
-    else localStorage.setItem(OPEN_LIST_KEY, id);
-  } catch {
-    // Not remembered: the format's list opens next time
   }
 }
