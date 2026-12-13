@@ -13,6 +13,8 @@ import {
   saveLearning,
   saveLists,
   saveSoundsOn,
+  upgradeSaved,
+  VERSION,
 } from './storage';
 
 /** A stand-in for the browser's localStorage */
@@ -112,4 +114,57 @@ test('an order is made even when storage is switched off', () => {
     },
   });
   expect(loadOrderSeed()).not.toBe('');
+});
+
+test('a new device saves the newest version', () => {
+  const values = fakeStorage();
+  upgradeSaved();
+  expect(values.get('meta-morphis-version')).toBe(String(VERSION));
+});
+
+test('steps run from the saved version up to the newest, in order', () => {
+  const values = fakeStorage();
+  values.set('meta-morphis-version', '2');
+  const ran: number[] = [];
+  upgradeSaved([() => ran.push(1), () => ran.push(2), () => ran.push(3)]);
+  expect(ran).toEqual([2, 3]);
+  expect(values.get('meta-morphis-version')).toBe('4');
+});
+
+test('data saved before versions were kept is version 1', () => {
+  const values = fakeStorage();
+  values.set('meta-morphis-sounds', 'off');
+  const ran: number[] = [];
+  upgradeSaved([() => ran.push(1)]);
+  expect(ran).toEqual([1]);
+  expect(values.get('meta-morphis-version')).toBe('2');
+});
+
+test('a failed step is tried again next time', () => {
+  const values = fakeStorage();
+  values.set('meta-morphis-version', '1');
+  let full = true;
+  const ran: number[] = [];
+  const steps = [
+    () => ran.push(1),
+    () => {
+      if (full) throw new Error('quota exceeded');
+      ran.push(2);
+    },
+  ];
+  upgradeSaved(steps);
+  expect(values.get('meta-morphis-version')).toBe('2');
+  full = false;
+  upgradeSaved(steps);
+  expect(ran).toEqual([1, 2]);
+  expect(values.get('meta-morphis-version')).toBe('3');
+});
+
+test('a version newer than the code is left alone', () => {
+  const values = fakeStorage();
+  values.set('meta-morphis-version', '9');
+  const ran: number[] = [];
+  upgradeSaved([() => ran.push(1)]);
+  expect(ran).toEqual([]);
+  expect(values.get('meta-morphis-version')).toBe('9');
 });
