@@ -2,7 +2,7 @@
 // turns. It uses the zoom library, so only LargeCard.tsx imports it: the
 // two load together when a large view first opens.
 
-import { useTransformInit } from 'react-zoom-pan-pinch';
+import { getCenterPosition, useTransformInit } from 'react-zoom-pan-pinch';
 
 import { prefersLessMotion } from '../lib/motion';
 import type { TurnBack, TurnedFrom } from './OpenOnTurn';
@@ -63,6 +63,16 @@ function easeInOut(t: number): number {
  * turned isn't known in time to do otherwise: iOS tells the page only
  * once its turn is over.
  *
+ * Zoomed in, the card goes back to its normal size as the turn starts,
+ * and the copy starts from the zoomed picture as it was on the screen.
+ * The zoom library would otherwise keep the zoom and slide the card into
+ * the new screen's edges once the turn was over, while the copy, which
+ * leaves the zoom out, showed the whole card over the turn: the zoomed
+ * picture jumped back and slid at the end. Big enough to stretch past
+ * the page, the zoomed copy is cut to the old and new screens together,
+ * all the turning frame ever shows: past the page, it would make the page
+ * wider or longer for the turn, and a phone may zoom the page out to fit.
+ *
  * A view that the turn itself opened (turnedFrom: a lesson's card
  * printed sideways, see OpenOnTurn.tsx) eases the same way, from the
  * small card's place and size before the turn. Turned back upright, its
@@ -88,11 +98,15 @@ export default function EaseNewSize({
       width: cardWidth(),
       areaWidth: area.offsetWidth,
       areaHeight: area.offsetHeight,
+      // The box the zoom library places and scales, for where a zoomed
+      // card is drawn
+      contentWidth: content.offsetWidth,
+      contentHeight: content.offsetHeight,
     });
     // The card's and its area's sizes as drawn, which a turn starts from
-    let { width, areaWidth, areaHeight } = measure();
+    let { width, areaWidth, areaHeight, contentWidth, contentHeight } = measure();
     const take = (sizes: ReturnType<typeof measure>) => {
-      ({ width, areaWidth, areaHeight } = sizes);
+      ({ width, areaWidth, areaHeight, contentWidth, contentHeight } = sizes);
     };
     // A frame's request to take new sizes once they are drawn (see below)
     let settle = 0;
@@ -111,6 +125,11 @@ export default function EaseNewSize({
     let goingBack = false;
     let moving: Animation[] = [];
     let copy: HTMLElement | null = null;
+    // What is put in the page: the copy, or the box cutting a zoomed
+    // card's copy to the screens (see above)
+    let placed: HTMLElement | null = null;
+    // The size that box cuts to, during an easing
+    let cutTo: { width: number; height: number } | null = null;
     let frame = 0;
     // The large view, marked as turning while the card in view eases
     let view: Element | null = null;
@@ -119,14 +138,15 @@ export default function EaseNewSize({
       cancelAnimationFrame(frame);
       for (const move of moving) move.cancel();
       moving = [];
-      copy?.remove();
+      placed?.remove();
+      placed = null;
       copy = null;
       view?.classList.remove('turning');
       view = null;
       area.style.removeProperty('visibility');
     };
     const observer = new ResizeObserver(() => {
-      const before = { width, areaWidth, areaHeight };
+      const before = { width, areaWidth, areaHeight, contentWidth, contentHeight };
       const sizes = measure();
       const landscape = sizes.areaWidth > sizes.areaHeight;
       // A turn: the area, the whole screen, changed from upright to
@@ -158,6 +178,19 @@ export default function EaseNewSize({
         areaWidth !== before.areaWidth ||
         areaHeight !== before.areaHeight;
       if (!resized) return;
+      // Zoomed in (the library's scale and place, still the ones drawn: it
+      // moves the card to the new screen only from the next frame): back to
+      // normal size, in the middle. How far the zoomed card's middle was
+      // from the area's middle, which the copy then starts from.
+      const zoom = { scale: 1, x: 0, y: 0 };
+      if (turned && !turning && instance.state.scale > 1) {
+        const { scale, positionX, positionY } = instance.state;
+        zoom.scale = scale;
+        zoom.x = positionX + (scale * before.contentWidth - before.areaWidth) / 2;
+        zoom.y = positionY + (scale * before.contentHeight - before.areaHeight) / 2;
+        const middle = getCenterPosition(1, area, content);
+        instance.setState(1, middle.positionX, middle.positionY);
+      }
       // Turned back upright, in a view the turn opened: back into the page
       // underneath, then closed. Its place there is measured again on each
       // change of size, as the screen settles.
@@ -180,6 +213,16 @@ export default function EaseNewSize({
           ? []
           : style.translate.split(' ').map(parseFloat);
       const angle = turning ? angleAt(spun) : 0;
+      // A zoomed card's copy is cut to the screens, and stays cut if the
+      // size changes again during the easing
+      const kept = turning ? cutTo : null;
+      const cut =
+        zoom.scale > 1 || kept !== null
+          ? {
+              width: Math.max(areaWidth, before.areaWidth, kept?.width ?? 0),
+              height: Math.max(areaHeight, before.areaHeight, kept?.height ?? 0),
+            }
+          : null;
       // The quarter turn a card printed sideways has in landscape, which
       // its copy starts without, or with, to look as before
       const quarter = content.classList.contains('horizontal') ? (landscape ? -90 : 90) : 0;
@@ -187,12 +230,13 @@ export default function EaseNewSize({
       // corner stays put.
       begin(
         {
-          scale: (shown * before.width) / width,
-          x: x + (before.areaWidth - areaWidth) / 2,
-          y: y + (before.areaHeight - areaHeight) / 2,
+          scale: (zoom.scale * shown * before.width) / width,
+          x: x + zoom.x + (before.areaWidth - areaWidth) / 2,
+          y: y + zoom.y + (before.areaHeight - areaHeight) / 2,
         },
         turned ? angle + quarter : null,
         target,
+        cut,
       );
     });
 
@@ -227,11 +271,19 @@ export default function EaseNewSize({
      * Eases the card from `from` - the scale and move from its place now
      * that show it where it was - to its place now, or to `to` on the page
      * underneath. `spin`: the angle its copy starts at, from the card's
-     * own; null carries on with the turn under way.
+     * own; null carries on with the turn under way. `cut`: the screens'
+     * size together, from the top left corner, that a zoomed card's copy
+     * is cut to.
      */
-    const begin = (from: Move, spin: number | null, to: TurnedFrom | null = null) => {
+    const begin = (
+      from: Move,
+      spin: number | null,
+      to: TurnedFrom | null = null,
+      cut: { width: number; height: number } | null = null,
+    ) => {
       stop();
       turning = true;
+      cutTo = cut;
       if (spin !== null) {
         spinFrom = spin;
         spun = 0;
@@ -252,6 +304,9 @@ export default function EaseNewSize({
           translate: `${move.x}px ${move.y}px`,
         }));
       let aim = to;
+      // Where what is put in the page sits, from the screen's top left
+      // corner
+      let placedAt = { left: 0, top: 0 };
       // The card's new place on the screen: the middle of its area, which
       // fills the screen from the top left corner once the card row is on
       // its card. Worked out rather than measured where it's drawn now. As
@@ -265,8 +320,6 @@ export default function EaseNewSize({
         left: (areaWidth - content.offsetWidth) / 2,
         top: (areaHeight - content.offsetHeight) / 2,
       };
-      const top = card.top + scrollY;
-      const scrolled = scrollY;
       // In the card list's row, the card it's on (see markShown in
       // CardList.tsx), whatever its scroll position shows for the moment
       const row = area.closest<HTMLElement>('.card-row');
@@ -298,12 +351,7 @@ export default function EaseNewSize({
         copy.inert = true;
         copy.setAttribute('aria-hidden', 'true');
         Object.assign(copy.style, {
-          // In the page, which is the box it's placed in while the view is
-          // open (see LargeView.css), above the dimming (.page-dim, z-index 2)
           position: 'absolute',
-          zIndex: '3',
-          left: `${card.left + scrollX}px`,
-          top: `${top}px`,
           width: `${card.width}px`,
           height: `${card.height}px`,
           margin: '0',
@@ -311,7 +359,31 @@ export default function EaseNewSize({
           transform: 'none',
           transformOrigin: 'center',
         });
-        document.body.append(copy);
+        // Put in the page, which is the box it's placed in while the view
+        // is open (see LargeView.css), above the dimming (.page-dim,
+        // z-index 2): the copy, where the card is on the screen, or the box
+        // it's cut to, on the screen's top left corner, with the copy there
+        // inside it
+        placed = copy;
+        if (cut !== null) {
+          placed = document.createElement('div');
+          Object.assign(placed.style, {
+            position: 'absolute',
+            overflow: 'hidden',
+            pointerEvents: 'none',
+            width: `${cut.width}px`,
+            height: `${cut.height}px`,
+          });
+          placed.append(copy);
+          Object.assign(copy.style, { left: `${card.left}px`, top: `${card.top}px` });
+        }
+        placedAt = cut === null ? { left: card.left, top: card.top } : { left: 0, top: 0 };
+        Object.assign(placed.style, {
+          zIndex: '3',
+          left: `${placedAt.left + scrollX}px`,
+          top: `${placedAt.top + scrollY}px`,
+        });
+        document.body.append(placed);
         area.style.visibility = 'hidden';
         moving = [copy.animate(moves, timing)];
         // The close button and the card count have other spots upright and
@@ -352,7 +424,7 @@ export default function EaseNewSize({
         turnCopy();
         // If the page scrolls during the turn, the copy moves back by as
         // much, in the same frame
-        if (copy !== null) copy.style.top = `${top + scrollY - scrolled}px`;
+        if (placed !== null) placed.style.top = `${placedAt.top + scrollY}px`;
         if (done >= EASE_TIME && spun >= EASE_TIME) {
           // Back on the page: the copy stays there, exactly over the
           // page's card, until the view closes
