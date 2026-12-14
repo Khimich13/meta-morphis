@@ -1,17 +1,29 @@
 """A format's most played cards, counted from the decklists Magic Online
-publishes (https://www.mtgo.com/decklists), as fbettega's archive on
-GitHub keeps them: one JSON file per event, under
-Tournaments/MTGO/<yyyy>/<mm>/<dd>/<format>-....json. The rank, deck %
-and copies are this project's own count, not another site's statistics.
+publishes at https://www.mtgo.com/decklists. The rank, deck % and copies
+are this project's own count, not another site's statistics.
 
-Each run lists the last DECKLISTS_LOOKBACK_DAYS days of the archive,
-counts the DECKLISTS_DAYS days that end on the archive's newest day,
-downloads their files not yet in DECKLISTS_DIR, and deletes the days
-before them. Ending on the newest day rather than today keeps the
-lists full while the archive is stopped, as it has been for weeks at a
-time. A day's folder fills in during the day, so past days are listed
-again on every run. Listing costs a few calls to GitHub's API, one for
-each year and one for each month of the lookback.
+mtgo.com has a page for each month that links its events by name,
+"modern-challenge-32-2026-12-1312861758": the format, the event, then
+its day and its id run together. Each event has a page of its own with
+its decks as JSON. Once a run, the first format's count lists the
+months of the last DECKLISTS_LOOKBACK_DAYS days and downloads the events
+not saved yet of every format counted, of the DECKLISTS_DAYS days that
+end on the newest day listed. Each format then counts its events of the
+DECKLISTS_DAYS days that end on the newest day saved, and the days
+before them are deleted.
+
+Each event is saved in DECKLISTS_DIR under its day and its name, in the
+shape of fbettega's archive of these decklists, read until December
+2026: "Decks", each with "Mainboard" and "Sideboard" lines of "CardName"
+and "Count". So the events saved from the archive keep counting until
+their days are over. Today's and yesterday's events are downloaded
+again on every run: a League's page fills in through its day, as more
+players go 5-0.
+
+Those days end on the newest day with an event rather than today.
+While mtgo.com posts nothing, a month's page comes with no events
+(November 2026's did, more than once on 2026-12-14), or its events'
+pages can't be read, the lists stay as full as on the last day.
 
 MTGO publishes the top finishers of its Challenges and only the
 undefeated League decks, so the counts describe winning decks.
@@ -19,10 +31,12 @@ undefeated League decks, so the counts describe winning decks.
 
 import json
 import logging
-import os
+import re
 import shutil
+import time
 from dataclasses import dataclass
 from datetime import date, datetime, timedelta, timezone
+from enum import Enum, auto
 from pathlib import Path
 from typing import Any
 
@@ -37,6 +51,19 @@ log = logging.getLogger(__name__)
 # together, keyed by the card's name as the list spells it
 Deck = dict[str, int]
 
+# An event's link on a month page. Its name has letters, digits and
+# dashes only, so it is safe as a file's name.
+_EVENT_LINK = re.compile(r'href="/decklist/([a-z0-9-]+)"')
+# The day an event's name ends with, run together with the event's id
+_EVENT_DAY = re.compile(r"-(\d{4})-(\d{2})-(\d{2})\d+$")
+# What starts the JSON of an event's decks, on its page
+_EVENT_DATA = "window.MTGO.decklists.data ="
+
+# Each decklists folder brought up to date in this run, for the day,
+# and whether that worked: every format is counted in one run, from one
+# download of them all
+_updated: dict[tuple[Path, date], bool] = {}
+
 
 @dataclass
 class DeckCount:
@@ -44,11 +71,23 @@ class DeckCount:
 
     # Every card played, most played first - see rank_cards
     cards: list[MetaEntry]
-    # The archive's newest day, of any format, which the counted days end
-    # on: every deck up to it was counted. The same day for every
-    # format, a day or two behind while the archive is updating, and
-    # still while it is stopped. None with no decks.
+    # The newest day with an event saved, of any format, which the
+    # counted days end on: every deck up to it was counted. The same day
+    # for every format, today while mtgo.com is posting events, and
+    # still while none can be downloaded. None with no decks.
     decks_to: date | None
+
+
+class _Got(Enum):
+    """What came of downloading an event"""
+
+    # Saved
+    DECKS = auto()
+    # Its page had no decks: mtgo.com gave up building it, or hasn't
+    # posted them yet
+    NO_DECKS = auto()
+    # It could not be downloaded, or its decks read; logged
+    NOTHING = auto()
 
 
 def count_meta_cards(
@@ -57,42 +96,69 @@ def count_meta_cards(
     folder: Path = config.DECKLISTS_DIR,
 ) -> DeckCount | None:
     """Every card played in the format's decks of the DECKLISTS_DAYS days
-    that end on the archive's newest day. None when the archive can't be
-    listed.
+    that end on the newest day with an event saved. None when mtgo.com's
+    month pages can't be read.
     """
     today = today or datetime.now(timezone.utc).date()
-    listed = _list_files(_days_ending(today, config.DECKLISTS_LOOKBACK_DAYS))
-    if listed is None:
+    if (folder, today) not in _updated:
+        _updated[(folder, today)] = _update(folder, today)
+    if not _updated[(folder, today)]:
         return None
+
     # Of any format: a format with few events, such as Premodern, can go
-    # days without one while the archive is up to date
-    newest = max((_day_of(path) for path in listed), default=today)
-    days = set(_days_ending(newest, config.DECKLISTS_DAYS))
-    paths = [
-        path
-        for path in listed
-        if _day_of(path) in days and _is_of_format(path, format_name)
-    ]
-
-    _delete_old_days(folder, min(days))
-    new = [path for path in paths if not (folder / path).exists()]
-    for path in new:
-        _download(path, folder)
-
+    # days without one
+    saved = _saved_events(folder)
+    newest = max((_day_of(path) for path in saved), default=None)
+    days = set(_days_ending(newest, config.DECKLISTS_DAYS)) if newest else set()
     decks: list[Deck] = []
     events = 0
-    for path in paths:
-        file = folder / path
-        if file.exists():
-            event_decks = _read_decks(file)
+    for path in saved:
+        if _day_of(path) in days and _is_of_format(path, format_name):
+            event_decks = _read_decks(folder / path)
             decks.extend(event_decks)
             events += bool(event_decks)
     log.info(
         f"Counted {len(decks)} {format_name} decks from {events} events "
-        f"of the {config.DECKLISTS_DAYS} days to {newest}, the archive's newest "
-        f"day ({len(new)} downloaded now)"
+        f"of the {config.DECKLISTS_DAYS} days to {newest}, the newest day "
+        "with an event saved"
     )
     return DeckCount(rank_cards(decks), newest if decks else None)
+
+
+def _update(folder: Path, today: date) -> bool:
+    """Downloads to `folder` the events of every format counted, of the
+    DECKLISTS_DAYS days that end on the newest day with an event, listed
+    or saved: those not saved yet, and today's and yesterday's again.
+    Then deletes the days before those counted. False when mtgo.com's
+    month pages can't be read, which then holds for the rest of the run."""
+    listed = _list_events(_days_ending(today, config.DECKLISTS_LOOKBACK_DAYS))
+    if listed is None:
+        return False
+    # Saved too: a month page may list nothing
+    newest = max(_day_of(path) for path in [*listed, *_saved_events(folder)])
+    days = set(_days_ending(newest, config.DECKLISTS_DAYS))
+    formats = [name for name in config.FORMATS if name not in config.EDHREC_FORMATS]
+    # A League's page fills in through its day
+    changing = {today, today - timedelta(days=1)}
+    wanted = [
+        path
+        for path in listed
+        if _day_of(path) in days
+        and any(_is_of_format(path, name) for name in formats)
+        and (_day_of(path) in changing or not (folder / path).exists())
+    ]
+    downloaded = _download_all(wanted, folder)
+    log.info(f"Downloaded {downloaded} of {len(wanted)} events from mtgo.com")
+
+    # The days counted end on the newest day with an event saved: the
+    # same day, unless mtgo.com lists events whose pages can't be read.
+    # Then the lists stay as full as on the last day read, and that day,
+    # which the app shows, stops, so the daily run reports it - see
+    # DECKS_STALE_AFTER_DAYS.
+    saved = [_day_of(path) for path in _saved_events(folder)]
+    if saved:
+        _delete_old_days(folder, _days_ending(max(saved), config.DECKLISTS_DAYS)[0])
+    return True
 
 
 def rank_cards(decks: list[Deck]) -> list[MetaEntry]:
@@ -138,131 +204,234 @@ def _days_ending(last: date, count: int) -> list[date]:
     return [last - timedelta(days=back) for back in reversed(range(count))]
 
 
-def _list_files(days: list[date]) -> list[str] | None:
-    """The events' files of these days, of every format, as paths under
-    DECKLISTS_FOLDER ("2026/10/10/pauper-challenge-32-....json"). None
-    if GitHub can't be reached or answers with something other than a
-    folder listing.
+def _list_events(days: list[date]) -> list[str] | None:
+    """The events of these days, of every format, as paths under
+    DECKLISTS_DIR ("2026/12/13/pauper-challenge-32-2026-12-1312861761.json").
+    None if a month's page can't be read, or none lists an event: then
+    mtgo.com is down, or its pages have changed.
+
+    mtgo.com gives up building a month's page after 30 s too, and then
+    sends it with no events, as it did November 2026's on 2026-12-14. So
+    a month of the last DECKLISTS_DAYS days listing none is asked for
+    again, as an event's page is - see DECKLISTS_RETRY_AFTER.
     """
-    wanted = set(days)
-    paths: list[str] = []
+    months = sorted({(day.year, day.month) for day in days})
+    recent = {(day.year, day.month) for day in days[-config.DECKLISTS_DAYS :]}
     try:
-        for year in sorted({day.year for day in days}):
-            months = _api(f"contents/{config.DECKLISTS_FOLDER}/{year}")
-            # No folder for the year yet, on its first day
-            if months is None:
-                continue
-            month_trees = {
-                entry["name"]: entry["sha"]
-                for entry in months
-                if entry.get("type") == "dir"
-            }
-            for month in sorted({day.month for day in days if day.year == year}):
-                sha = month_trees.get(f"{month:02}")
-                if sha is None:
-                    continue
-                # Every file of the month in one call: about 500 of them
-                tree = _api(f"git/trees/{sha}?recursive=1")
-                if tree is None:
-                    continue
-                if tree.get("truncated"):
-                    log.warning(
-                        f"GitHub cut short the list of {year}-{month:02}'s "
-                        "decklists; some events are left out"
-                    )
-                for entry in tree["tree"]:
-                    path = _wanted_path(entry, year, month, wanted)
-                    if path:
-                        paths.append(path)
+        names = {month: _month_events(*month) for month in months}
+        for _ in range(config.DECKLISTS_RETRIES):
+            empty = sorted(month for month in recent if not names[month])
+            if not empty:
+                break
+            log.info(
+                f"mtgo.com listed no event for {_months(empty)}; asking "
+                f"again in {config.DECKLISTS_RETRY_AFTER} s"
+            )
+            time.sleep(config.DECKLISTS_RETRY_AFTER)
+            for month in empty:
+                names[month] = _month_events(*month)
     except RequestUnavailable as e:
-        log.warning(f"The decklist archive could not be listed ({e})")
+        log.warning(f"mtgo.com's list of events could not be read ({e})")
         return None
-    except (KeyError, TypeError, AttributeError) as e:
-        log.warning(f"The decklist archive's listing was not as expected ({e!r})")
+    empty = sorted(month for month in recent if not names[month])
+    if empty:
+        log.warning(
+            f"mtgo.com listed no event for {_months(empty)}; the events "
+            "saved before are still counted"
+        )
+
+    wanted = set(days)
+    paths = [
+        f"{on:%Y/%m/%d}/{name}.json"
+        for month in months
+        for name in names[month]
+        if (on := _day_in_name(name)) in wanted
+    ]
+    if not paths:
+        log.warning(
+            f"mtgo.com lists no event in the last {len(days)} days: "
+            "its pages may have changed"
+        )
         return None
     return sorted(paths)
 
 
-def _wanted_path(
-    entry: dict[str, Any], year: int, month: int, days: set[date]
-) -> str | None:
-    """The path of one of the month's files under DECKLISTS_FOLDER, if
-    it is an event's file of one of these days"""
-    if entry.get("type") != "blob":
-        return None
-    day, _, name = str(entry.get("path", "")).partition("/")
-    if not day.isdigit():
-        return None
-    if "/" in name or not name.endswith(".json"):
+def _months(months: list[tuple[int, int]]) -> str:
+    """Months as they are logged, such as 2026-11, 2026-12"""
+    return ", ".join(f"{year}-{month:02}" for year, month in months)
+
+
+def _month_events(year: int, month: int) -> list[str]:
+    """The names of the events mtgo.com lists for the month, of every
+    format"""
+    page = _get(f"decklists/{year}/{month:02}")
+    # No page for a month, as for one not begun
+    names = list(dict.fromkeys(_EVENT_LINK.findall(page or "")))
+    odd = [name for name in names if _day_in_name(name) is None]
+    if odd:
+        log.warning(
+            f"Leaving out {len(odd)} event(s) of {year}-{month:02} with no "
+            f"day in the name, such as {odd[0]}"
+        )
+    return names
+
+
+def _day_in_name(name: str) -> date | None:
+    """The day of an event, from its name:
+    "pauper-challenge-32-2026-12-1312861761" is 2026-12-13"""
+    found = _EVENT_DAY.search(name)
+    if not found:
         return None
     try:
-        on = date(year, month, int(day))
+        return date(*(int(part) for part in found.groups()))
     except ValueError:
         return None
-    return f"{year}/{month:02}/{day}/{name}" if on in days else None
 
 
 def _is_of_format(path: str, format_name: str) -> bool:
-    """Whether a file under DECKLISTS_FOLDER is an event of the format.
-    The format is the start of the file's name, so "modern-" is not
+    """Whether an event's path under DECKLISTS_DIR is of the format.
+    The format is the start of the event's name, so "modern-" is not
     "premodern-"."""
     return path.rsplit("/", 1)[-1].startswith(f"{format_name}-")
 
 
 def _day_of(path: str) -> date:
-    """The day of an event's file, from its path under DECKLISTS_FOLDER:
-    "2026/10/10/pauper-challenge-32-....json" is 2026-10-10"""
+    """The day of an event, from its path under DECKLISTS_DIR:
+    "2026/12/13/pauper-challenge-32-....json" is 2026-12-13"""
     year, month, day = path.split("/")[:3]
     return date(int(year), int(month), int(day))
 
 
-def _api(path: str) -> Any:
-    """One call to GitHub's API about the archive: the parsed answer, or
-    None for a folder that doesn't exist"""
-    headers = dict(config.DECKLISTS_HEADERS)
-    # Set in the daily run on GitHub, for its higher limit
-    token = os.environ.get("GITHUB_TOKEN")
-    if token:
-        headers["Authorization"] = f"Bearer {token}"
-    raw = request_with_retries(
-        "GET", config.DECKLISTS_API_URL + path, headers=headers, timeout=30
+def _saved_events(folder: Path) -> list[str]:
+    """The events saved in `folder`, as paths under it"""
+    paths: list[str] = []
+    for file in sorted(folder.glob("*/*/*/*.json")):
+        path = file.relative_to(folder).as_posix()
+        try:
+            _day_of(path)
+        except ValueError:
+            continue
+        paths.append(path)
+    return paths
+
+
+def _get(path: str) -> str | None:
+    """One page of mtgo.com, or None if it has no such page"""
+    return request_with_retries(
+        "GET",
+        config.DECKLISTS_URL + path,
+        headers=config.DECKLISTS_HEADERS,
+        timeout=config.DECKLISTS_TIMEOUT,
+        min_delay=config.DECKLISTS_PAUSE,
     )
-    if raw is None:
-        return None
-    try:
-        return json.loads(raw)
-    except json.JSONDecodeError as e:
-        raise RequestUnavailable(f"GitHub's answer was not JSON: {e}") from e
 
 
-def _download(path: str, folder: Path) -> None:
-    """Saves one event's file to `folder`/`path`. One that fails is left
-    out of this run and tried again on the next."""
-    url = f"{config.DECKLISTS_RAW_URL}{config.DECKLISTS_FOLDER}/{path}"
+def _download_all(paths: list[str], folder: Path) -> int:
+    """Saves these events in `folder`, asking again, a little later, for
+    those mtgo.com sent no decks for - see DECKLISTS_RETRY_AFTER. How
+    many were saved. One left out is tried again on the next run."""
+    saved = 0
+    later = paths
+    for attempt in range(1 + config.DECKLISTS_RETRIES):
+        if attempt:
+            log.info(
+                f"mtgo.com sent no decks for {len(later)} event(s); asking "
+                f"again in {config.DECKLISTS_RETRY_AFTER} s"
+            )
+            time.sleep(config.DECKLISTS_RETRY_AFTER)
+        no_decks: list[str] = []
+        for path in later:
+            got = _download(path, folder)
+            if got is _Got.DECKS:
+                saved += 1
+            elif got is _Got.NO_DECKS:
+                no_decks.append(path)
+        later = no_decks
+        if not later:
+            break
+    for path in later:
+        _not_downloaded(path, folder, "mtgo.com sent no decks for it")
+    return saved
+
+
+def _not_downloaded(path: str, folder: Path, why: str) -> None:
+    """Logs an event not downloaded, and what is counted in its place"""
+    if (folder / path).exists():
+        log.info(f"Counting the copy of {path} saved before - {why}")
+    else:
+        log.warning(f"Leaving out {path} for now - {why}")
+
+
+def _download(path: str, folder: Path) -> _Got:
+    """Saves one event to `folder`/`path`, in place of the copy saved
+    before, if any"""
+    name = path.rsplit("/", 1)[-1].removesuffix(".json")
     try:
-        raw = request_with_retries(
-            "GET",
-            url,
-            headers={"User-Agent": config.DECKLISTS_HEADERS["User-Agent"]},
-            timeout=30,
-        )
+        page = _get(f"decklist/{name}")
     except RequestUnavailable as e:
-        log.warning(f"Leaving out {path} for now - it could not be downloaded ({e})")
-        return
-    if raw is None:
-        log.warning(f"Leaving out {path} - the archive no longer has it")
-        return
-    # Checked before saving: a file once saved is never downloaded again
-    try:
-        json.loads(raw)
-    except json.JSONDecodeError:
-        log.warning(f"Leaving out {path} for now - it was not JSON")
-        return
+        _not_downloaded(path, folder, f"it could not be downloaded ({e})")
+        return _Got.NOTHING
+    if page is None:
+        _not_downloaded(path, folder, "mtgo.com no longer has it")
+        return _Got.NOTHING
+    decks = _page_decks(page)
+    if decks is None:
+        return _Got.NO_DECKS
     file = folder / path
     file.parent.mkdir(parents=True, exist_ok=True)
     temp = file.with_name(file.name + ".part")
-    temp.write_text(raw, encoding="utf-8")
+    temp.write_text(json.dumps({"Decks": decks}), encoding="utf-8")
     temp.replace(file)
+    return _Got.DECKS
+
+
+def _page_decks(page: str) -> list[dict[str, Any]] | None:
+    """The decks on an event's page, in the shape they are saved in -
+    see the top of this file. None when the page has none: mtgo.com
+    sends its list of events in place of a page it gave up on, and a
+    Challenge's page can have its standings before its decks."""
+    start = page.find(_EVENT_DATA)
+    if start < 0:
+        return None
+    try:
+        data, _ = json.JSONDecoder().raw_decode(
+            page[start + len(_EVENT_DATA) :].lstrip()
+        )
+        listed = data["decklists"]
+    except (ValueError, KeyError, TypeError):
+        return None
+    if not isinstance(listed, list):
+        return None
+    return [
+        {
+            "Mainboard": _saved_lines(deck.get("main_deck")),
+            "Sideboard": _saved_lines(deck.get("sideboard_deck")),
+        }
+        for deck in listed
+        if isinstance(deck, dict)
+    ]
+
+
+def _saved_lines(lines: Any) -> list[dict[str, Any]]:
+    """A deck's card lines as they are saved: {"CardName": "Wear/Tear",
+    "Count": 2} from mtgo.com's {"qty": "2", "card_attributes":
+    {"card_name": "Wear/Tear", ...}, ...}. A line of another shape is
+    kept as it reads, for _card_line to leave out."""
+    saved: list[dict[str, Any]] = []
+    for line in lines if isinstance(lines, list) else []:
+        if not isinstance(line, dict):
+            saved.append({})
+            continue
+        attributes = line.get("card_attributes")
+        name = attributes.get("card_name") if isinstance(attributes, dict) else None
+        qty = line.get("qty")
+        count = (
+            int(qty)
+            if isinstance(qty, str) and qty.isascii() and qty.isdigit()
+            else qty
+        )
+        saved.append({"CardName": name, "Count": count})
+    return saved
 
 
 def _delete_old_days(folder: Path, first_day: date) -> None:

@@ -16,6 +16,16 @@ def test_normalize_lowercases() -> None:
     assert normalize_name("SHOCK") == "shock"
 
 
+def test_normalize_spells_a_split_card_as_magic_online_does() -> None:
+    assert normalize_name("Wear // Tear") == normalize_name("Wear/Tear")
+    assert normalize_name("Who // What // When // Where // Why") == (
+        "who/what/when/where/why"
+    )
+    # Slashes of a card's own name
+    assert normalize_name("Summon: Choco/Mog") == "summon: choco/mog"
+    assert normalize_name("SP//dr, Piloted by Peni") == "sp//dr, piloted by peni"
+
+
 def test_normalize_strips_whitespace() -> None:
     assert normalize_name("  Lightning Bolt ") == "lightning bolt"
 

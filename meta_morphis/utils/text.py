@@ -3,8 +3,11 @@ import unicodedata
 
 
 def normalize_name(name: str) -> str:
-
-    name = name.lower().replace("æ", "ae")
+    """A card's name as names are compared: lower case, accents taken
+    off, and a split card's halves joined by a bare slash. Magic Online
+    writes "Wear/Tear" where Scryfall writes "Wear // Tear"; a name with
+    a slash of its own, "Summon: Choco/Mog", stays as it is."""
+    name = name.lower().replace("æ", "ae").replace(" // ", "/")
     # decompose accents (á → a)
     nfkd = unicodedata.normalize("NFKD", name)
     ascii_only = "".join(c for c in nfkd if not unicodedata.combining(c))

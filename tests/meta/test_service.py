@@ -69,7 +69,7 @@ def test_a_failed_or_empty_count_uses_the_last_one(
     caplog: pytest.LogCaptureFixture,
     count: list[MetaEntry] | None,
 ) -> None:
-    # None: the archive couldn't be listed; []: it had no decks
+    # None: mtgo.com couldn't be read; []: it had no decks
     counted_at = int(time.time()) - 2 * config.DAY
     _saved(tmp_path, monkeypatch, "Hydroblast", at=counted_at)
     _counted(monkeypatch, count)

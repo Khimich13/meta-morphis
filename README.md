@@ -45,9 +45,9 @@ the next few lessons of a list of hundreds of cards.
 ```
 
 - **`meta_morphis/`** (Python) counts the most played cards of each
-  format in the last 30 days of decklists Magic Online publishes, from
-  [fbettega's archive](https://github.com/fbettega/MTG_decklistcache) on
-  GitHub, keeping each format's last count in a JSON file. Commander's, which
+  format in the last 30 days of decklists Magic Online publishes on
+  [mtgo.com](https://www.mtgo.com/decklists), keeping each format's last
+  count in a JSON file. Commander's, which
   Magic Online publishes no decks of, follow EDHREC's rank of each card,
   which Scryfall's card data carries. It reads each card's
   data from Scryfall's daily file of every card, downloaded only when
@@ -74,8 +74,10 @@ install tesseract-ocr`). Without Tesseract the export still works, but cards
 with their name in their text box are asked only by their artwork.
 
 Write the card files (the first run downloads Scryfall's card data, about
-80 MB, and the last 30 days of decklists, a few hundred small files, and
-takes a few minutes):
+80 MB, and the last 30 days of decklists, about 300 pages of mtgo.com,
+which builds a big event's page slowly: 146 of them took 48 minutes on
+2026-12-14, so the first run takes over an hour, and later ones about
+ten minutes):
 
 ```bash
 uv run python -m meta_morphis.export
@@ -124,9 +126,8 @@ npm run check        # TypeScript type check
 
 Card data and images come from [Scryfall](https://scryfall.com). The most
 played cards are counted from the decklists
-[Magic Online](https://www.mtgo.com/decklists) publishes, as
-[fbettega's MTG_decklistcache](https://github.com/fbettega/MTG_decklistcache)
-keeps them, and Commander's follow [EDHREC](https://edhrec.com)'s rank of
+[Magic Online](https://www.mtgo.com/decklists) publishes, and Commander's
+follow [EDHREC](https://edhrec.com)'s rank of
 each card, as Scryfall's card data gives it. This project is not affiliated
 with any of them.
 

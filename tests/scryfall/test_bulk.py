@@ -94,7 +94,16 @@ def test_a_full_name_wins_over_a_face(tmp_path: Path) -> None:
         _printing("Start // Fire", "start-fire", card_faces=_faces("Start", "Fire")),
     ]
     found = _read(tmp_path, printings, ["Fire // Ice", "Start // Fire"])
-    assert found == {"fire // ice": "fire-ice-m10", "start // fire": "start-fire-m10"}
+    # Keyed by normalize_name, which spells the halves as MTGO does
+    assert found == {"fire/ice": "fire-ice-m10", "start/fire": "start-fire-m10"}
+
+
+def test_magic_onlines_spelling_finds_a_split_card(tmp_path: Path) -> None:
+    printings = [
+        _printing("Fire // Ice", "fire-ice", card_faces=_faces("Fire", "Ice")),
+    ]
+    found = _read(tmp_path, printings, ["Fire/Ice"])
+    assert found == {"fire/ice": "fire-ice-m10"}
 
 
 def test_a_double_faced_card_is_found_by_its_front(tmp_path: Path) -> None:
@@ -287,9 +296,7 @@ def test_two_names_of_one_card_share_one_card(tmp_path: Path) -> None:
     cards = read_cards(
         path, ["Delver of Secrets", "Delver of Secrets // Insectile Aberration"]
     )
-    assert (
-        cards["delver of secrets"] is cards["delver of secrets // insectile aberration"]
-    )
+    assert cards["delver of secrets"] is cards["delver of secrets/insectile aberration"]
 
 
 def _read_every(tmp_path: Path, printings: list[Any]) -> dict[str, str]:
@@ -351,7 +358,7 @@ def test_every_card_is_chosen_as_for_a_name(tmp_path: Path) -> None:
     for_names = read_cards(path, ["Bolt", "Fire // Ice"])
     assert _read_every(tmp_path, printings) == {
         "bolt": for_names["bolt"].id,
-        "fire": for_names["fire // ice"].id,
+        "fire": for_names["fire/ice"].id,
     }
     assert for_names["bolt"].id == "bolt-2xm"
 

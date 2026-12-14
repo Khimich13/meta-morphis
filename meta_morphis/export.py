@@ -63,9 +63,9 @@ class FormatsFile(TypedDict):
 
 class ExportFile(TypedDict):
     format: str
-    # The day every deck up to was counted, the decklist archive's
-    # newest, e.g. "2026-11-19", which the app shows; None if it isn't
-    # known
+    # The day every deck up to was counted, the newest with a Magic
+    # Online event, e.g. "2026-11-19", which the app shows; None if it
+    # isn't known
     decks_to: str | None
     # Every card the format's count has, the most played first (see
     # pick_cards): the app cuts its lists of most played cards from them
@@ -682,10 +682,10 @@ def _decks_are_old(
     saved counts, so a count reused from an earlier run is checked too.
     A format ranked by EDHREC has no such day, and one with no count has
     already failed."""
-    # In UTC, as the archive's days are - see count_meta_cards
+    # In UTC, as mtgo.com's days are - see count_meta_cards
     today = today or datetime.now(timezone.utc).date()
     # The formats by their day: since every format's decks end on the
-    # archive's newest day, usually one line for them all
+    # newest day with an event, usually one line for them all
     old: dict[str, list[str]] = {}
     for format_name in formats:
         count = read_count(counts_dir, format_name)
@@ -698,7 +698,7 @@ def _decks_are_old(
         age = (today - date.fromisoformat(day)).days
         log.error(
             f"The {', '.join(names)} decks were counted only to {day}, "
-            f"{age} days ago - the decklist archive has stopped updating. "
+            f"{age} days ago - Magic Online's decklists have stopped coming in. "
             "Their files are still published, showing that day."
         )
     return bool(old)

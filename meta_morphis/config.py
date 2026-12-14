@@ -25,26 +25,35 @@ LOGGED_MOST_PLAYED = 50
 # that started early would find yesterday's count still "fresh" and skip it.
 META_REFRESH_RATE = 20 * 60 * 60
 
-# Magic Online's decklists, from fbettega's archive on GitHub - see
-# meta/decklists.py. Its files are listed through GitHub's API, which
-# allows 60 calls an hour without a login and 1,000 with the workflow's
-# GITHUB_TOKEN, and downloaded from raw.githubusercontent.com, which
-# doesn't count against that limit.
-DECKLISTS_API_URL = "https://api.github.com/repos/fbettega/MTG_decklistcache/"
-DECKLISTS_RAW_URL = "https://raw.githubusercontent.com/fbettega/MTG_decklistcache/main/"
-# The archive's folder of MTGO events: <yyyy>/<mm>/<dd>/<format>-....json
-DECKLISTS_FOLDER = "Tournaments/MTGO"
-# How many days of events are counted, ending on the archive's newest
-# day, which is today or yesterday while the archive is updating
+# Magic Online's decklists, read from its site - see meta/decklists.py:
+# a page for each month lists its events, and each event's page has its
+# decks
+DECKLISTS_URL = "https://www.mtgo.com/"
+# How many days of events are counted, ending on the newest day with
+# an event, which is today while mtgo.com is posting them
 DECKLISTS_DAYS = 30
-# How many days back, today included, the archive is listed to find its
-# newest day. While the archive is stopped the counted days stay where
-# they were; after this long they start falling out, and by then the
-# daily run has warned of the old count for weeks.
+# How many days back, today included, mtgo.com's month pages are listed
+# to find that newest day. While it posts no events the counted days
+# stay where they were, as the decks already saved keep them.
 DECKLISTS_LOOKBACK_DAYS = 90
+# Seconds between two calls to mtgo.com, to go easy on it. The five
+# formats counted had about 10 events a day in December 2026, so a daily
+# run makes about 35 calls (with today's and yesterday's again), and an
+# empty data folder takes about 300.
+DECKLISTS_PAUSE = 1.0
+# How long mtgo.com is given to answer. It builds a big event's page
+# slowly: 12 to 27 s was common on 2026-12-14, and at 30 s it gives up
+# and sends its list of events instead.
+DECKLISTS_TIMEOUT = 60
+# How many more times, and how many seconds apart, to ask for the event
+# pages mtgo.com gave up on, and the month pages it sent with no event.
+# It goes on building such a page and later sends it at once: on 2026-12-14 a Legacy League's that gave up came in
+# 0.6 s at the next try, and a Modern League's that gave up three times
+# in two minutes came in 2 s three minutes after the first.
+DECKLISTS_RETRIES = 2
+DECKLISTS_RETRY_AFTER = 90
 DECKLISTS_HEADERS = {
     "User-Agent": "meta-morphis (https://github.com/Khimich13/meta-morphis)",
-    "Accept": "application/vnd.github+json",
 }
 
 # Scryfall
@@ -90,7 +99,7 @@ EXPORT_MIN_CARDS = 200
 EXPORT_MIN_EVERY_CARD = 30_000
 
 # A format's count of its decks older than this makes the export fail, so
-# a lasting breakage of the decklist archive's listing fails the daily
+# mtgo.com's month pages failing for long, or changing, fails the daily
 # run and GitHub reports it, instead of the old lists being published day
 # after day. A short outage still publishes the slightly older lists.
 EXPORT_STALE_AFTER = 3 * DAY
@@ -101,10 +110,10 @@ EXPORT_STALE_AFTER = 3 * DAY
 SCRYFALL_STALE_AFTER = 7 * DAY
 
 # A format's newest counted decks more than this many days before today
-# make the run fail after the export, so GitHub reports a decklist
-# archive that has stopped updating. Its file is still published: the
-# day the app shows is honest. The archive usually updates the same day;
-# its longest normal gap seen was 3 days, Nov 20 to Nov 23, 2026.
+# make the run fail after the export, so GitHub reports Magic Online's
+# decklists no longer coming in. Its file is still published: the day
+# the app shows is honest. mtgo.com posts Leagues every day, so the
+# newest day is today; this leaves room for a short outage.
 DECKS_STALE_AFTER_DAYS = 4
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
@@ -118,8 +127,9 @@ COUNTS_DIR = PROJECT_ROOT / "data" / "counts"
 # so the daily run keeps it between runs too
 BULK_PATH = PROJECT_ROOT / "data" / "default-cards.jsonl.gz"
 
-# The downloaded decklists of the DECKLISTS_DAYS days counted, in the
-# archive's <yyyy>/<mm>/<dd> folders, kept between runs like the above
+# The downloaded decklists of the DECKLISTS_DAYS days counted, in
+# <yyyy>/<mm>/<dd> folders by the event's day, kept between runs like
+# the above
 DECKLISTS_DIR = PROJECT_ROOT / "data" / "decklists"
 
 # Where each printing's name was found in its text box, read from its

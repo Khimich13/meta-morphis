@@ -9,8 +9,8 @@ what has been done is in the commit history.
 - **Two halves, a set of files between them.** Python fetches the data and
   writes JSON files of cards. The app reads those files and
   loads card pictures from Scryfall's image servers. The app never calls
-  Scryfall's API or the decklist archive itself, so its users can never
-  overload them.
+  Scryfall's API or mtgo.com itself, so its users can never overload
+  them.
 - **The exporter is one command,** `meta_morphis/export.py`, with three
   modules beside it: `card_layout.py`, where things are printed on a
   card's picture, `export_card.py`, what the app gets for each card, and
@@ -40,9 +40,10 @@ what has been done is in the commit history.
   it compressed (2026-12-01), most of it the oracle ids, which stay, as
   progress is kept by them. A card's colors are its own, not its color
   identity, and a double-faced card's are its front's.
-- **The data refreshes once a day** on GitHub Actions, at 21:17 UTC. The
-  decklist archive updates once a day, usually around 18:30 UTC; from
-  2026-10-27 to 2026-11-20 its latest update came at 20:42.
+- **The data refreshes once a day** on GitHub Actions, at 21:17 UTC.
+  mtgo.com posts each Challenge after it ends and fills each day's
+  League page through the day (UTC), so the run gets most of the day,
+  and the next run downloads that day's events again for the rest.
 - **Scryfall's card data comes from its file of every printing** ("Default
   cards" bulk data), not from looking cards up one by one: Scryfall asks for
   its bulk files when many cards are looked up, and they have no rate
@@ -253,12 +254,10 @@ what has been done is in the commit history.
   same printing.
 - **The lists are this project's own count of Magic Online's decklists,**
   not another site's statistics, except Commander's (below). Magic Online publishes the decks of its
-  events at <https://www.mtgo.com/decklists>, and
-  [fbettega's archive](https://github.com/fbettega/MTG_decklistcache) keeps
-  them on GitHub as one JSON file per event. Each daily run downloads the
-  new files of the last 30 days and counts every format's decks: a card's
-  share is the share of decks playing it, in the main deck or the
-  sideboard. A format's file has every card its decks play, the most
+  events at <https://www.mtgo.com/decklists>. Each daily run downloads
+  the new events of the last 30 days (below) and counts every format's
+  decks: a card's share is the share of decks playing it, in the main
+  deck or the sideboard. A format's file has every card its decks play, the most
   played first, basic lands left out, and the app cuts the player's list
   from it: the first 50, 100 or 200 of the colors and types chosen, by
   the types on the card's front. A card shows when it has any type
@@ -274,18 +273,41 @@ what has been done is in the commit history.
   2026-12-02, and any list of the format works offline once its file has
   loaded. Magic Online publishes
   only the top finishers of its Challenges and the undefeated League
-  decks, so the lists describe winning decks. The app shows the
-  archive's newest day, which stops moving if the archive stops. The 30
-  days counted end on that day rather than today, so while the archive
-  is stopped the lists stay as full as on its last day instead of
-  emptying as the days age out. It stopped on 2026-11-29, and before
-  that for 3 days in April and about 4 weeks in July (issue #79). When
-  the newest decks counted are more than 4 days old the lists are still
-  published, and the run is then marked as failed, so GitHub reports the
-  stopped archive (issue #82).
+  decks, so the lists describe winning decks. The app shows the newest
+  day with an event, which stops moving if mtgo.com stops posting or
+  can't be read. The 30 days counted end on that day rather than today,
+  so meanwhile the lists stay as full as on the last day instead of
+  emptying as the days age out (issue #79). When the newest decks
+  counted are more than 4 days old the lists are still published, and
+  the run is then marked as failed, so GitHub reports it (issue #82).
   Checked against MTGGoldfish's lists on 2026-11-18: 30
   days with sideboards put 74-94% of each format's 50 most played cards
   in the counted top 50, more than any other rule tried (issue #27).
+- **The decklists are read from mtgo.com itself** (issue #84): a page
+  for each month lists its events, and each event's page has its decks
+  as JSON. Until 2026-12-14 they came from
+  [fbettega's archive](https://github.com/fbettega/MTG_decklistcache), a
+  copy of the same pages on GitHub, which stopped on 2026-11-29, and
+  before that for 3 days in April and about 4 weeks in July. Another
+  copy, Jiliac/MTGODecklistCache, updates weekly and has no Premodern.
+  A copy is no fallback either: it reads the same pages, so it breaks
+  when they change. Each event is saved under its day and name in the
+  archive's shape, so the archive's files kept counting until their
+  days were over. mtgo.com takes 12 to 27 s to build a big event's page
+  and gives up at 30 s, sending its list of events instead; it finishes
+  the page anyway and sends it later at once, so the run asks again
+  twice, 90 s apart, and leaves the rest to the next run. A month's
+  page it gives up on comes with no events (November 2026's, more than
+  once on 2026-12-14), so the months of the days counted are asked for
+  again the same way, and the events saved count whatever a month's
+  page lists. Today's and yesterday's events are
+  downloaded again on each run, as a League's page fills in through its
+  day. mtgo.com writes a split card "Wear/Tear" where Scryfall writes
+  "Wear // Tear", so names are compared with " // " as "/"; a name with
+  a slash of its own, "Summon: Choco/Mog", stays as it is. So 1,321 of
+  the 1,323 names on 11 of its pages, of the five formats, matched
+  Scryfall's data on 2026-12-14; the other two were left out from the
+  archive's decks too.
 - **Commander's lists follow EDHREC's rank of each card,** which
   Scryfall's card data carries as `edhrec_rank`: "this card's overall
   rank/popularity on EDHREC". Magic Online publishes no Commander decks,
