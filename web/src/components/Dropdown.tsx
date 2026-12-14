@@ -6,10 +6,11 @@
 // the field, and can't leave a type out, so the filters would be chosen
 // in different ways.
 
-import { type ReactNode, useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
+import { type ReactNode, useId, useLayoutEffect, useRef, useState } from 'react';
 
 import { toggle } from '../lib/filters';
 import { prefersLessMotion } from '../lib/motion';
+import { useCloseOnTapAway } from '../lib/tapAway';
 import './Dropdown.css';
 
 /**
@@ -37,21 +38,8 @@ export function Dropdown({
   const list = useRef<HTMLDivElement>(null);
   const id = useId();
 
-  useEffect(() => {
-    if (!open) return;
-    const closeOutside = (event: PointerEvent) => {
-      if (!dropdown.current?.contains(event.target as Node)) setOpen(false);
-    };
-    const closeOnEscape = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') setOpen(false);
-    };
-    document.addEventListener('pointerdown', closeOutside);
-    document.addEventListener('keydown', closeOnEscape);
-    return () => {
-      document.removeEventListener('pointerdown', closeOutside);
-      document.removeEventListener('keydown', closeOnEscape);
-    };
-  }, [open]);
+  // While open, a tap anywhere else or Escape closes it
+  useCloseOnTapAway(dropdown, open, () => setOpen(false));
 
   // Before the list is first drawn: as tall as it can be without
   // passing the screen's bottom (and the room kept clear there, see

@@ -2,9 +2,10 @@
 // Back, and the orders it offers, in a menu hanging under it: the order
 // shown ticked, a tap on another sorting the list and closing the menu.
 
-import { useEffect, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 
 import { type CardSort, SORT_NAMES } from '../lib/sortCards';
+import { useCloseOnTapAway } from '../lib/tapAway';
 import './SortMenu.css';
 
 /** The orders a list can be shown in, and the one it is */
@@ -19,21 +20,7 @@ export default function SortMenu({ chosen, choices, onChoose }: SortChoice) {
   const menu = useRef<HTMLDivElement>(null);
 
   // While open, a tap anywhere else or Escape closes it
-  useEffect(() => {
-    if (!open) return;
-    const outside = (event: PointerEvent) => {
-      if (!menu.current?.contains(event.target as Node)) setOpen(false);
-    };
-    const escape = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') setOpen(false);
-    };
-    document.addEventListener('pointerdown', outside);
-    document.addEventListener('keydown', escape);
-    return () => {
-      document.removeEventListener('pointerdown', outside);
-      document.removeEventListener('keydown', escape);
-    };
-  }, [open]);
+  useCloseOnTapAway(menu, open, () => setOpen(false));
 
   return (
     <div className="sort-menu" ref={menu}>

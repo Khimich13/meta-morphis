@@ -3,8 +3,9 @@
 // is what the screen is mostly for; in its row on Your lists, seeing its
 // cards and editing it as well.
 
-import { useEffect, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 
+import { useCloseOnTapAway } from '../lib/tapAway';
 import './ListMenu.css';
 
 export default function ListMenu({
@@ -36,21 +37,7 @@ export default function ListMenu({
   }
 
   // While open, a tap anywhere else or Escape closes it
-  useEffect(() => {
-    if (!open) return;
-    const outside = (event: PointerEvent) => {
-      if (!menu.current?.contains(event.target as Node)) close();
-    };
-    const escape = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') close();
-    };
-    document.addEventListener('pointerdown', outside);
-    document.addEventListener('keydown', escape);
-    return () => {
-      document.removeEventListener('pointerdown', outside);
-      document.removeEventListener('keydown', escape);
-    };
-  }, [open]);
+  useCloseOnTapAway(menu, open, close);
 
   return (
     <div className="list-menu" ref={menu}>
