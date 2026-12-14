@@ -25,8 +25,9 @@ the next few lessons of a list of hundreds of cards.
 - A daily streak, cards seen and mastered, and cards due for review on the
   start screen
 - A card list for each list, with three pips above each card for
-  the steps to Mastered (level 3 and up). It also works with the phone
-  turned sideways, with its own number of cards per row.
+  the steps to Mastered (level 3 and up), sorted by how much each card
+  is played, newest first, A to Z, cost or color. It also works with
+  the phone turned sideways, with its own number of cards per row.
 - Lists of your own: cards typed in or pasted from a decklist, or every
   card some filters pick - a format's legal cards or every card, by
   color, type and mana value - added at once, even thousands

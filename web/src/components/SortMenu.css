@@ -1,0 +1,67 @@
+/* The sort button in the card list's bar, in the column across from
+   Back, and its menu hanging under it, over the cards */
+.sort-menu {
+  position: relative;
+}
+
+.sort-menu .sort {
+  display: flex;
+  align-items: center;
+  /* The arrows at the right edge, lined up with the cards, as Back's
+     arrow is at the left; the whole 44px stays tappable */
+  justify-content: flex-end;
+  width: 44px;
+  min-height: 44px;
+  /* The bar only as tall as the name, as for Back (see .card-list-bar
+     .back in CardList.css) */
+  margin-block: -8px;
+  padding: 0;
+  border: none;
+}
+
+/* The orders, in the frame and color of a dropdown's open list (see
+   Dropdown.css), as wide as the longest name */
+.sort-menu-panel {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  z-index: 10;
+  display: grid;
+  width: max-content;
+  padding: 4px 0;
+  border: 2px solid color-mix(in srgb, currentColor 30%, transparent);
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--page) 50%, Canvas);
+  box-shadow: 0 8px 24px rgb(0 0 0 / 25%);
+  overflow: hidden;
+}
+
+/* A row for each order, 44px high to tap comfortably */
+.sort-menu-panel button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  padding: 0 16px 0 14px;
+  border: none;
+  border-radius: 0;
+  font-size: 16px;
+  text-align: left;
+}
+
+/* The tick, in a column of its own so the names line up */
+.sort-menu-panel .mark {
+  width: 1.2em;
+  text-align: center;
+}
+
+/* The order shown: ticked, in the green of a right answer, as a
+   dropdown's chosen row */
+.sort-menu-panel button.chosen {
+  background: color-mix(in srgb, #2e9e5b 15%, transparent);
+  font-weight: bold;
+}
+
+.sort-menu-panel button.chosen .mark {
+  color: #2e9e5b;
+}

@@ -2,12 +2,14 @@
 // data/cards/, for adding cards to the player's lists: the names entered
 // are found in it (see customLists.ts), and filters pick cards by what it
 // holds (see filters.ts). A big list's edit screen also takes its cards'
-// names from it.
+// names from it, and the card list what it sorts a big list by (see
+// loadedCards.ts).
 // Mirrors SearchFile and SearchRow in meta_morphis/export_search.py:
 // change them together. tests/test_web_shapes.py fails when their fields
 // differ.
 
 import { loadDataFile, type Played } from './cards';
+import { type SortFields } from './sortCards';
 
 /**
  * One card, as an array rather than an object, so the field names aren't
@@ -38,4 +40,10 @@ export interface SearchFile {
  */
 export function loadSearchFile(): Promise<SearchFile> {
   return loadDataFile('search');
+}
+
+/** What the card list sorts a card by, from its row */
+export function sortFieldsOf(row: SearchRow): SortFields {
+  const [, name, colors, mana_value, , , first_printed, edhrec_rank] = row;
+  return { name, colors, mana_value, first_printed, edhrec_rank };
 }

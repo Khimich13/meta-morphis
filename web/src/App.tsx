@@ -2,8 +2,9 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 
 import './App.css';
 import { type MetaPreview } from './components/MetaFields';
+import { type SortChoice } from './components/SortMenu';
 import { type Card, type CardFile, loadCards } from './lib/cards';
-import { type CustomList } from './lib/customLists';
+import { type CustomList, listSort } from './lib/customLists';
 import { type FormatsFile, loadFormats } from './lib/formats';
 import {
   fallback,
@@ -15,20 +16,23 @@ import {
   startLearning,
   toSaved,
 } from './lib/learning';
-import { CARD_LIST_PAGE, LoadedCards, useCards } from './lib/loadedCards';
+import { CARD_LIST_PAGE, LoadedCards, useCards, useSortedIds } from './lib/loadedCards';
 import { metaCards } from './lib/metaLists';
 import { learningOrder, nextLessonIds } from './lib/nextLessons';
 import { cardsByFormat, formatCards, savePictures } from './lib/offline';
 import { localDay, type Progress, recordAnswer, recordLesson } from './lib/progress';
+import { type CardSort, META_SORTS, OWN_SORTS, sortBy } from './lib/sortCards';
 import {
   loadLastBackup,
   loadLearning,
   loadLists,
+  loadMetaSort,
   loadOrderSeed,
   loadProgress,
   loadSoundsOn,
   saveLearning,
   saveLists,
+  saveMetaSort,
   saveProgress,
   saveSoundsOn,
 } from './lib/storage';
@@ -71,8 +75,10 @@ export default function App() {
   // The format whose file the cards being learned come from; null for a
   // list of the player's
   const format = learnedFormat(learning);
-  // The list of the player's being learned, if one is
-  const openList = learnedList(learning, lists);
+  // The list of the player's being learned, if one is. In useMemo so the
+  // React Compiler knows nothing changes it after: it can't tell that
+  // learnedList gives one of the lists as it is, unlike lists.find.
+  const openList = useMemo(() => learnedList(learning, lists), [learning, lists]);
   // Its cards' ids, the same array until its cards change
   const ownIds = openList?.ids ?? null;
   // The format and choice on the Formats screen's Most played tab, not
@@ -119,6 +125,10 @@ export default function App() {
   const [soundsOn, setSoundsOn] = useState(loadSoundsOn);
   // The day of the last backup made on this device, see lib/backup.ts
   const [lastBackup, setLastBackup] = useState(loadLastBackup);
+  // The order the card list shows a format's most played cards in, one
+  // for all of them; each list of the player's keeps its own (see
+  // lib/sortCards.ts)
+  const [metaSort, setMetaSort] = useState(loadMetaSort);
   // How many card pictures are saved on the device, out of how many
   const [pictures, setPictures] = useState({ saved: 0, total: 0 });
 
@@ -207,15 +217,19 @@ export default function App() {
   const lessonLoading = useCards(lessonIds, loaded, screen === 'lesson');
   const lessonCards = lessonLoading.cards;
 
-  // How many of the list's cards the card list asks for, from the first:
-  // a page when it opens, then a page more than it shows each time its
-  // end comes near. Asked again while a page loads, it asks no further.
-  // The list is the one being learned, or one seen from Your lists.
+  // The list the card list shows: the one being learned, or one seen
+  // from Your lists. Its cards in the order shown, the lessons' order
+  // untouched: null while the search file loads, for a big list of the
+  // player's (see useSortedIds).
+  const listIds = screen === 'cards' ? shownIds : screen === 'seen' ? seenIds : null;
+  const listShown = screen === 'seen' ? seenList : openList;
+  const listOrder = listShown === null ? metaSort : listSort(listShown.sort);
+  const sortedIds = useSortedIds(listIds, listOrder, loaded);
+  // How many of them the card list asks for, from the first: a page when
+  // it opens or is sorted again, then a page more than it shows each time
+  // its end comes near. Asked again while a page loads, it asks no further.
   const [listLength, setListLength] = useState(CARD_LIST_PAGE);
-  const pageIds = useMemo(() => {
-    const ids = screen === 'cards' ? shownIds : screen === 'seen' ? seenIds : null;
-    return ids?.slice(0, listLength) ?? null;
-  }, [screen, shownIds, seenIds, listLength]);
+  const pageIds = useMemo(() => sortedIds?.slice(0, listLength) ?? null, [sortedIds, listLength]);
   // The cards shown stay while more load
   const listPage = useCards(pageIds, loaded, true).cards ?? NO_CARDS;
   const showMore = useCallback(
@@ -225,9 +239,13 @@ export default function App() {
 
   // The same for a choice's cards seen before learning them: all here
   // already, from the format's file, but still shown a page at a time
+  const previewSorted = useMemo(
+    () => (preview === null ? null : sortBy(preview.cards, metaSort, (card) => card)),
+    [preview, metaSort],
+  );
   const previewPage = useMemo(
-    () => preview?.cards.slice(0, listLength) ?? NO_CARDS,
-    [preview, listLength],
+    () => previewSorted?.slice(0, listLength) ?? NO_CARDS,
+    [previewSorted, listLength],
   );
   const showMorePreview = useCallback(
     () => setListLength((before) => Math.max(before, previewPage.length + CARD_LIST_PAGE)),
@@ -324,6 +342,41 @@ export default function App() {
     return true;
   }
 
+  /**
+   * Shows the card list's list in another order: a format's most played
+   * cards with a null id, else the player's list with this id. The order
+   * is saved, and the list shows from its first page again.
+   */
+  function chooseSort(id: string | null, sort: CardSort) {
+    if (id === null) {
+      saveMetaSort(sort);
+      setMetaSort(sort);
+    } else {
+      const after = lists.map((each) => (each.id === id ? { ...each, sort } : each));
+      // Sorted even if storage refuses it: it is only how the list is
+      // seen, and its cards are as they were
+      saveLists(after);
+      setLists(after);
+    }
+    setListLength(CARD_LIST_PAGE);
+  }
+
+  // The orders the card list offers: for a format's most played cards,
+  // and for the list it shows, which may be one of those
+  const metaSortChoice: SortChoice = {
+    chosen: metaSort,
+    choices: META_SORTS,
+    onChoose: (sort) => chooseSort(null, sort),
+  };
+  const listSortChoice: SortChoice =
+    listShown === null
+      ? metaSortChoice
+      : {
+          chosen: listOrder,
+          choices: OWN_SORTS,
+          onChoose: (sort) => chooseSort(listShown.id, sort),
+        };
+
   // The most played cards to go back to when what is chosen fails to load
   const back = fallback(learning, lastMeta);
 
@@ -354,6 +407,7 @@ export default function App() {
         cards={previewPage}
         total={preview.cards.length}
         onMore={showMorePreview}
+        sort={metaSortChoice}
         progress={progress}
         onBack={() => setScreen('formats')}
       />
@@ -369,6 +423,7 @@ export default function App() {
         cards={listPage}
         total={seenList.ids.length}
         onMore={showMore}
+        sort={listSortChoice}
         progress={progress}
         onBack={() => setScreen('formats')}
       />
@@ -458,6 +513,7 @@ export default function App() {
         cards={listPage}
         total={shownIds.length}
         onMore={showMore}
+        sort={listSortChoice}
         progress={progress}
         onBack={goHome}
       />

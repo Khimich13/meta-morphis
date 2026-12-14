@@ -6,6 +6,7 @@ import {
   DEFAULT_LIST_NAME,
   isCustomList,
   listName,
+  listSort,
   MAX_NAME_LENGTH,
   nameTaken,
   nameKey,
@@ -183,4 +184,11 @@ test('a new list gets a number after a name another list has', () => {
   const made = (room: number) => (room >= 40 ? 'a'.repeat(40) : 'b'.repeat(room));
   expect(newList(made).name).toBe('a'.repeat(40));
   expect(newList(made, [newList(made)]).name).toBe(`${'b'.repeat(36)} (2)`);
+});
+
+test('a list is A to Z until the player sorts it otherwise', () => {
+  expect(listSort(newList('Burn').sort)).toBe('name');
+  expect(listSort('newest')).toBe('newest');
+  // Most played is a format's: a list's cards come from many
+  expect(listSort('played')).toBe('name');
 });

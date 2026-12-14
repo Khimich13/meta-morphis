@@ -14,6 +14,7 @@ import {
 
 import { PlainCardPicture } from '../components/CardPicture';
 import LargeView from '../components/LargeView';
+import SortMenu, { type SortChoice } from '../components/SortMenu';
 import StandingLabel from '../components/StandingLabel';
 import { type Card, shortDay } from '../lib/cards';
 import { isLandscape, useLandscape, useLandscapeAllowed } from '../lib/landscape';
@@ -22,6 +23,7 @@ import { prefersLessMotion } from '../lib/motion';
 import { useSlideWhenLong } from '../lib/oneLine';
 import { useColumnLimits, usePinchColumns } from '../lib/pinch';
 import type { Progress } from '../lib/progress';
+import { SORT_NAMES } from '../lib/sortCards';
 import { loadColumns, saveColumns } from '../lib/storage';
 import { type Direction, step } from '../lib/swipe';
 import { topCard } from '../lib/topCard';
@@ -36,12 +38,14 @@ interface CardListProps {
   title: string;
   /** The day of the newest decks a format's list was counted from, if known */
   decksTo: string | null;
-  /** The list's first cards, in its order: as many as have joined the list so far */
+  /** The list's first cards, in the order shown: as many as have joined the list so far */
   cards: readonly Card[];
   /** How many cards the whole list has */
   total: number;
   /** Asks for more of the list's cards, as its end comes near */
   onMore: () => void;
+  /** The order the cards are shown in, and the others it can be; null: no sort button */
+  sort: SortChoice | null;
   progress: Progress;
   onBack: () => void;
 }
@@ -61,11 +65,16 @@ export default function CardList({
   cards,
   total,
   onMore,
+  sort,
   progress,
   onBack,
 }: CardListProps) {
-  // Under the title, how recent the list is, as on the start screen
+  // Under the title, how recent the list is, as on the start screen, and
+  // the order it is in: "Decks to Dec 14 · A to Z"
   const day = shortDay(decksTo);
+  const under = [day === null ? null : `Decks to ${day}`, sort && SORT_NAMES[sort.chosen]]
+    .filter((part) => part !== null)
+    .join(' · ');
 
   // The double-faced cards showing their back, by oracle_id. Kept here so
   // the large view shows the same side as the small picture.
@@ -180,8 +189,18 @@ export default function CardList({
             {/* What slides when the name is too long (see useSlideWhenLong) */}
             <span>{title}</span>
           </h1>
-          {day !== null && <p>Decks to {day}</p>}
+          {under !== '' && <p>{under}</p>}
         </div>
+        {sort !== null && (
+          <SortMenu
+            {...sort}
+            onChoose={(chosen) => {
+              // The list sorted another way starts again from its top
+              window.scrollTo(0, 0);
+              sort.onChoose(chosen);
+            }}
+          />
+        )}
       </header>
       <CardGrid
         gridRef={grid}

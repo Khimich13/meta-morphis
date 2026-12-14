@@ -11,6 +11,7 @@
 import { type CustomList, isCustomList } from './customLists';
 import { parseSaved, type SavedLearning } from './learning';
 import { parseProgress, type Progress } from './progress';
+import { type CardSort, FIRST_META_SORT, META_SORTS, readSort } from './sortCards';
 
 /** Changes the saved data from one version's shape to the next one's */
 export type Step = () => void;
@@ -239,6 +240,22 @@ export function loadColumns(landscape: boolean): number | null {
 export function saveColumns(columns: number, landscape: boolean): void {
   // Not saved: the list starts with as many as fit next time
   write(landscape ? LANDSCAPE_COLUMNS_KEY : COLUMNS_KEY, String(columns));
+}
+
+const META_SORT_KEY = 'meta-morphis-meta-sort';
+
+/**
+ * The order the card list shows a format's most played cards in, the
+ * same for all of them (see sortCards.ts). Each of the player's lists
+ * keeps its own, with the list.
+ */
+export function loadMetaSort(): CardSort {
+  return readSort(read(META_SORT_KEY), META_SORTS, FIRST_META_SORT);
+}
+
+export function saveMetaSort(sort: CardSort): void {
+  // Not saved: the most played come first again next time
+  write(META_SORT_KEY, sort);
 }
 
 const SOUNDS_KEY = 'meta-morphis-sounds';

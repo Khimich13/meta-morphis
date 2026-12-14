@@ -3,6 +3,8 @@ import { expect, test } from 'vitest';
 import { type Card } from './cards';
 import { type CardsFile } from './customLists';
 import { LoadedCards } from './loadedCards';
+import { type SearchFile, type SearchRow } from './search';
+import { sortBy } from './sortCards';
 
 /** A card with nothing to it but its oracle id: all that finding it reads */
 function card(oracleId: string): Card {
@@ -69,4 +71,43 @@ test("a format's cards are at hand without loading", () => {
   store.put([card('0a-bolt'), card('1b-spell')]);
   expect(ids(store.atHand(['1b-spell', '0a-bolt']))).toEqual(['1b-spell', '0a-bolt']);
   expect(loaded).toEqual([]);
+});
+
+/** A search file with these cards' rows, all named by their ids, and how often it was loaded */
+function searchFile(rowIds: string[]) {
+  const loads = { count: 0 };
+  const rows: SearchRow[] = rowIds.map((id) => [id, id, 'R', 1, 'Instant', [], null, null, {}]);
+  const load = (): Promise<SearchFile> => {
+    loads.count++;
+    return Promise.resolve({ cards: rows });
+  };
+  return { loads, load };
+}
+
+test('cards not loaded whole are sorted by their search file rows, loaded once', async () => {
+  const search = searchFile(['b-bolt', 'a-opt']);
+  const store = new LoadedCards(files({}).load, search.load);
+  store.put([{ ...card('c-spell'), name: 'c-spell' }]);
+  const asked = ['c-spell', 'b-bolt', 'a-opt', 'z-gone'];
+  expect(store.canSort(asked)).toBe(false);
+  await store.loadSortFields(asked);
+  expect(store.canSort(asked)).toBe(true);
+  // A card the search file hasn't has nothing to sort by
+  expect(sortBy(asked, 'name', (id) => store.sortFields(id))).toEqual([
+    'a-opt',
+    'b-bolt',
+    'c-spell',
+    'z-gone',
+  ]);
+  await store.loadSortFields(asked);
+  expect(search.loads.count).toBe(1);
+});
+
+test("a format's cards are sorted without the search file", async () => {
+  const search = searchFile([]);
+  const store = new LoadedCards(files({}).load, search.load);
+  store.put([card('a-bolt')]);
+  expect(store.canSort(['a-bolt'])).toBe(true);
+  await store.loadSortFields(['a-bolt']);
+  expect(search.loads.count).toBe(0);
 });

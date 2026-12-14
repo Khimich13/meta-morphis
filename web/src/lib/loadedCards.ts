@@ -4,12 +4,15 @@
 // every-card files when the app needs it - for the next lessons, or as
 // the card list scrolls - and kept while the app is open, so each loads
 // once. A format's file has its cards' data already: they are put here
-// as it loads, so every list's cards are found the same way.
+// as it loads, so every list's cards are found the same way. What the
+// card list sorts by is kept here too, for cards not loaded whole.
 
 import { useEffect, useMemo, useState } from 'react';
 
 import { type Card, loadDataFile } from './cards';
 import { type CardsFile } from './customLists';
+import { loadSearchFile, type SearchFile, sortFieldsOf } from './search';
+import { type CardSort, sortBy, type SortFields } from './sortCards';
 
 /**
  * How many cards the card list shows when it opens, and how many more
@@ -28,10 +31,26 @@ export class LoadedCards {
   /** The files being loaded, so that two asking for one at once load it once */
   private readonly loading = new Map<string, Promise<CardsFile>>();
   private readonly loadFile: (key: string) => Promise<CardsFile>;
+  /**
+   * By oracle id, for cards not loaded whole: what the card list sorts
+   * by, from the search file, or null when it hasn't the card. Kept for
+   * the ids asked for only, not the file's 32,000 rows.
+   */
+  private readonly sortRows = new Map<string, SortFields | null>();
+  /** The search file while it loads, so that two asking at once load it once */
+  private searching: Promise<SearchFile> | null = null;
+  private readonly loadSearch: () => Promise<SearchFile>;
 
-  /** `loadFile` is for tests: the app loads data/cards/<key>.json */
-  constructor(loadFile = (key: string) => loadDataFile<CardsFile>(`cards/${key}`)) {
+  /**
+   * The loaders are for tests: the app loads data/cards/<key>.json and
+   * data/search.json
+   */
+  constructor(
+    loadFile = (key: string) => loadDataFile<CardsFile>(`cards/${key}`),
+    loadSearch = loadSearchFile,
+  ) {
     this.loadFile = loadFile;
+    this.loadSearch = loadSearch;
   }
 
   /** Keeps these cards, as a format's file has them */
@@ -76,6 +95,45 @@ export class LoadedCards {
         }
       }),
     );
+  }
+
+  /** What the card list sorts this card by: undefined if not looked for yet, null if no file has it */
+  sortFields(id: string): SortFields | null | undefined {
+    return this.cards.get(id) ?? this.sortRows.get(id);
+  }
+
+  /** Whether every one of these cards has been looked for, whole or for sorting */
+  canSort(ids: readonly string[]): boolean {
+    return ids.every((id) => this.cards.has(id) || this.sortRows.has(id));
+  }
+
+  /**
+   * Loads what the card list sorts by from the search file, for the cards
+   * with these ids that haven't been looked for yet: a big list of the
+   * player's has only its next lessons' cards loaded whole. Never fails:
+   * if the search file can't be loaded (offline, never downloaded), the
+   * cards are left out, to be asked for again the next time.
+   */
+  async loadSortFields(ids: readonly string[]): Promise<void> {
+    const wanted = new Set(ids.filter((id) => !this.cards.has(id) && !this.sortRows.has(id)));
+    if (wanted.size === 0) return;
+    let file: SearchFile;
+    try {
+      file = await this.search();
+    } catch {
+      return;
+    }
+    for (const row of file.cards) {
+      if (wanted.has(row[0])) this.sortRows.set(row[0], sortFieldsOf(row));
+    }
+    for (const id of wanted) {
+      if (!this.sortRows.has(id)) this.sortRows.set(id, null);
+    }
+  }
+
+  private search(): Promise<SearchFile> {
+    this.searching ??= this.loadSearch().finally(() => (this.searching = null));
+    return this.searching;
   }
 
   private file(key: string): Promise<CardsFile> {
@@ -141,4 +199,42 @@ export function useCards(
     return { cards: given.cards, failed: ids.length > 0 && given.cards.length === 0 };
   }
   return { cards: keep ? (given?.cards ?? null) : null, failed: false };
+}
+
+/**
+ * The ids in this order: at once when what it sorts by is at hand for
+ * every card - a format's cards always are, from its file - else once
+ * the search file has given it, and null meanwhile. Should that fail,
+ * the cards it couldn't give go last, in the order given.
+ */
+export function useSortedIds(
+  ids: readonly string[] | null,
+  sort: CardSort,
+  store: LoadedCards,
+): readonly string[] | null {
+  const atHand = useMemo(() => {
+    if (ids === null || sort === 'played') return ids;
+    return store.canSort(ids) ? sortBy(ids, sort, (id) => store.sortFields(id)) : null;
+  }, [ids, sort, store]);
+  // The ids last sorted once the search file had loaded, and what for
+  const [given, setGiven] = useState<{
+    ids: readonly string[];
+    sort: CardSort;
+    sorted: readonly string[];
+  } | null>(null);
+
+  useEffect(() => {
+    if (ids === null || atHand !== null) return;
+    // New ids or another order before it loads make this one stale
+    let stale = false;
+    void store.loadSortFields(ids).then(() => {
+      if (!stale) setGiven({ ids, sort, sorted: sortBy(ids, sort, (id) => store.sortFields(id)) });
+    });
+    return () => {
+      stale = true;
+    };
+  }, [ids, sort, atHand, store]);
+
+  if (atHand !== null) return atHand;
+  return given?.ids === ids && given.sort === sort ? given.sorted : null;
 }

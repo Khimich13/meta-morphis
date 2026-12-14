@@ -105,6 +105,23 @@ what has been done is in the commit history.
   same way. A list's edit screen names the cards from their data when
   every one is loaded, else from the search file, which has every card's
   name, rather than load thousands of cards' data.
+- **The card list sorts, for viewing only** (issue #76). A meta list:
+  most played (its file's order, the default), newest first (first
+  printing), A to Z, cost (mana value) or color (white, blue, black,
+  red, green, then two colors or more, then colorless; each by cost).
+  A player's list has Commander's most played (EDHREC rank) in place of
+  most played, as its cards come from many formats, and is A to Z by
+  default. The order the cards were added in is not offered: cards
+  added by filters come in no particular order. One order is saved for
+  every meta list, so it stays as the size, colors or types change;
+  each player's list saves its own with it. Lessons pick cards by
+  progress, whatever the order. A big list sorts by its rows in the
+  search file, which has every field the orders need, kept for the
+  list's cards while the app is open; a list whose cards are all loaded
+  sorts at once. The cards an edit screen would add sort as a player's
+  list, A to Z at first, by the search file its form has loaded; their
+  order is kept while the screen is open, not saved, as they are no
+  list yet.
 - **Two kinds of question about the name:** a card's artwork alone, or its full picture with
   the name painted over by the title bar around it, the mana cost still
   showing, and painted over in the text box too. The second is asked only

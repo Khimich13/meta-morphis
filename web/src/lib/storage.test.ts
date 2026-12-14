@@ -7,11 +7,13 @@ import {
   loadColumns,
   loadLearning,
   loadLists,
+  loadMetaSort,
   loadOrderSeed,
   loadSoundsOn,
   saveColumns,
   saveLearning,
   saveLists,
+  saveMetaSort,
   saveSoundsOn,
   upgradeSaved,
   VERSION,
@@ -58,6 +60,16 @@ test('sounds are on when storage is switched off', () => {
     },
   });
   expect(loadSoundsOn()).toBe(true);
+});
+
+test('most played cards are most played first until the player sorts them otherwise', () => {
+  const values = fakeStorage();
+  expect(loadMetaSort()).toBe('played');
+  saveMetaSort('name');
+  expect(loadMetaSort()).toBe('name');
+  // An order this app doesn't know
+  values.set('meta-morphis-meta-sort', 'price');
+  expect(loadMetaSort()).toBe('played');
 });
 
 test('lists are saved and read back', () => {

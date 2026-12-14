@@ -23,7 +23,8 @@ import { describe, newFilters } from '../lib/filters';
 import { CARD_LIST_PAGE, type LoadedCards, useCards } from '../lib/loadedCards';
 import { nameIndex } from '../lib/nameSuggestions';
 import { type Progress } from '../lib/progress';
-import { loadSearchFile, type SearchRow } from '../lib/search';
+import { loadSearchFile, type SearchRow, sortFieldsOf } from '../lib/search';
+import { type CardSort, FIRST_OWN_SORT, OWN_SORTS, sortBy } from '../lib/sortCards';
 import CardList from './CardList';
 import './EditList.css';
 
@@ -152,7 +153,7 @@ export default function EditList({
 
   // The cards Add would add, while the card list shows them; null the
   // rest of the time
-  const seen = useSeenCards(loaded);
+  const seen = useSeenCards(loaded, search.rows);
 
   /** Saves a rename or a card taken out; what the last add did no longer holds */
   function change(changed: CustomList) {
@@ -211,6 +212,7 @@ export default function EditList({
         cards={seen.cards}
         total={seen.ids.length}
         onMore={seen.showMore}
+        sort={seen.sort}
         progress={progress}
         onBack={seen.close}
       />
@@ -329,11 +331,27 @@ function useSearchRows(): { rows: SearchRow[] | null; failed: boolean } {
  * as App shows a list's cards. The form's scroll position is kept: the
  * card list opens at its top, and Back brings the form back where it was.
  */
-function useSeenCards(loaded: LoadedCards) {
+function useSeenCards(loaded: LoadedCards, rows: SearchRow[] | null) {
   const [ids, setIds] = useState<readonly string[] | null>(null);
+  // The order they are shown in, offered as for a list of the player's:
+  // A to Z at first, then as last chosen while the screen is open. Not
+  // saved: they are no list yet.
+  const [sort, setSort] = useState<CardSort>(FIRST_OWN_SORT);
+  // Sorted by their rows in the search file, which every card picked has
+  const rowsById = useMemo(
+    () => (rows === null ? null : new Map(rows.map((row) => [row[0], row]))),
+    [rows],
+  );
+  const sorted = useMemo(() => {
+    if (ids === null || rowsById === null) return ids;
+    return sortBy(ids, sort, (id) => {
+      const row = rowsById.get(id);
+      return row === undefined ? null : sortFieldsOf(row);
+    });
+  }, [ids, sort, rowsById]);
   // How many of them the card list asks for, from the first
   const [length, setLength] = useState(CARD_LIST_PAGE);
-  const pageIds = useMemo(() => ids?.slice(0, length) ?? null, [ids, length]);
+  const pageIds = useMemo(() => sorted?.slice(0, length) ?? null, [sorted, length]);
   // The cards shown stay while more load
   const cards = useCards(pageIds, loaded, true).cards ?? NO_CARDS;
   const showMore = useCallback(
@@ -352,6 +370,15 @@ function useSeenCards(loaded: LoadedCards) {
     ids,
     cards,
     showMore,
+    sort: {
+      chosen: sort,
+      choices: OWN_SORTS,
+      // Sorted another way, the list shows from its first page again
+      onChoose: (chosen: CardSort) => {
+        setSort(chosen);
+        setLength(CARD_LIST_PAGE);
+      },
+    },
     open: (seen: readonly string[]) => {
       scrolled.current = window.scrollY;
       setLength(CARD_LIST_PAGE);

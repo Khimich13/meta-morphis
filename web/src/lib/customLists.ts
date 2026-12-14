@@ -8,6 +8,7 @@
 import { type Card } from './cards';
 import { type Filters, matches, matchingIds } from './filters';
 import { type SearchRow } from './search';
+import { type CardSort, FIRST_OWN_SORT, OWN_SORTS, readSort } from './sortCards';
 
 export interface CustomList {
   id: string;
@@ -19,6 +20,16 @@ export interface CustomList {
    * in the browser's storage.
    */
   ids: string[];
+  /** The order the card list shows it in, if the player chose one (see listSort) */
+  sort?: CardSort;
+}
+
+/**
+ * The order the card list shows a list in, from what it saved (its
+ * sort): A to Z, unless the player chose another
+ */
+export function listSort(saved: CustomList['sort']): CardSort {
+  return readSort(saved, OWN_SORTS, FIRST_OWN_SORT);
 }
 
 /** The name a new list gets when the player leaves it empty */
