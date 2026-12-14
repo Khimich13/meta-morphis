@@ -7,6 +7,7 @@
 // so restoring an older backup runs the same steps that bring a phone's
 // own saved data up to date (see storage.ts).
 
+import { isInstalled } from './homeScreen';
 import { localDay } from './progress';
 import { allSaved, replaceSaved, VERSION } from './storage';
 
@@ -86,9 +87,8 @@ export function restoreBackup(backup: Backup): boolean {
 export async function giveBackup(): Promise<boolean> {
   const { name, text } = makeBackup();
   const file = new File([text], name, { type: 'application/json' });
-  const installed = matchMedia('(display-mode: standalone)').matches;
   // Only the file: iOS was reported to fail with a title or text beside it
-  if (installed && 'canShare' in navigator && navigator.canShare({ files: [file] })) {
+  if (isInstalled() && 'canShare' in navigator && navigator.canShare({ files: [file] })) {
     try {
       await navigator.share({ files: [file] });
       return true;
