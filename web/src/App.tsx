@@ -31,6 +31,7 @@ import {
   saveProgress,
   saveSoundsOn,
 } from './lib/storage';
+import { playNotes, tapNotes, tickOnTaps } from './lib/sounds';
 import { useAppUpdate } from './lib/update';
 import CardList from './screens/CardList';
 import EditList from './screens/EditList';
@@ -112,10 +113,13 @@ export default function App() {
   // The format's file failed to load
   const [failed, setFailed] = useState(false);
   const [screen, setScreen] = useState<Screen>(learning === null ? 'formats' : 'home');
-  // Whether answers make a sound, see lib/sounds.ts
+  // Whether the app makes sounds, see lib/sounds.ts
   const [soundsOn, setSoundsOn] = useState(loadSoundsOn);
   // How many card pictures are saved on the device, out of how many
   const [pictures, setPictures] = useState({ saved: 0, total: 0 });
+
+  // A tick on every button and link while sounds are on
+  useEffect(() => (soundsOn ? tickOnTaps() : undefined), [soundsOn]);
 
   // Runs once: the formats to choose from
   useEffect(() => {
@@ -459,6 +463,9 @@ export default function App() {
       onChangeFormat={changeWhatToLearn}
       soundsOn={soundsOn}
       onToggleSounds={() => {
+        // Turning sounds off ticks as it goes (the tick listener is still
+        // on); turning them on ticks too, to show they are back
+        if (!soundsOn) playNotes(tapNotes());
         setSoundsOn(!soundsOn);
         saveSoundsOn(!soundsOn);
       }}

@@ -49,7 +49,8 @@ export default function OptionButton({
   }, []);
 
   return (
-    <button ref={button} onClick={onPick}>
+    // data-own-sound: no tap tick, the answer's own sound plays (lib/sounds.ts)
+    <button ref={button} onClick={onPick} data-own-sound>
       <span ref={text}>{children}</span>
     </button>
   );

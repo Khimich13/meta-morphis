@@ -488,6 +488,13 @@
   font-weight: bold;
 }
 
+/* Only after the day's first lesson, which made the streak grow */
+.streak-grew {
+  margin-top: 16px;
+  font-size: 1.25rem;
+  font-weight: bold;
+}
+
 .lesson-actions {
   display: grid;
   gap: 8px;

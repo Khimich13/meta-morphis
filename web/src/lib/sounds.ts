@@ -1,6 +1,7 @@
-// Short sounds after an answer, made by the browser itself (the Web Audio
-// API), so there are no sound files to download, save for offline use or
-// license. They can be turned off on the start screen.
+// Short sounds, made by the browser itself (the Web Audio API), so there
+// are no sound files to download, save for offline use or license: after
+// an answer, as a card moves up a level, at the end of a lesson, and a
+// tick on every button and link. They can be turned off on Home.
 
 /** One note: a pitch, when it starts and how long it lasts */
 export interface Note {
@@ -39,6 +40,54 @@ export function answerNotes(correct: boolean): Note[] {
     : pluck(196, 0, 0.2, 0.6);
 }
 
+/** The same notes, starting some seconds later */
+function later(notes: Note[], seconds: number): Note[] {
+  return notes.map((note) => ({ ...note, start: note.start + seconds }));
+}
+
+/** When a card's new pip is painted after an answer, see StandingLabel.css */
+export const LEVEL_UP_DELAY = 0.5;
+
+/**
+ * As a card's new pip is painted: one bright pluck (G5), the next note
+ * after a right answer's three, or a quick climb to G6 when the card
+ * reaches Mastered
+ */
+export function levelUpNotes(mastered: boolean): Note[] {
+  return mastered
+    ? [
+        ...pluck(784, 0, 0.14, 0.12),
+        ...pluck(1047, 0.07, 0.14, 0.12),
+        ...pluck(1319, 0.14, 0.14, 0.12),
+        ...pluck(1568, 0.21, 0.5, 0.14),
+      ]
+    : pluck(784, 0, 0.3, 0.12);
+}
+
+/**
+ * The tune on Lesson complete: C5, E5, G5 and a held C6, with a chord
+ * above it (E6 and G6) when every answer was right on the first try. When
+ * the lesson made the streak grow, a warm two-note chime (A5, E6) follows.
+ */
+export function lessonEndNotes(perfect: boolean, streakGrew: boolean): Note[] {
+  const tune = [
+    ...pluck(523, 0, 0.16, 0.14),
+    ...pluck(659, 0.1, 0.16, 0.14),
+    ...pluck(784, 0.2, 0.16, 0.14),
+    ...pluck(1047, 0.3, 0.5, 0.14),
+  ];
+  if (perfect) tune.push(...pluck(1319, 0.42, 0.6, 0.1), ...pluck(1568, 0.42, 0.6, 0.1));
+  if (!streakGrew) return tune;
+  // A moment after the tune's last note begins, so the two are heard apart
+  const streak = [...pluck(880, 0, 0.5, 0.12), ...pluck(1319, 0.12, 0.6, 0.12)];
+  return [...tune, ...later(streak, perfect ? 0.85 : 0.75)];
+}
+
+/** A soft tick: one very short, quiet note, high enough to sound light */
+export function tapNotes(): Note[] {
+  return [{ pitch: 1200, start: 0, duration: 0.035, volume: 0.05 }];
+}
+
 // One for the whole app, made on the first sound: browsers only allow
 // sound to start after the player has tapped something
 let context: AudioContext | null = null;
@@ -54,20 +103,15 @@ function audioContext(): AudioContext | null {
   return context;
 }
 
-/** Plays the sound for a right or a wrong answer */
-export function playAnswerSound(correct: boolean): void {
-  playNotes(answerNotes(correct));
-}
-
-/** Plays notes, each with a quick rise and a soft fade */
-export function playNotes(notes: Note[]): void {
+/** Plays notes, each with a quick rise and a soft fade, after a delay in seconds */
+export function playNotes(notes: Note[], delay = 0): void {
   const audio = audioContext();
   if (audio === null) return;
   // A phone may have paused it while the app was in the background
   if (audio.state === 'suspended') void audio.resume();
-  const now = audio.currentTime;
+  const begin = audio.currentTime + delay;
   for (const note of notes) {
-    const start = now + note.start;
+    const start = begin + note.start;
     const end = start + note.duration;
     // A pure tone (a sine wave), the browser's default
     const oscillator = audio.createOscillator();
@@ -81,4 +125,20 @@ export function playNotes(notes: Note[]): void {
     oscillator.start(start);
     oscillator.stop(end);
   }
+}
+
+/**
+ * Ticks on every tap on a button or link, until the returned function is
+ * called. Answer buttons are left out (marked data-own-sound): they play
+ * a right or wrong sound instead. Listened for on the whole page, before
+ * the button's own handler, so no button needs to know about it.
+ */
+export function tickOnTaps(): () => void {
+  const tick = (event: MouseEvent) => {
+    const tapped = event.target instanceof Element ? event.target.closest('button, a[href]') : null;
+    if (tapped === null || tapped.closest('[data-own-sound]') !== null) return;
+    playNotes(tapNotes());
+  };
+  document.addEventListener('click', tick, true);
+  return () => document.removeEventListener('click', tick, true);
 }

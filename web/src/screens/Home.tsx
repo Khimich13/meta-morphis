@@ -28,7 +28,7 @@ interface HomeProps {
   onStartLesson: () => void;
   onSeeCards: () => void;
   onChangeFormat: () => void;
-  /** Whether answers make a sound, and how to switch that */
+  /** Whether the app makes sounds, and how to switch that */
   soundsOn: boolean;
   onToggleSounds: () => void;
 }

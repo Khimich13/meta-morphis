@@ -4,12 +4,19 @@ import { flushSync } from 'react-dom';
 import Artwork, { ArtTarget } from '../components/Artwork';
 import CardPicture from '../components/CardPicture';
 import CoveredCard from '../components/CoveredCard';
-import Feedback, { type Before } from '../components/Feedback';
+import Feedback, { type Before, pipChange } from '../components/Feedback';
 import LessonProgress from '../components/LessonProgress';
 import OptionButton, { AnswerLabel } from '../components/OptionButton';
 import { type Card, CARD_RATIO, partOf } from '../lib/cards';
 import { prefersLessMotion } from '../lib/motion';
-import { cardStanding, localDay, type Progress, type Standing } from '../lib/progress';
+import {
+  cardStanding,
+  localDay,
+  type Progress,
+  recordAnswer,
+  type Standing,
+  streak,
+} from '../lib/progress';
 import {
   afterAnswer,
   isCorrect,
@@ -20,7 +27,13 @@ import {
   startLesson,
 } from '../lib/quiz';
 import { KINDS, type Option } from '../lib/questionKinds';
-import { playAnswerSound } from '../lib/sounds';
+import {
+  answerNotes,
+  LEVEL_UP_DELAY,
+  lessonEndNotes,
+  levelUpNotes,
+  playNotes,
+} from '../lib/sounds';
 import './Lesson.css';
 
 interface LessonProps {
@@ -42,7 +55,7 @@ interface LessonProps {
   onLessonFinished: () => void;
   /** Called when the player leaves the lesson, finished or not */
   onDone: () => void;
-  /** Whether answers make a sound, see lib/sounds.ts */
+  /** Whether the lesson makes sounds, see lib/sounds.ts */
   soundsOn: boolean;
 }
 
@@ -64,6 +77,9 @@ export default function Lesson({
   const [picked, setPicked] = useState<Option | null>(null);
   // The card's record before this answer, to show how the answer changed it
   const [before, setBefore] = useState<Before | null>(null);
+  // Whether the lesson just finished was the day's first, which makes the
+  // streak grow: Lesson complete says so
+  const [streakGrew, setStreakGrew] = useState(false);
   // Set at the first tap on an answer, before the screen changes: the
   // buttons stay on screen until the animation swaps them out, and a
   // second tap meanwhile must not answer again
@@ -77,11 +93,12 @@ export default function Lesson({
     if (answered.current) return;
     answered.current = true;
     const question = lesson.queue[0];
+    const correct = isCorrect(question, option);
+    const record = progress.cards[question.card.oracle_id];
+    // A repeat in the lesson never counts: the card was answered today
+    const counted = isFirstTry(lesson, question.card) && record?.last !== localDay();
     const answer = () => {
       setPicked(option);
-      const record = progress.cards[question.card.oracle_id];
-      // A repeat in the lesson never counts: the card was answered today
-      const counted = isFirstTry(lesson, question.card) && record?.last !== localDay();
       setBefore({ record, counted });
       // Saved progress counts the first answer to each card only: a right
       // answer on a repeat comes straight after seeing the answer
@@ -89,9 +106,20 @@ export default function Lesson({
         onAnswer(question.card, isCorrect(question, option));
       }
     };
-    const correct = isCorrect(question, option);
-    // At once, before any animation: the sound answers the tap itself
-    if (soundsOn) playAnswerSound(correct);
+    if (soundsOn) {
+      // At once, before any animation: the sound answers the tap itself
+      playNotes(answerNotes(correct));
+      // And as the feedback paints the card's new pip: the record as the
+      // answer leaves it, worked out here since saving it comes later
+      const after = counted
+        ? recordAnswer(progress, question.card.oracle_id, correct, localDay()).cards[
+            question.card.oracle_id
+          ]
+        : record;
+      if (pipChange({ record, counted }, after, correct) === 'up') {
+        playNotes(levelUpNotes(cardStanding(after) === 'mastered'), LEVEL_UP_DELAY);
+      }
+    }
     if (prefersLessMotion()) {
       answer();
       return;
@@ -135,6 +163,10 @@ export default function Lesson({
       moreCards,
     );
     if (isFinished(after)) {
+      // No lesson finished today yet: this one makes the streak grow
+      const grew = !progress.lessonDays.includes(localDay());
+      setStreakGrew(grew);
+      if (soundsOn) playNotes(lessonEndNotes(after.score === after.total, grew));
       onLessonFinished();
     }
     setLesson(after);
@@ -158,6 +190,10 @@ export default function Lesson({
             {lesson.score} / {lesson.total}
           </p>
           <p>right on the first try</p>
+          {/* The saved progress has this lesson's day by now */}
+          {streakGrew && (
+            <p className="streak-grew">🔥 {streak(progress, localDay())}-day streak</p>
+          )}
         </div>
         <div className="lesson-actions">
           <button className="primary" onClick={restart}>

@@ -93,8 +93,8 @@ export default function Feedback({
   );
 }
 
-/** How a counted answer changed the pips, to animate them */
-function pipChange(before: Before, after: CardProgress | undefined, correct: boolean) {
+/** How a counted answer changed the pips, to animate them (and to sound, in Lesson.tsx) */
+export function pipChange(before: Before, after: CardProgress | undefined, correct: boolean) {
   if (!before.counted) return null;
   const from = shownLevel(before.record);
   const to = shownLevel(after);
