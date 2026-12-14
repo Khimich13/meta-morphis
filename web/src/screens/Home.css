@@ -104,6 +104,31 @@
   opacity: 0.7;
 }
 
+/* How to add the app to the Home Screen, in a browser tab on iPhone or
+   iPad only. Small, like the notice below it, until opened. */
+.home-screen-steps {
+  font-size: 0.8rem;
+}
+
+/* The line to open it reads as a link, without the browser's triangle
+   (list-style for most browsers, the marker for Safari) */
+.home-screen-steps summary {
+  list-style: none;
+  padding: 8px 0;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.home-screen-steps summary::-webkit-details-marker {
+  display: none;
+}
+
+.home-screen-steps ol {
+  margin: 8px 0;
+  padding-left: 1.5em;
+  text-align: left;
+}
+
 .notice {
   font-size: 0.7rem;
   opacity: 0.6;

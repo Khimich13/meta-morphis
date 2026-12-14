@@ -1,4 +1,5 @@
 import { formatLabel, shortDay } from '../lib/cards';
+import { inIosBrowserTab } from '../lib/homeScreen';
 import { WHOLE_LIST_MOST } from '../lib/nextLessons';
 import { dueCount, localDay, masteredCount, type Progress, streak } from '../lib/progress';
 import { OPTION_COUNT } from '../lib/questionKinds';
@@ -94,8 +95,37 @@ export default function Home({
         </>
       )}
 
+      {inIosBrowserTab() && <HomeScreenSteps />}
       <Notice />
     </main>
+  );
+}
+
+/**
+ * How to add the app to the Home Screen, so Safari can't delete the
+ * progress (see homeScreen.ts). One line, opening to the steps. It has no
+ * way to close: a player still in a browser tab is still at risk.
+ */
+function HomeScreenSteps() {
+  return (
+    <details
+      className="home-screen-steps"
+      onToggle={(event) => {
+        // On a short screen the steps open below its bottom edge
+        if (event.currentTarget.open) event.currentTarget.scrollIntoView({ block: 'nearest' });
+      }}
+    >
+      <summary>Add MetaMorphis to your Home Screen to keep your progress safe</summary>
+      <p>Safari can delete what this site saves after a week away. The Home Screen app keeps it.</p>
+      <ol>
+        {/* In Safari's compact layout (iOS 26 and later) Share is under ⋯ */}
+        <li>Tap Share in the browser's toolbar. Don't see it? Tap ⋯ first.</li>
+        <li>Scroll down and tap Add to Home Screen.</li>
+        <li>Keep Open as Web App on, and tap Add.</li>
+        <li>Open MetaMorphis from your Home Screen.</li>
+      </ol>
+      <p>The app starts fresh: what you learned here stays in this tab.</p>
+    </details>
   );
 }
 
