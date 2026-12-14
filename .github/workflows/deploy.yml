@@ -5,12 +5,11 @@ name: Deploy
 on:
   push:
     branches: [main]
-  # Once a day, to count the new decklists. mtgo.com posts each
-  # Challenge after it ends and fills each day's League page through the
-  # day, so a run late in the day (UTC, as mtgo.com's days are) gets most
-  # of it, and the next run downloads it again for the rest. The odd
-  # minute avoids the start of the hour, when GitHub delays scheduled
-  # runs.
+  # Once a day, for Scryfall's new card data, and to report counts of
+  # the decklists that have stopped coming. A home computer starts a run
+  # of its own when it sends new counts - see meta_morphis/send_counts.py.
+  # The odd minute avoids the start of the hour, when GitHub delays
+  # scheduled runs.
   schedule:
     - cron: '17 21 * * *'
   # Adds a "Run workflow" button on the Actions page
@@ -80,12 +79,29 @@ jobs:
           uv run ruff check .
           uv run ruff format --check .
 
+      # The counts of Magic Online's decklists are made on a home computer
+      # and sent to the counts branch: mtgo.com doesn't answer GitHub's
+      # servers (issue #85). They replace the copies the cache kept;
+      # without the branch, those are used.
+      - name: Take the counts sent from home
+        run: |
+          if git fetch --quiet --depth 1 origin counts; then
+            mkdir -p data/counts
+            git archive FETCH_HEAD | tar -x -C data/counts
+          else
+            echo "::warning::No counts branch - using the counts the cache kept"
+          fi
+
       # A format that fails keeps its previous file and the run carries
       # on, so the other formats are still published; the last step below
       # then marks the run as failed, so GitHub reports it.
+      # META_MORPHIS_COUNTS_SENT: the export takes the counts sent as they
+      # are and never calls mtgo.com.
       - name: Export card data
         id: export
         continue-on-error: true
+        env:
+          META_MORPHIS_COUNTS_SENT: '1'
         run: uv run --no-dev python -m meta_morphis.export
 
       # Saved even when a format failed: the formats that worked have

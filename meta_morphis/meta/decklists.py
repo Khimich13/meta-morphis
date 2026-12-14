@@ -137,14 +137,13 @@ def _update(folder: Path, today: date) -> bool:
     # Saved too: a month page may list nothing
     newest = max(_day_of(path) for path in [*listed, *_saved_events(folder)])
     days = set(_days_ending(newest, config.DECKLISTS_DAYS))
-    formats = [name for name in config.FORMATS if name not in config.EDHREC_FORMATS]
     # A League's page fills in through its day
     changing = {today, today - timedelta(days=1)}
     wanted = [
         path
         for path in listed
         if _day_of(path) in days
-        and any(_is_of_format(path, name) for name in formats)
+        and any(_is_of_format(path, name) for name in config.DECKLIST_FORMATS)
         and (_day_of(path) in changing or not (folder / path).exists())
     ]
     downloaded = _download_all(wanted, folder)

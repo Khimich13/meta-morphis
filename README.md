@@ -38,16 +38,19 @@ the next few lessons of a list of hundreds of cards.
 ## How it works
 
 ```
- Magic Online ─► decklists ─────────┐
-                                    ├─► Python exporter ──► JSON files ──► web app
- Scryfall ─────► card data, ────────┘   (daily, on           (GitHub Pages)
-                 EDHREC rank             GitHub Actions)
+ Magic Online ─► decklists ─► counts ──┐
+                 (daily, on a home     │
+                  computer)            ├─► Python exporter ──► JSON files ──► web app
+ Scryfall ─────► card data, ───────────┘   (daily, on           (GitHub Pages)
+                 EDHREC rank                GitHub Actions)
 ```
 
 - **`meta_morphis/`** (Python) counts the most played cards of each
   format in the last 30 days of decklists Magic Online publishes on
   [mtgo.com](https://www.mtgo.com/decklists), keeping each format's last
-  count in a JSON file. Commander's, which
+  count in a JSON file. mtgo.com doesn't answer GitHub's servers, so a
+  home computer counts the decks once a day and sends the counts to the
+  `counts` branch. Commander's, which
   Magic Online publishes no decks of, follow EDHREC's rank of each card,
   which Scryfall's card data carries. It reads each card's
   data from Scryfall's daily file of every card, downloaded only when
@@ -60,9 +63,10 @@ the next few lessons of a list of hundreds of cards.
 - **`web/`** (React, TypeScript, Vite) is the app. It reads those JSON files
   and loads card pictures from Scryfall's image servers. Progress is kept in
   the browser.
-- **`.github/workflows/deploy.yml`** runs once a day and on every push to
-  main: it checks the code, runs the exporter, builds the app and publishes
-  it to GitHub Pages.
+- **`.github/workflows/deploy.yml`** runs once a day, on every push to
+  main and when new counts are sent: it checks the code, runs the
+  exporter with the counts sent, builds the app and publishes it to GitHub
+  Pages.
 
 The reasoning behind these choices is in [docs/decisions.md](docs/decisions.md).
 
@@ -109,6 +113,30 @@ npm run dev
 
 The offline features only work in a built copy: `npm run build`, then
 `npm run preview`.
+
+### Sending the counts
+
+GitHub's servers can't reach mtgo.com, so the published lists come from
+counts made on a computer that can. Once a day it runs:
+
+```bash
+uv run python -m meta_morphis.send_counts
+```
+
+This downloads the new decklists, counts each format, replaces the
+`counts` branch with one commit of the count files (only the numbers the
+app shows, no decklists), and starts the Deploy workflow with the GitHub
+CLI's login. A Windows scheduled task can run it every evening:
+
+```powershell
+$run = New-ScheduledTaskAction -Execute "wsl.exe" -Argument '-e bash -lc "cd ~/meta-morphis && uv run python -m meta_morphis.send_counts > data/send_counts.log 2>&1"'
+$at = New-ScheduledTaskTrigger -Daily -At 8pm
+$when = New-ScheduledTaskSettingsSet -StartWhenAvailable -ExecutionTimeLimit (New-TimeSpan -Hours 3)
+Register-ScheduledTask -TaskName "MetaMorphis counts" -Action $run -Trigger $at -Settings $when
+```
+
+`-StartWhenAvailable` runs it as soon as the computer is back on after a
+missed evening. The last run's log is `data/send_counts.log`.
 
 ### Tests and checks
 

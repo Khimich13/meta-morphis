@@ -1,4 +1,5 @@
 import logging
+import time
 from pathlib import Path
 
 from meta_morphis import config
@@ -19,7 +20,9 @@ def get_count(
     read_edhrec_ranks. It is saved in `counts_dir`, with the day of its
     newest decks, and counted again after META_REFRESH_RATE. A run that
     can't count the decks uses the last count instead, which keeps the
-    time it was made, so the export can tell how old it is.
+    time it was made, so the export can tell how old it is. So does a
+    run whose counts are sent from another computer - see COUNTS_SENT -
+    for every format but EDHREC_FORMATS: it never counts their decks.
     """
     # Validated before the saved count is read, so an unknown format
     # always fails the same way - otherwise a leftover count for it would
@@ -29,6 +32,15 @@ def get_count(
         raise ValueError(f"Unknown format {format_name!r}, expected one of: {known}")
 
     saved = read_count(counts_dir, format_name)
+    if config.COUNTS_SENT and format_name in config.DECKLIST_FORMATS:
+        if saved is None:
+            raise RuntimeError(f"No count of the {format_name} decks was sent")
+        hours = (time.time() - saved.counted_at) / 3600
+        log.info(
+            f"Using the {format_name} decks counted on another computer "
+            f"{hours:.0f} hours ago"
+        )
+        return saved
     if saved is not None and is_fresh(saved):
         log.info(f"Using the {format_name} decks counted earlier")
         return saved

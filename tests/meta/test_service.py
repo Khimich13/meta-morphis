@@ -131,3 +131,43 @@ def test_commander_is_ranked_from_scryfalls_card_data(
     # Scryfall doesn't say how recent EDHREC's rank is
     assert result.decks_to is None
     assert read_count(tmp_path, "commander") == result
+
+
+def test_a_count_sent_is_used_however_old(
+    tmp_path: Path, monkeypatch: MonkeyPatch
+) -> None:
+    monkeypatch.setattr(config, "COUNTS_SENT", True)
+    counted_at = int(time.time()) - 5 * config.DAY
+    _saved(tmp_path, monkeypatch, "Hydroblast", at=counted_at)
+    asked = _counted(monkeypatch, [MetaEntry("Ponder", 1)])
+
+    result = get_count(tmp_path, "pauper")
+
+    assert [m.name for m in result.cards] == ["Hydroblast"]
+    # Still its own time, so the export reports a count that stopped
+    # coming
+    assert result.counted_at == counted_at
+    assert asked == []
+
+
+def test_a_count_never_sent_fails(tmp_path: Path, monkeypatch: MonkeyPatch) -> None:
+    monkeypatch.setattr(config, "COUNTS_SENT", True)
+    asked = _counted(monkeypatch, [MetaEntry("Ponder", 1)])
+
+    with pytest.raises(RuntimeError, match="No count of the pauper decks was sent"):
+        get_count(tmp_path, "pauper")
+    assert asked == []
+
+
+def test_commander_is_ranked_here_when_counts_are_sent(
+    tmp_path: Path, monkeypatch: MonkeyPatch
+) -> None:
+    monkeypatch.setattr(config, "COUNTS_SENT", True)
+    monkeypatch.setattr(
+        "meta_morphis.meta.service.read_edhrec_ranks",
+        lambda path, format_name, limit: [MetaEntry("Sol Ring", 1)],
+    )
+
+    result = get_count(tmp_path, "commander", Path("cards.jsonl.gz"))
+
+    assert [m.name for m in result.cards] == ["Sol Ring"]

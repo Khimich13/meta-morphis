@@ -1,3 +1,4 @@
+import os
 from pathlib import Path
 
 DAY = 24 * 60 * 60
@@ -9,6 +10,8 @@ FORMATS = ["pauper", "premodern", "pioneer", "standard", "modern", "commander"]
 # decklists: MTGO publishes no Commander decks, only Duel Commander's -
 # see docs/decisions.md
 EDHREC_FORMATS = {"commander"}
+# The formats counted from Magic Online's decklists
+DECKLIST_FORMATS = [name for name in FORMATS if name not in EDHREC_FORMATS]
 # How many of the highest ranked cards are kept as such a format's
 # count, which its file has whole: about as many cards as the other
 # formats' counts have, 558 to 1,210 on 2026-12-01.
@@ -55,6 +58,16 @@ DECKLISTS_RETRY_AFTER = 90
 DECKLISTS_HEADERS = {
     "User-Agent": "meta-morphis (https://github.com/Khimich13/meta-morphis)",
 }
+
+# Whether the counts of Magic Online's decklists are made on another
+# computer and sent here, rather than made here. mtgo.com doesn't answer
+# GitHub's servers (issue #85), so a home computer counts the decks and
+# sends the counts to COUNTS_BRANCH - see send_counts.py - and the daily
+# run on GitHub sets META_MORPHIS_COUNTS_SENT=1 to use them as they are.
+COUNTS_SENT = os.environ.get("META_MORPHIS_COUNTS_SENT") == "1"
+# The branch of this repo the counts are sent to: one commit of their
+# files, with no history, replaced each time
+COUNTS_BRANCH = "counts"
 
 # Scryfall
 # Scryfall's file of every printing, one card per line - see

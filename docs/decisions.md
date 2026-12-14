@@ -40,10 +40,13 @@ what has been done is in the commit history.
   it compressed (2026-12-01), most of it the oracle ids, which stay, as
   progress is kept by them. A card's colors are its own, not its color
   identity, and a double-faced card's are its front's.
-- **The data refreshes once a day** on GitHub Actions, at 21:17 UTC.
-  mtgo.com posts each Challenge after it ends and fills each day's
-  League page through the day (UTC), so the run gets most of the day,
-  and the next run downloads that day's events again for the rest.
+- **The data refreshes once a day.** A home computer counts the
+  decklists at 8 pm Eastern, 01:00 UTC, just after mtgo.com's day ends,
+  and sends the counts (below), which starts a run on GitHub Actions at
+  once. mtgo.com fills each day's League page through the day, so each
+  count also downloads yesterday's events again. GitHub runs again daily
+  at 21:17 UTC, for Scryfall's new card data and to report counts that
+  stopped coming.
 - **Scryfall's card data comes from its file of every printing** ("Default
   cards" bulk data), not from looking cards up one by one: Scryfall asks for
   its bulk files when many cards are looked up, and they have no rate
@@ -308,6 +311,22 @@ what has been done is in the commit history.
   the 1,323 names on 11 of its pages, of the five formats, matched
   Scryfall's data on 2026-12-14; the other two were left out from the
   archive's decks too.
+- **The decks are counted on a home computer** (issue #85): mtgo.com
+  doesn't answer GitHub's servers. Both runs after #84 timed out
+  connecting on every try (2026-12-14), while a home connection got
+  through in 0.4 s; mtgo.com runs on Daybreak's own network, so its
+  firewall most likely drops traffic from cloud servers. The home
+  computer runs `meta_morphis/send_counts.py` once a day: it counts each
+  format, replaces the `counts` branch with one commit of the count
+  files, no history, and starts the Deploy workflow, which takes the
+  counts from there and never calls mtgo.com. Only the counts are sent,
+  the numbers the app shows anyway; a branch or private repo of the
+  decklists themselves would republish them or need a token. A server
+  may be refused the same way, and paid proxies through home connections
+  would get around Daybreak's block. While the home computer is off the
+  app keeps its last lists; counts more than 3 days old are not
+  published again, and decks more than 4 days old fail the daily run,
+  so GitHub reports it.
 - **Commander's lists follow EDHREC's rank of each card,** which
   Scryfall's card data carries as `edhrec_rank`: "this card's overall
   rank/popularity on EDHREC". Magic Online publishes no Commander decks,

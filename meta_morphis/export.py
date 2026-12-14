@@ -395,7 +395,8 @@ def _check_count_age(format_name: str, count: SavedCount) -> None:
         raise RuntimeError(
             f"The {format_name} decks were last counted "
             f"{age // config.DAY} days ago - not publishing their file. "
-            "The warnings above say why counting failed."
+            "Counting them has failed since (the warnings above say why), "
+            "or no newer count was sent - see send_counts.py."
         )
 
 
@@ -698,7 +699,7 @@ def _decks_are_old(
         age = (today - date.fromisoformat(day)).days
         log.error(
             f"The {', '.join(names)} decks were counted only to {day}, "
-            f"{age} days ago - Magic Online's decklists have stopped coming in. "
+            f"{age} days ago - no newer decks were counted. "
             "Their files are still published, showing that day."
         )
     return bool(old)
