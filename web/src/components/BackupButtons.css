@@ -1,13 +1,23 @@
-/* The buttons, and under them what went wrong; or the question before
-   restoring, and under it Replace and Cancel */
+/* Back up's line or Restore, and under it what went wrong; or the
+   question before restoring, and under it Replace and Cancel */
 .backup {
   display: flex;
   flex-direction: column;
+  align-items: center;
   gap: 8px;
 }
 
-/* Back up and Restore side by side, as one line on Home: stacked, they
-   would take another button's height from a short screen */
+.backup p {
+  margin: 0;
+}
+
+/* Back up sits in the line of text, so it drops the full button size */
+.backup-line .link {
+  min-height: 0;
+  padding: 0;
+}
+
+/* Replace and Cancel side by side */
 .backup-row {
   display: flex;
   justify-content: center;

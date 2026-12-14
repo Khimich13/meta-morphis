@@ -5,21 +5,50 @@ import { shortDay } from '../lib/cards';
 import './BackupButtons.css';
 
 /**
- * Back up and Restore, on Home (see backup.ts). Restore asks once more
- * right here, in place of the two buttons, as Delete list does in its
- * menu: it replaces everything saved on this device.
+ * A line on the backup, and Back up at its end (see backup.ts): in
+ * Settings, "Last backup: Dec 13", and on Home's reminder, how long ago.
+ * The share sheet opens only straight from a tap, so the tap hands the
+ * backup over itself, with nothing before it.
  */
-export default function BackupButtons() {
-  const picker = useRef<HTMLInputElement>(null);
-  // The backup picked, waiting for Replace or Cancel
-  const [picked, setPicked] = useState<Backup | null>(null);
+export function BackUp({ label, onBackedUp }: { label: string; onBackedUp: () => void }) {
   // What went wrong last, if anything
   const [problem, setProblem] = useState<string | null>(null);
 
   async function backUp() {
     setProblem(null);
-    if (!(await giveBackup())) setProblem("Couldn't save the backup.");
+    const given = await giveBackup();
+    if (given === 'given') onBackedUp();
+    else if (given === 'failed') setProblem("Couldn't save the backup.");
   }
+
+  return (
+    <div className="backup">
+      <p className="backup-line">
+        {label} ·{' '}
+        <button className="link" onClick={() => void backUp()}>
+          Back up
+        </button>
+      </p>
+      {problem !== null && (
+        <p className="backup-problem" role="alert">
+          {problem}
+        </p>
+      )}
+    </div>
+  );
+}
+
+/**
+ * Restore, in Settings and on the first screen of a fresh app. It asks
+ * once more right here, in its own place, as Delete list does in its
+ * menu: it replaces everything saved on this device.
+ */
+export function Restore({ label = 'Restore' }: { label?: string }) {
+  const picker = useRef<HTMLInputElement>(null);
+  // The backup picked, waiting for Replace or Cancel
+  const [picked, setPicked] = useState<Backup | null>(null);
+  // What went wrong last, if anything
+  const [problem, setProblem] = useState<string | null>(null);
 
   async function readPicked(input: HTMLInputElement) {
     const file = input.files?.[0];
@@ -59,20 +88,15 @@ export default function BackupButtons() {
 
   return (
     <div className="backup">
-      <div className="backup-row">
-        <button className="link" onClick={() => void backUp()}>
-          Back up
-        </button>
-        <button
-          className="link"
-          onClick={() => {
-            setProblem(null);
-            picker.current?.click();
-          }}
-        >
-          Restore
-        </button>
-      </div>
+      <button
+        className="link"
+        onClick={() => {
+          setProblem(null);
+          picker.current?.click();
+        }}
+      >
+        {label}
+      </button>
       {/* Opened by Restore. Out of sight, not display: none, which some
           versions of iOS won't open a file picker for. */}
       <input

@@ -1,6 +1,7 @@
 import { afterEach, expect, test, vi } from 'vitest';
 
-import { makeBackup, readBackup, restoreBackup } from './backup';
+import { makeBackup, readBackup, remindToBackUp, restoreBackup } from './backup';
+import { EMPTY_PROGRESS, type Progress } from './progress';
 import { VERSION } from './storage';
 
 /**
@@ -54,8 +55,45 @@ test('a backup restored on another device brings back everything saved', () => {
   if (!('backup' in read)) throw new Error(read.problem);
   expect(read.backup.made).toBe('2026-12-13');
   expect(restoreBackup(read.backup)).toBe(true);
-  // The columns, saved only on the second device, are gone
-  expect(Object.fromEntries(app)).toEqual({ ...PHONE, ...OTHER });
+  // The columns, saved only on the second device, are gone, and the
+  // backup restored is the last one
+  expect(Object.fromEntries(app)).toEqual({
+    ...PHONE,
+    ...OTHER,
+    'meta-morphis-last-backup': '2026-12-13',
+  });
+});
+
+test('restoring sets the last backup to the backup restored, not the one before it', () => {
+  fakeStorage({ ...PHONE, 'meta-morphis-last-backup': '2026-10-01' });
+  const read = readBackup(makeBackup('2026-12-13').text);
+  if (!('backup' in read)) throw new Error(read.problem);
+  const app = fakeStorage({});
+  expect(restoreBackup(read.backup)).toBe(true);
+  expect(app.get('meta-morphis-last-backup')).toBe('2026-12-13');
+});
+
+/** Progress with this many cards seen, the first lesson on `first` */
+function seen(count: number, first: string): Progress {
+  const card = { right: 1, wrong: 0, box: 1, due: first };
+  const cards = Object.fromEntries(Array.from({ length: count }, (_, i) => [`c${i}`, card]));
+  return { ...EMPTY_PROGRESS, cards, lessonDays: [first] };
+}
+
+test('Home reminds to back up 30 days after the last backup', () => {
+  const progress = seen(100, '2026-01-01');
+  expect(remindToBackUp(progress, '2026-11-15', '2026-12-14')).toBe(false);
+  expect(remindToBackUp(progress, '2026-11-14', '2026-12-14')).toBe(true);
+});
+
+test('with no backup yet, Home reminds 30 days after the first lesson', () => {
+  expect(remindToBackUp(seen(100, '2026-11-15'), null, '2026-12-14')).toBe(false);
+  expect(remindToBackUp(seen(100, '2026-11-14'), null, '2026-12-14')).toBe(true);
+  expect(remindToBackUp(EMPTY_PROGRESS, null, '2026-12-14')).toBe(false);
+});
+
+test('Home stays quiet until 100 cards are seen', () => {
+  expect(remindToBackUp(seen(99, '2026-01-01'), null, '2026-12-14')).toBe(false);
 });
 
 test('a file that is not a backup is turned down', () => {

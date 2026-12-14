@@ -1,8 +1,16 @@
-import BackupButtons from '../components/BackupButtons';
+import { BackUp } from '../components/BackupButtons';
+import { remindToBackUp } from '../lib/backup';
 import { formatLabel, shortDay } from '../lib/cards';
 import { inIosBrowserTab } from '../lib/homeScreen';
 import { WHOLE_LIST_MOST } from '../lib/nextLessons';
-import { dueCount, localDay, masteredCount, type Progress, streak } from '../lib/progress';
+import {
+  daysBetween,
+  dueCount,
+  localDay,
+  masteredCount,
+  type Progress,
+  streak,
+} from '../lib/progress';
 import { OPTION_COUNT } from '../lib/questionKinds';
 import './Home.css';
 
@@ -28,9 +36,10 @@ interface HomeProps {
   onStartLesson: () => void;
   onSeeCards: () => void;
   onChangeFormat: () => void;
-  /** Whether the app makes sounds, and how to switch that */
-  soundsOn: boolean;
-  onToggleSounds: () => void;
+  onSettings: () => void;
+  /** The day of the last backup made on this device, or null if none */
+  lastBackup: string | null;
+  onBackedUp: () => void;
 }
 
 export default function Home({
@@ -44,9 +53,10 @@ export default function Home({
   pictures,
   onStartLesson,
   onSeeCards,
-  soundsOn,
-  onToggleSounds,
   onChangeFormat,
+  onSettings,
+  lastBackup,
+  onBackedUp,
 }: HomeProps) {
   return (
     <main className="home">
@@ -80,10 +90,20 @@ export default function Home({
             <button className="link" onClick={onSeeCards}>
               See all cards
             </button>
-            <button className="link" aria-pressed={soundsOn} onClick={onToggleSounds}>
-              {soundsOn ? '🔊 Sounds on' : '🔇 Sounds off'}
+            <button className="link" onClick={onSettings}>
+              Settings
             </button>
-            <BackupButtons />
+            {/* Back up right here, one tap, once there is something to lose */}
+            {remindToBackUp(progress, lastBackup) && (
+              <BackUp
+                label={
+                  lastBackup === null
+                    ? 'No backup yet'
+                    : `Last backup: ${daysBetween(lastBackup, localDay())} days ago`
+                }
+                onBackedUp={onBackedUp}
+              />
+            )}
             {pictures.total > 0 && (
               <p className="offline-status">
                 {pictures.saved < pictures.total
@@ -128,8 +148,8 @@ function HomeScreenSteps() {
       </ol>
       {/* The app's storage is its own: the backup carries the progress over */}
       <p>
-        The app starts fresh. To bring what you learned here, tap Back up above first. In the app,
-        choose any format, then tap Restore.
+        The app starts fresh. To bring what you learned here, tap Settings above, then Back up. In
+        the app, tap Restore a backup on its first screen.
       </p>
     </details>
   );

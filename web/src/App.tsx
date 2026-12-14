@@ -21,6 +21,7 @@ import { learningOrder, nextLessonIds } from './lib/nextLessons';
 import { cardsByFormat, formatCards, savePictures } from './lib/offline';
 import { localDay, type Progress, recordAnswer, recordLesson } from './lib/progress';
 import {
+  loadLastBackup,
   loadLearning,
   loadLists,
   loadOrderSeed,
@@ -38,12 +39,13 @@ import EditList from './screens/EditList';
 import Formats, { type FormatsTab } from './screens/Formats';
 import Home from './screens/Home';
 import Lesson from './screens/Lesson';
+import Settings from './screens/Settings';
 
 /** The card list's cards before its first page has loaded */
 const NO_CARDS: readonly Card[] = [];
 
 /** Which screen is showing */
-type Screen = 'home' | 'lesson' | 'cards' | 'formats' | 'preview' | 'seen' | 'edit';
+type Screen = 'home' | 'lesson' | 'cards' | 'formats' | 'preview' | 'seen' | 'edit' | 'settings';
 
 export default function App() {
   // Read from the browser's storage once, when the app starts
@@ -115,6 +117,8 @@ export default function App() {
   const [screen, setScreen] = useState<Screen>(learning === null ? 'formats' : 'home');
   // Whether the app makes sounds, see lib/sounds.ts
   const [soundsOn, setSoundsOn] = useState(loadSoundsOn);
+  // The day of the last backup made on this device, see lib/backup.ts
+  const [lastBackup, setLastBackup] = useState(loadLastBackup);
   // How many card pictures are saved on the device, out of how many
   const [pictures, setPictures] = useState({ saved: 0, total: 0 });
 
@@ -428,6 +432,24 @@ export default function App() {
     );
   }
 
+  if (screen === 'settings') {
+    return (
+      <Settings
+        soundsOn={soundsOn}
+        onToggleSounds={() => {
+          // Turning sounds off ticks as it goes (the tick listener is still
+          // on); turning them on ticks too, to show they are back
+          if (!soundsOn) playNotes(tapNotes());
+          setSoundsOn(!soundsOn);
+          saveSoundsOn(!soundsOn);
+        }}
+        lastBackup={lastBackup}
+        onBackedUp={() => setLastBackup(localDay())}
+        onBack={goHome}
+      />
+    );
+  }
+
   if (shownIds !== null && screen === 'cards') {
     return (
       <CardList
@@ -461,14 +483,9 @@ export default function App() {
         setScreen('cards');
       }}
       onChangeFormat={changeWhatToLearn}
-      soundsOn={soundsOn}
-      onToggleSounds={() => {
-        // Turning sounds off ticks as it goes (the tick listener is still
-        // on); turning them on ticks too, to show they are back
-        if (!soundsOn) playNotes(tapNotes());
-        setSoundsOn(!soundsOn);
-        saveSoundsOn(!soundsOn);
-      }}
+      onSettings={() => setScreen('settings')}
+      lastBackup={lastBackup}
+      onBackedUp={() => setLastBackup(localDay())}
     />
   );
 }

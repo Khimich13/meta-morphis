@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react';
 
+import { Restore } from '../components/BackupButtons';
 import ListMenu from '../components/ListMenu';
 import MetaFields, { type MetaPreview } from '../components/MetaFields';
 import NameField from '../components/NameField';
@@ -158,6 +159,15 @@ export default function Formats({
           </li>
         </ul>
       </TabPanel>
+
+      {/* Only on a fresh app's first screen: someone moving to a new
+          phone or the Home Screen app shouldn't have to choose a format
+          they are about to replace. Later, Restore is in Settings. */}
+      {onBack === null && (
+        <div className="formats-restore">
+          <Restore label="Restore a backup" />
+        </div>
+      )}
     </main>
   );
 }

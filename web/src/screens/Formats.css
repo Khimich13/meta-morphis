@@ -81,3 +81,7 @@
   /* 16px at least, or Safari on iPhones zooms the page into the field */
   font-size: 16px;
 }
+
+.formats-restore {
+  margin-top: 24px;
+}

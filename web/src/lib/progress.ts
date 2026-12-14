@@ -94,6 +94,16 @@ export function addDays(day: string, count: number): string {
   return localDay(new Date(year, month - 1, date + count));
 }
 
+/** How many days from `from` to `to`: 1 from one day to the next */
+export function daysBetween(from: string, to: string): number {
+  const utc = (day: string) => {
+    const [year, month, date] = day.split('-').map(Number);
+    return Date.UTC(year, month - 1, date);
+  };
+  // In UTC, where every day is 24 hours long: no summer time to skip
+  return Math.round((utc(to) - utc(from)) / 86_400_000);
+}
+
 export function previousDay(day: string): string {
   return addDays(day, -1);
 }

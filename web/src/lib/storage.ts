@@ -253,6 +253,19 @@ export function saveSoundsOn(on: boolean): void {
   write(SOUNDS_KEY, on ? 'on' : 'off');
 }
 
+const LAST_BACKUP_KEY = 'meta-morphis-last-backup';
+
+/** The day of the last backup made on this device ("2026-12-13"), or null if none */
+export function loadLastBackup(): string | null {
+  const saved = read(LAST_BACKUP_KEY);
+  return saved !== null && /^\d{4}-\d{2}-\d{2}$/.test(saved) ? saved : null;
+}
+
+export function saveLastBackup(day: string): void {
+  // Not saved: the player is reminded to back up sooner than needed
+  write(LAST_BACKUP_KEY, day);
+}
+
 const CUSTOM_LISTS_KEY = 'meta-morphis-custom-lists';
 
 /**

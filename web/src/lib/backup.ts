@@ -8,8 +8,8 @@
 // own saved data up to date (see storage.ts).
 
 import { isInstalled } from './homeScreen';
-import { localDay } from './progress';
-import { allSaved, replaceSaved, VERSION } from './storage';
+import { daysBetween, localDay, type Progress } from './progress';
+import { allSaved, replaceSaved, saveLastBackup, VERSION } from './storage';
 
 /** What a backup file holds */
 export interface Backup {
@@ -72,30 +72,58 @@ export function readBackup(text: string): ReadBackup {
  * page after it, as the screens hold what they read before.
  */
 export function restoreBackup(backup: Backup): boolean {
-  return replaceSaved({ version: backup.version, values: backup.saved });
+  if (!replaceSaved({ version: backup.version, values: backup.saved })) return false;
+  // The backup holds the day of the one before it: this one is the
+  // last backup now, as everything since it is gone from the device
+  saveLastBackup(backup.made);
+  return true;
 }
 
+/** How long after the last backup, or the first lesson if none, Home reminds the player */
+export const REMIND_AFTER_DAYS = 30;
+/** How many cards seen before there is enough to lose for a reminder */
+export const REMIND_FROM_SEEN = 100;
+
 /**
- * Hands a backup of everything saved to the player: false when it could
- * not be done, true when it was, or the player turned it down.
+ * Whether Home reminds the player to back up: only once there is
+ * something to lose, so a new player isn't nagged
+ */
+export function remindToBackUp(
+  progress: Progress,
+  lastBackup: string | null,
+  today: string = localDay(),
+): boolean {
+  if (Object.keys(progress.cards).length < REMIND_FROM_SEEN) return false;
+  const since = lastBackup ?? progress.lessonDays.at(0);
+  return since !== undefined && daysBetween(since, today) >= REMIND_AFTER_DAYS;
+}
+
+/** What came of handing over a backup */
+export type Given = 'given' | 'declined' | 'failed';
+
+/**
+ * Hands a backup of everything saved to the player, and on success keeps
+ * today as the last backup's day. Declined: the player closed the share
+ * sheet, and no backup was made.
  *
  * In the Home Screen app on iPhone, a download takes over the app's only
  * window with no way back, so it goes to the share sheet instead (Save
  * to Files, AirDrop, Messages). The share sheet opens only straight from
  * a tap, so call this in the tap, before anything waits.
  */
-export async function giveBackup(): Promise<boolean> {
+export async function giveBackup(): Promise<Given> {
   const { name, text } = makeBackup();
   const file = new File([text], name, { type: 'application/json' });
   // Only the file: iOS was reported to fail with a title or text beside it
   if (isInstalled() && 'canShare' in navigator && navigator.canShare({ files: [file] })) {
     try {
       await navigator.share({ files: [file] });
-      return true;
     } catch (error) {
       // AbortError: the player closed the share sheet
-      return error instanceof DOMException && error.name === 'AbortError';
+      return error instanceof DOMException && error.name === 'AbortError' ? 'declined' : 'failed';
     }
+    saveLastBackup(localDay());
+    return 'given';
   }
   const url = URL.createObjectURL(file);
   const link = document.createElement('a');
@@ -104,5 +132,7 @@ export async function giveBackup(): Promise<boolean> {
   link.click();
   // Not at once: Safari may still be reading it
   setTimeout(() => URL.revokeObjectURL(url), 60_000);
-  return true;
+  // A download can't tell whether it was kept: taken as kept
+  saveLastBackup(localDay());
+  return 'given';
 }

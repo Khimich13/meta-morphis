@@ -2,6 +2,7 @@ import { expect, test } from 'vitest';
 
 import {
   addDays,
+  daysBetween,
   backWhen,
   BOX_WAIT_DAYS,
   type CardProgress,
@@ -47,6 +48,14 @@ test('addDays counts forward and back across month ends', () => {
 });
 
 const TOMORROW = '2026-10-16';
+
+test('daysBetween counts days across month and year ends and summer time', () => {
+  expect(daysBetween('2026-12-13', '2026-12-13')).toBe(0);
+  expect(daysBetween('2026-12-13', '2026-12-14')).toBe(1);
+  expect(daysBetween('2026-12-30', '2027-02-03')).toBe(35);
+  expect(daysBetween('2026-03-01', '2026-04-01')).toBe(31);
+  expect(daysBetween('2026-12-14', '2026-12-13')).toBe(-1);
+});
 
 test('recordAnswer counts right and wrong answers per card', () => {
   let progress = EMPTY_PROGRESS;
