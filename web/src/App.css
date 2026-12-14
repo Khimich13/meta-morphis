@@ -259,6 +259,14 @@ button {
   color: #fff;
 }
 
+/* An action that can't be undone (deleting a list, replacing everything
+   saved with a backup): red rather than the green of the main action */
+.danger {
+  background: #c8372d;
+  border-color: #c8372d;
+  color: #fff;
+}
+
 /* A button that looks like a link, for less important actions */
 .link {
   border: none;

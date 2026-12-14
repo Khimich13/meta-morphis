@@ -1,0 +1,29 @@
+/* The buttons, and under them what went wrong; or the question before
+   restoring, and under it Replace and Cancel */
+.backup {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+/* Back up and Restore side by side, as one line on Home: stacked, they
+   would take another button's height from a short screen */
+.backup-row {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+}
+
+/* The file picker Restore opens: in the page, so iOS will open it, but
+   out of sight and out of the way */
+.backup-picker {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.backup-problem {
+  font-size: 0.8rem;
+}

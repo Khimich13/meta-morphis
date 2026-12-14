@@ -26,6 +26,9 @@ const STEPS: readonly Step[] = [];
 /** The version of the shape this code saves: one more than its steps */
 export const VERSION = STEPS.length + 1;
 
+/** Every key the app saves under starts with this */
+const PREFIX = 'meta-morphis-';
+
 const VERSION_KEY = 'meta-morphis-version';
 
 /** The saved text, or null when there is none or storage is off */
@@ -63,8 +66,7 @@ function set(key: string, value: string | null): boolean {
  */
 export function upgradeSaved(steps: readonly Step[] = STEPS): void {
   const saved = get(VERSION_KEY);
-  let version = saved === null ? 1 : Number(saved);
-  if (!Number.isInteger(version) || version < 1) version = 1;
+  let version = versionOf(saved);
   while (version <= steps.length) {
     try {
       steps[version - 1]();
@@ -76,6 +78,12 @@ export function upgradeSaved(steps: readonly Step[] = STEPS): void {
     set(VERSION_KEY, String(version));
   }
   if (saved === null) set(VERSION_KEY, String(version));
+}
+
+/** The version a saved version number stands for: none or nonsense is 1 */
+function versionOf(saved: string | null): number {
+  const version = saved === null ? 1 : Number(saved);
+  return Number.isInteger(version) && version >= 1 ? version : 1;
 }
 
 let upgraded = false;
@@ -102,6 +110,76 @@ function read(key: string): string | null {
 function write(key: string, value: string): boolean {
   upgradeOnce();
   return set(key, value);
+}
+
+/** Everything the app has saved, as text by key, and the version of its shape */
+export interface SavedData {
+  version: number;
+  values: Record<string, string>;
+}
+
+/** Every key the app has saved under, the version's too */
+function savedKeys(): string[] {
+  const keys: string[] = [];
+  try {
+    for (let i = 0; i < localStorage.length; i++) {
+      const key = localStorage.key(i);
+      if (key?.startsWith(PREFIX)) keys.push(key);
+    }
+  } catch {
+    // Storage switched off: nothing saved
+  }
+  return keys;
+}
+
+/**
+ * Everything the app has saved, for a backup (see backup.ts). Each value
+ * is copied as it is, so a key no longer read, waiting for a step to turn
+ * it into a new one, goes along too.
+ */
+export function allSaved(): SavedData {
+  upgradeOnce();
+  const values: Record<string, string> = {};
+  for (const key of savedKeys()) {
+    const value = get(key);
+    if (key !== VERSION_KEY && value !== null) values[key] = value;
+  }
+  // The version the steps reached: lower than VERSION if one failed
+  return { version: versionOf(get(VERSION_KEY)), values };
+}
+
+/**
+ * Puts `saved` in place of everything the app has saved: what it lacks
+ * is gone afterwards. Values under keys that aren't the app's are left
+ * out. The next read runs the steps from the backup's version. The
+ * screens have read the old values already, so the page should reload.
+ *
+ * False when storage is full or switched off; then what was saved before
+ * is put back.
+ */
+export function replaceSaved(saved: SavedData): boolean {
+  const before: Record<string, string> = {};
+  for (const key of savedKeys()) {
+    const value = get(key);
+    if (value !== null) before[key] = value;
+  }
+  const after: Record<string, string> = {};
+  for (const [key, value] of Object.entries(saved.values)) {
+    if (key.startsWith(PREFIX) && key !== VERSION_KEY) after[key] = value;
+  }
+  after[VERSION_KEY] = String(saved.version);
+
+  const putInPlace = (values: Record<string, string>): boolean => {
+    for (const key of savedKeys()) set(key, null);
+    return Object.entries(values).every(([key, value]) => set(key, value));
+  };
+  // The data here may be in an older shape now: the steps must run again
+  upgraded = false;
+  if (putInPlace(after)) return true;
+  // Was there room for it before? Then there is again, once the
+  // backup's values are taken out
+  putInPlace(before);
+  return false;
 }
 
 const KEY = 'meta-morphis-progress';

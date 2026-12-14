@@ -40,13 +40,6 @@
   overflow-wrap: anywhere;
 }
 
-/* Deleting can't be undone: red rather than the green of the main action */
-.danger {
-  background: #c8372d;
-  border-color: #c8372d;
-  color: #fff;
-}
-
 .danger-outline {
   color: #c8372d;
 }

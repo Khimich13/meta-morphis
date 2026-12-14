@@ -1,3 +1,4 @@
+import BackupButtons from '../components/BackupButtons';
 import { formatLabel, shortDay } from '../lib/cards';
 import { inIosBrowserTab } from '../lib/homeScreen';
 import { WHOLE_LIST_MOST } from '../lib/nextLessons';
@@ -82,6 +83,7 @@ export default function Home({
             <button className="link" aria-pressed={soundsOn} onClick={onToggleSounds}>
               {soundsOn ? '🔊 Sounds on' : '🔇 Sounds off'}
             </button>
+            <BackupButtons />
             {pictures.total > 0 && (
               <p className="offline-status">
                 {pictures.saved < pictures.total
@@ -124,7 +126,11 @@ function HomeScreenSteps() {
         <li>Keep Open as Web App on, and tap Add.</li>
         <li>Open MetaMorphis from your Home Screen.</li>
       </ol>
-      <p>The app starts fresh: what you learned here stays in this tab.</p>
+      {/* The app's storage is its own: the backup carries the progress over */}
+      <p>
+        The app starts fresh. To bring what you learned here, tap Back up above first. In the app,
+        choose any format, then tap Restore.
+      </p>
     </details>
   );
 }
