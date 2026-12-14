@@ -98,6 +98,13 @@
   width: 100%;
 }
 
+/* "See all cards" and "Settings" only as wide as their words: the column
+   stretches its children across the screen, and a tap far to the side of
+   the words would open them */
+.home-actions .link {
+  align-self: center;
+}
+
 /* "Ready to use offline", or how many pictures are saved so far */
 .offline-status {
   font-size: 0.8rem;
