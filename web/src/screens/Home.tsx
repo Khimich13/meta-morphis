@@ -255,13 +255,29 @@ function Notice() {
         Coast. ©Wizards of the Coast LLC.
       </p>
       <p>
-        Card data and images come from <a href="https://scryfall.com">Scryfall</a>. The most played
-        cards are counted from the decklists{' '}
-        <a href="https://www.mtgo.com/decklists">Magic Online</a> publishes, and cEDH's from the
-        tournament decklists provided by <a href="https://topdeck.gg">TopDeck.gg</a>; Commander's
-        follow <a href="https://edhrec.com">EDHREC</a>'s rank of each card. This app is not
+        Card data and images come from <SiteLink href="https://scryfall.com">Scryfall</SiteLink>.
+        The most played cards are counted from the decklists{' '}
+        <SiteLink href="https://www.mtgo.com/decklists">Magic Online</SiteLink> publishes, and
+        cEDH's from the tournament decklists provided by{' '}
+        <SiteLink href="https://topdeck.gg">TopDeck.gg</SiteLink>; Commander's follow{' '}
+        <SiteLink href="https://edhrec.com">EDHREC</SiteLink>'s rank of each card. This app is not
         affiliated with any of them.
       </p>
     </footer>
+  );
+}
+
+/**
+ * A link to another site, opened on its own: in a new tab in a browser,
+ * and in the iPhone's home-screen app in a Safari sheet over the app,
+ * closed with Done. A plain link took the app's own page to the site
+ * instead, and Back reloaded the app with its height wrong, room left
+ * empty at the bottom and Home scrolling (#64).
+ */
+function SiteLink({ href, children }: { href: string; children: string }) {
+  return (
+    <a href={href} target="_blank" rel="noreferrer">
+      {children}
+    </a>
   );
 }
