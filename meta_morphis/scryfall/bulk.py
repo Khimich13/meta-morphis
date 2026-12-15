@@ -40,18 +40,13 @@ NOT_CARDS = {"token", "double_faced_token", "art_series", "emblem"}
 # cards take, 10 of cEDH's 1,000 most played on 2026-12-15
 STICKER_SHEET = "Stickers"
 
-# The joke sets - Unglued, Unhinged, Unfinity and the like - and most
-# playtest cards. Their frames break the rules the app covers names by,
-# and no deck for a real format holds them.
-FUNNY_SET_TYPE = "funny"
-
 # What a format's entry in Scryfall's `legalities` says of a card that
 # belongs to the game: allowed, or named to be kept out (the ante cards,
 # Conspiracy's cards). A card no format names at all is one no deck can
-# hold: a playtest card outside the joke sets (Mystery Booster 2's, about
-# 120), a souvenir front card, a plane, a scheme, a Vanguard. Scryfall
-# marks a new set's cards legal on its release day, so a card previewed
-# before then waits until that day.
+# hold: most cards of the joke sets, a playtest card outside them
+# (Mystery Booster 2's, about 120), a souvenir front card, a plane, a
+# scheme, a Vanguard. Scryfall marks a new set's cards legal on its
+# release day, so a card previewed before then waits until that day.
 IN_A_FORMAT = {"legal", "restricted", "banned"}
 
 # How a name on a list matched a card: its full name ("Fire // Ice"),
@@ -215,7 +210,7 @@ def read_cards(path: Path, names: Iterable[str]) -> dict[str, Card]:
         if oracle_id not in shown:
             chosen = choose_printing(printings.get(oracle_id, []))
             if chosen is None:
-                log.warning(f"Leaving out '{name}' - no regular printing to show")
+                log.warning(f"Leaving out '{name}' - no printing to show")
                 continue
             card = Card.from_raw(chosen)
             # Every printing of it was kept: the same day read_every_card finds
@@ -228,9 +223,8 @@ def read_cards(path: Path, names: Iterable[str]) -> dict[str, Card]:
 def read_every_card(path: Path) -> dict[str, Card]:
     """Every card in Scryfall's data, in the printing the app shows - see
     artwork.py - keyed by oracle id, each with the day it was first
-    printed. Left out: a card printed only in the joke sets
-    (FUNNY_SET_TYPE), one no format names (IN_A_FORMAT), and one with no
-    printing to show.
+    printed. Left out: a card no format names (IN_A_FORMAT), and one with
+    no printing to show.
 
     The file is read twice. Holding all 120,000 printings whole until
     each card's is chosen takes 2.3 GB, so the first reading keeps only
@@ -239,8 +233,6 @@ def read_every_card(path: Path) -> dict[str, Card]:
     2026-11-17).
     """
     printings: dict[str, list[dict[str, Any]]] = {}
-    # The cards with a printing outside the joke sets
-    serious: set[str] = set()
     # The cards some format names
     in_formats: set[str] = set()
     unreadable = 0
@@ -258,8 +250,6 @@ def read_every_card(path: Path) -> dict[str, Card]:
             if not _to_card(printing):
                 continue
             printings.setdefault(oracle_id, []).append(for_choosing(printing))
-            if printing.get("set_type") != FUNNY_SET_TYPE:
-                serious.add(oracle_id)
             if _in_a_format(printing):
                 in_formats.add(oracle_id)
 
@@ -271,7 +261,7 @@ def read_every_card(path: Path) -> dict[str, Card]:
     first_printed: dict[str, str | None] = {}
     no_printing = 0
     for oracle_id, its_printings in printings.items():
-        if oracle_id not in serious or oracle_id not in in_formats:
+        if oracle_id not in in_formats:
             continue
         printing = choose_printing(its_printings)
         if printing is None:
@@ -279,12 +269,10 @@ def read_every_card(path: Path) -> dict[str, Card]:
             continue
         chosen[printing["id"]] = oracle_id
         first_printed[oracle_id] = _first_printed(its_printings)
-    jokes = len(printings) - len(serious)
-    in_no_format = len(serious - in_formats)
+    in_no_format = len(printings.keys() - in_formats)
     log.info(
         f"Found {card_count(len(chosen))} in Scryfall's data, leaving out "
-        f"{jokes} printed only in joke sets, {in_no_format} in no format "
-        f"and {no_printing} with no regular printing to show"
+        f"{in_no_format} in no format and {no_printing} with no printing to show"
     )
     del printings
 

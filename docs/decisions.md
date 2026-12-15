@@ -21,10 +21,10 @@ what has been done is in the commit history.
   first two characters of their oracle id, so a phone loads only the
   files of the cards it adds. Their names are found in the search file
   below (the index of names that `cards/` once had went on 2026-12-08). A card's file never changes, as its oracle id doesn't.
-  Left out: cards printed only in joke sets, and cards no format names in
-  Scryfall's `legalities` (legal, restricted or banned): playtest cards in
-  real sets (Mystery Booster 2's), souvenir front cards, planes, schemes,
-  Vanguards, 822 cards on 2026-12-02. A new set's previewed cards come in
+  Left out: cards no format names in Scryfall's `legalities` (legal,
+  restricted or banned): playtest cards (Mystery Booster 2's), most
+  joke cards, souvenir front cards, planes, schemes, Vanguards, 822
+  cards on 2026-12-02 outside the joke sets. A new set's previewed cards come in
   on its release day, when Scryfall marks them legal.
 - **One search file for finding cards by what they are,** `search.json`:
   a short row for each card in `cards/`, with its colors, mana value,
@@ -272,7 +272,15 @@ what has been done is in the commit history.
 - **Each card is shown in its most familiar printing:** the artwork that
   appears on the most regular English paper printings, in its newest
   printing. The question and the full card after answering always show the
-  same printing.
+  same printing. A card with no regular printing outside the joke sets
+  is chosen the same way from its special ones (borderless, promo,
+  "future" frame and the like), or its joke ones, leaving out only
+  gold-bordered, oversized and memorabilia cards, which no tournament
+  allows. Their frames change from set to set, and joke sets break the
+  rules, so such a card is asked about by its artwork only: 305 legal
+  cards printed only in special versions on 2026-12-15 (Flash
+  Photography, Permission Denied in cEDH), and Unfinity's 119 legal
+  ones (Clowning Around).
 - **The lists are this project's own count of Magic Online's decklists,**
   not another site's statistics, except Commander's (below); cEDH's are
   this project's own count of TopDeck.gg's (below). Magic Online publishes the decks of its

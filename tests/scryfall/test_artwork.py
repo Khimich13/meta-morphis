@@ -2,7 +2,12 @@ from typing import Any
 
 import pytest
 
-from meta_morphis.scryfall.artwork import choose_printing, is_regular_printing
+from meta_morphis.scryfall.artwork import (
+    by_artwork_only,
+    choose_printing,
+    is_special_version,
+    is_table_printing,
+)
 
 
 def _printing(
@@ -131,25 +136,41 @@ def test_nothing_to_choose_from() -> None:
     assert choose_printing([no_artwork]) is None
 
 
-def test_regular_printing_rules() -> None:
+def test_table_printing_rules() -> None:
     regular = _printing("m10", "2009-07-17", "moeller")
-    assert is_regular_printing(regular)
-    specials: list[dict[str, Any]] = [
+    assert is_table_printing(regular)
+    not_at_a_table: list[dict[str, Any]] = [
         {"games": ["mtgo"]},
         {"lang": "fr"},
-        {"promo": True},
         {"digital": True},
         {"border_color": "gold"},
-        {"border_color": "borderless"},
         {"oversized": True},
         {"set_type": "memorabilia"},
+    ]
+    for other in not_at_a_table:
+        assert not is_table_printing({**regular, **other}), other
+
+
+def test_special_version_rules() -> None:
+    regular = _printing("m10", "2009-07-17", "moeller")
+    assert not is_special_version(regular)
+    specials: list[dict[str, Any]] = [
+        {"promo": True},
+        {"border_color": "borderless"},
         {"frame": "future"},
         {"frame_effects": ["showcase"]},
         {"frame_effects": ["legendary", "extendedart"]},
         {"full_art": True},
     ]
     for special in specials:
-        assert not is_regular_printing({**regular, **special}), special
+        assert is_special_version({**regular, **special}), special
+
+
+def test_special_versions_and_joke_sets_are_asked_by_artwork_only() -> None:
+    regular = _printing("m10", "2009-07-17", "moeller")
+    assert not by_artwork_only(regular)
+    assert by_artwork_only({**regular, "border_color": "borderless"})
+    assert by_artwork_only({**regular, "set": "unf", "set_type": "funny"})
 
 
 # Scryfall can silently drop filters from a long query, so special
@@ -162,6 +183,41 @@ def test_special_printings_that_slip_through_are_ignored() -> None:
         _printing("mb2", "2024-08-02", "meehan", frame="future"),
     ]
     assert _chosen_set(printings) == "m10"
+
+
+def test_a_card_with_only_special_versions_shows_one_chosen_the_same_way() -> None:
+    printings = [
+        _printing("pfoo", "2024-01-01", "promo art", promo=True),
+        _printing("sld", "2022-01-01", "borderless art", border_color="borderless"),
+        _printing("sld2", "2023-01-01", "borderless art", border_color="borderless"),
+        # Never shown: no tournament allows them
+        _printing("wc", "2002-01-01", "gold art", border_color="gold"),
+        _printing("wc2", "2002-01-01", "gold art", border_color="gold"),
+        _printing("wc3", "2002-01-01", "gold art", border_color="gold"),
+    ]
+    assert _chosen_set(printings) == "sld2"
+
+
+def test_a_card_with_only_gold_bordered_or_oversized_printings_is_not_shown() -> None:
+    printings = [
+        _printing("wc", "2002-01-01", "a", border_color="gold"),
+        _printing("olep", "1998-10-23", "a", oversized=True),
+    ]
+    assert choose_printing(printings) is None
+
+
+def test_a_joke_printing_gives_way_to_a_regular_one() -> None:
+    printings = [
+        _printing("unf", "2022-10-07", "joke", set_type="funny"),
+        _printing("unf2", "2022-10-07", "joke", set_type="funny"),
+        _printing("sld", "2023-01-01", "secret lair"),
+    ]
+    assert _chosen_set(printings) == "sld"
+
+
+def test_a_card_printed_only_in_a_joke_set_shows_that_printing() -> None:
+    printings = [_printing("unf", "2022-10-07", "joke", set_type="funny")]
+    assert _chosen_set(printings) == "unf"
 
 
 def _numbered(set_code: str, number: str) -> dict[str, Any]:

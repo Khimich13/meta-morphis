@@ -43,6 +43,7 @@ from meta_morphis.name_in_text import (
     never_read,
     saved_key,
 )
+from meta_morphis.scryfall.artwork import by_artwork_only
 from meta_morphis.scryfall.bulk import (
     bulk_file_age,
     read_cards,
@@ -138,7 +139,8 @@ def measure_new_symbols(
     cards: Iterable[Card], symbols: SetSymbols
 ) -> dict[str, float | None]:
     """`symbols` with the sets added that it lacks, of the creatures that
-    can be asked their types (see creature_types): each measured on the
+    can be asked their types (see creature_types), in a frame that is
+    measured (see by_artwork_only): each measured on the
     picture of its card with the shortest type line, whose text is far
     from the symbol, or of the next when that one can't be, up to
     MEASURE_TRIES; None for a set none of those could be measured on. A
@@ -146,7 +148,11 @@ def measure_new_symbols(
     again on the next run."""
     by_set: dict[str, list[Card]] = {}
     for card in cards:
-        if creature_types(card) is not None and image_urls(card):
+        # A borderless or joke printing's set symbol isn't where its
+        # set's regular cards have it
+        in_measured_frame = not by_artwork_only(card.raw)
+        asked = in_measured_frame and creature_types(card) is not None
+        if asked and image_urls(card):
             code = symbol_set(card)
             if code not in symbols:
                 by_set.setdefault(code, []).append(card)

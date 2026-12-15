@@ -6,8 +6,31 @@ most likely seen.
 import re
 from typing import Any
 
+# The joke sets - Unglued, Unhinged, Unfinity and the like - and most
+# playtest cards. Their frames break the rules card_layout.py measures
+# by, so a card shown in one is asked about by its artwork only (see
+# by_artwork_only). Most of their cards are in no format; Unfinity's
+# without an acorn are, 119 of them on 2026-12-15 (Clowning Around in
+# Pauper, "_____ Goblin" in cEDH).
+FUNNY_SET_TYPE = "funny"
+
 
 def choose_printing(printings: list[dict[str, Any]]) -> dict[str, Any] | None:
+    """The printing the app shows, of those a player could meet at a table
+    (is_table_printing), chosen by _choose: of those whose frame
+    card_layout.py measures, or, for a card with none, of all of them -
+    and then the card is asked about by its artwork only (see
+    by_artwork_only). So on 2026-12-15 were 305 legal cards printed only
+    in special versions - borderless, promo, "future" frame, most in
+    Commander decks and Secret Lair - and 119 printed only in Unfinity.
+    None if no printing has the pictures to show.
+    """
+    at_table = [printing for printing in printings if is_table_printing(printing)]
+    measured = [printing for printing in at_table if not by_artwork_only(printing)]
+    return _choose(measured) or _choose(at_table)
+
+
+def _choose(printings: list[dict[str, Any]]) -> dict[str, Any] | None:
     """Group the printings by artwork, take the artwork printed most often -
     the older one when two are printed equally often, since it has been in
     players' hands longer - and return the newest printing of it, which is
@@ -19,8 +42,6 @@ def choose_printing(printings: list[dict[str, Any]]) -> dict[str, Any] | None:
     """
     by_artwork: dict[str, list[dict[str, Any]]] = {}
     for printing in printings:
-        if not is_regular_printing(printing):
-            continue
         artwork = _illustration_id(printing)
         if artwork is None or not _has_pictures(printing):
             continue
@@ -78,28 +99,43 @@ def for_choosing(printing: dict[str, Any]) -> dict[str, Any]:
     return kept
 
 
-def is_regular_printing(printing: dict[str, Any]) -> bool:
+def is_table_printing(printing: dict[str, Any]) -> bool:
     """A printing a player could meet at a table: paper and English only,
-    and none of the special versions - promos, gold-bordered and
-    oversized cards (not tournament-legal), memorabilia, and showcase,
-    borderless, extended-art, full-art or "future" frames. Scryfall's
-    card data also has cards from sets printed only in another language,
-    such as Renaissance in French.
+    and none of the cards no tournament allows - gold-bordered and
+    oversized cards, and memorabilia. Scryfall's card data also has cards
+    from sets printed only in another language, such as Renaissance in
+    French.
     """
-    effects = printing.get("frame_effects") or []
     return (
         "paper" in (printing.get("games") or [])
         and printing.get("lang") == "en"
-        and not printing.get("promo")
         and not printing.get("digital")
-        and printing.get("border_color") not in ("gold", "borderless")
+        and printing.get("border_color") != "gold"
         and not printing.get("oversized")
         and printing.get("set_type") != "memorabilia"
-        and printing.get("frame") != "future"
-        and "showcase" not in effects
-        and "extendedart" not in effects
-        and not printing.get("full_art")
     )
+
+
+def is_special_version(printing: dict[str, Any]) -> bool:
+    """A promo, or a printing in a showcase, borderless, extended-art,
+    full-art or "future" frame"""
+    effects = printing.get("frame_effects") or []
+    return (
+        bool(printing.get("promo"))
+        or printing.get("border_color") == "borderless"
+        or printing.get("frame") == "future"
+        or "showcase" in effects
+        or "extendedart" in effects
+        or bool(printing.get("full_art"))
+    )
+
+
+def by_artwork_only(printing: dict[str, Any]) -> bool:
+    """A printing whose frame card_layout.py doesn't measure, so a card
+    shown in it is asked about by its artwork only: a special version,
+    whose frame changes from set to set, or one of a joke set
+    (FUNNY_SET_TYPE)"""
+    return is_special_version(printing) or printing.get("set_type") == FUNNY_SET_TYPE
 
 
 # The timeshifted sets, which reprint in the old frame artwork first

@@ -198,12 +198,17 @@ def test_tokens_art_cards_and_digital_cards_are_not_cards(
     assert _read(tmp_path, printings, ["Goblin"]) == {"goblin": "card-m10"}
 
 
-def test_a_card_with_no_regular_printing_is_left_out(
+def test_a_card_with_only_special_printings_is_shown_in_one(tmp_path: Path) -> None:
+    printings = [_printing("Promo Only", "promo", promo=True)]
+    assert _read(tmp_path, printings, ["Promo Only"]) == {"promo only": "promo-m10"}
+
+
+def test_a_card_with_no_printing_to_show_is_left_out(
     tmp_path: Path, caplog: pytest.LogCaptureFixture
 ) -> None:
-    printings = [_printing("Promo Only", "promo", promo=True)]
-    assert _read(tmp_path, printings, ["Promo Only"]) == {}
-    assert "Leaving out 'Promo Only' - no regular printing to show" in caplog.text
+    printings = [_printing("Gold Only", "gold", border_color="gold")]
+    assert _read(tmp_path, printings, ["Gold Only"]) == {}
+    assert "Leaving out 'Gold Only' - no printing to show" in caplog.text
 
 
 def test_a_malformed_printing_is_never_chosen(tmp_path: Path) -> None:
@@ -417,19 +422,25 @@ def test_a_named_card_has_the_day_of_its_first_printing_too(tmp_path: Path) -> N
     }
 
 
-def test_a_card_printed_only_in_joke_sets_is_left_out(
+def test_a_card_printed_only_in_joke_sets_is_kept_when_a_format_names_it(
     tmp_path: Path, caplog: pytest.LogCaptureFixture
 ) -> None:
     caplog.set_level(logging.INFO)
     printings = [
-        _printing("Jumbo Imp", "imp", set_type="funny"),
-        # Reprinted in a real set too: kept, and may even show the
-        # joke set's printing, as the format lists would
+        # Unfinity's cards without an acorn are legal
+        _printing("Clowning Around", "clown", set="unf", set_type="funny"),
+        # One with an acorn is in no format
+        _printing("Jumbo Imp", "imp", set="unf", set_type="funny", **NO_FORMAT),
+        # Reprinted in a real set too: shown in that one, whose frame is
+        # measured, though the joke set's is newer
         _printing("Bolt", "bolt", set="unf", set_type="funny", released_at="2022"),
         _printing("Bolt", "bolt", set="m10", released_at="2009-07-17"),
     ]
-    assert _read_every(tmp_path, printings) == {"bolt": "bolt-unf"}
-    assert "Found 1 card in Scryfall's data, leaving out 1 printed only" in caplog.text
+    assert _read_every(tmp_path, printings) == {
+        "clown": "clown-unf",
+        "bolt": "bolt-m10",
+    }
+    assert "Found 2 cards in Scryfall's data, leaving out 1 in no format" in caplog.text
 
 
 def test_a_card_no_format_names_is_left_out_of_every_card(
@@ -450,16 +461,19 @@ def test_a_card_no_format_names_is_left_out_of_every_card(
         "ante": "ante-m10",
         "mox": "mox-m10",
     }
-    assert "leaving out 0 printed only in joke sets, 2 in no format and" in caplog.text
+    assert "leaving out 2 in no format and" in caplog.text
 
 
-def test_a_card_with_no_regular_printing_is_left_out_of_every_card(
+def test_a_card_with_no_printing_to_show_is_left_out_of_every_card(
     tmp_path: Path, caplog: pytest.LogCaptureFixture
 ) -> None:
     caplog.set_level(logging.INFO)
-    printings = [_printing("Promo Only", "promo", promo=True), _printing("Bolt", "b")]
-    assert _read_every(tmp_path, printings) == {"b": "b-m10"}
-    assert "and 1 with no regular printing to show" in caplog.text
+    printings = [
+        _printing("Oversized Only", "big", oversized=True),
+        _printing("Promo Only", "promo", promo=True),
+    ]
+    assert _read_every(tmp_path, printings) == {"promo": "promo-m10"}
+    assert "and 1 with no printing to show" in caplog.text
 
 
 def test_a_malformed_or_unreadable_printing_is_never_chosen(

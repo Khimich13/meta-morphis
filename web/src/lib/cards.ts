@@ -125,14 +125,17 @@ export interface Card {
   /**
    * Where the artwork sits on the front picture, as shares of its width
    * and height: [left, top, width, height]. Null for a card without a
-   * single art box (a split card).
+   * single art box (a split card), or shown in a special or joke printing,
+   * whose frame isn't measured.
    */
   art_box: [number, number, number, number] | null;
   /**
    * Where the name sits in the title bar on the front picture, as shares of
    * its width and height: [left, top, width, height]. The app covers it,
    * and name_text_boxes, to ask which card it is from the full picture.
-   * Null when the name can't be covered everywhere it shows.
+   * Null when the name can't be covered everywhere it shows, or the
+   * printing's frame isn't measured (like art_box): then the card is
+   * asked about by its artwork only.
    */
   name_box: [number, number, number, number] | null;
   /**

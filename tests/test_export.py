@@ -93,6 +93,25 @@ def test_new_sets_symbols_are_measured_on_the_shortest_type_line(
     assert asked == [image_urls(short)[0]]
 
 
+def test_a_set_is_never_measured_on_a_special_or_joke_printing(
+    monkeypatch: MonkeyPatch,
+) -> None:
+    # The shortest type line, but borderless: its symbol may sit elsewhere
+    borderless = _typed("Ravager", "Creature — Ox", border_color="borderless")
+    joke = _typed("Clown", "Creature — Clown", set_type="funny")
+    regular = _typed("Ancient Ravager", "Legendary Creature — Human Soldier")
+    asked: list[str] = []
+
+    def download(url: str) -> bytes | None:
+        asked.append(url)
+        return _symbol_picture()
+
+    monkeypatch.setattr(name_in_text, "_download", download)
+    measured = measure_new_symbols([borderless, joke, regular], {})
+    assert measured == {"tst": round(420 / 488, 4)}
+    assert asked == [image_urls(regular)[0]]
+
+
 def test_a_set_not_measured_on_any_card_is_left_out(monkeypatch: MonkeyPatch) -> None:
     # No symbol on the first; the text runs up to it on the second
     cards = [_typed("Ravager", "Creature — Ox"), _typed("Pillager", "Creature — Orc")]

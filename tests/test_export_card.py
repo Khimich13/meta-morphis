@@ -925,6 +925,99 @@ def test_build_card_with_pictures_of_different_printings_is_left_out() -> None:
     assert build_card(mixed) is None
 
 
+# A borderless printing, as a card with no regular one is shown in, and
+# one of a joke set: their frames aren't measured
+NOT_MEASURED: list[dict[str, Any]] = [
+    {"border_color": "borderless"},
+    {"set": "unf", "set_type": "funny"},
+]
+
+
+@pytest.mark.parametrize("printing", NOT_MEASURED)
+def test_a_special_or_joke_printing_is_asked_by_its_artwork_only(
+    printing: dict[str, Any],
+) -> None:
+    def creature(**extra: Any) -> Card:
+        return Card.from_raw(
+            _raw(
+                "Meddling Mage",
+                lang="en",
+                type_line="Creature — Human Wizard",
+                mana_cost="{W}{U}",
+                power="2",
+                toughness="2",
+                **{"set": "tst", **extra},
+            )
+        )
+
+    def placed(card: ExportCard) -> list[Any]:
+        """What is placed on the card's picture"""
+        return [
+            card["art_box"],
+            card["name_box"],
+            card["cost"],
+            card["power_toughness"],
+            card["creature_type"],
+        ]
+
+    # Read, and the name not found in the text box
+    nothing = _ReadAs([])
+    measured = build_card(creature(), nothing, SYMBOLS)
+    assert measured is not None
+    assert None not in placed(measured)
+    built = build_card(creature(**printing), nothing, {**SYMBOLS, "unf": 0.87})
+    assert built is not None
+    assert placed(built) == [None] * 5
+    # What the artwork question needs is all there
+    assert (built["name"], built["type"], built["art"]) == (
+        "Meddling Mage",
+        "creature",
+        measured["art"],
+    )
+
+
+def test_its_text_box_is_never_read() -> None:
+    read = _ReadAs([[0.1, 0.7, 0.3, 0.04]])
+    built = build_card(
+        _english("Mage", oracle_text="Mage can't be countered.", promo=True), read
+    )
+    assert built is not None
+    assert (built["name_box"], built["name_text_boxes"]) == (None, [])
+    assert read.cards == []
+
+
+@pytest.mark.parametrize("printing", NOT_MEASURED)
+def test_nothing_is_placed_on_its_back_spell_or_halves(
+    printing: dict[str, Any],
+) -> None:
+    def placed(card: Card) -> list[Any]:
+        """What build_card places on the card's back, spell and halves"""
+        built = build_card(card, _ReadAs([]))
+        assert built is not None
+        back, spell, halves = built["back"], built["spell"], built["halves"]
+        return [
+            back and (back["art_box"], back["name_box"]),
+            spell and spell["name_box"],
+            halves and [half["name_box"] for half in halves],
+        ]
+
+    def cards(**extra: Any) -> list[Card]:
+        return [
+            _double_faced("transform", {}, lang="en", **extra),
+            _two_part("adventure", **extra),
+            _split("Wear // Tear", WEAR_TEAR, keywords=["Fuse"], **extra),
+        ]
+
+    transform, adventure, fused = (placed(card) for card in cards())
+    assert transform[0] is not None and None not in transform[0]
+    assert adventure[1] is not None
+    assert fused[2] is not None and None not in fused[2]
+    transform, adventure, fused = (placed(card) for card in cards(**printing))
+    assert transform[0] == (None, None)
+    assert adventure[1] is None
+    assert fused[2] == [None, None]
+
+
 def _two_part(layout: str, **extra: Any) -> Card:
     """An adventure or prepare card, as Scryfall gives it: one picture,
     and both parts in card_faces"""

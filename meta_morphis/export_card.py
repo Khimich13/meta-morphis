@@ -39,6 +39,7 @@ from meta_morphis.card_layout import (
 from meta_morphis.models.card import Card, ImageSide
 from meta_morphis.models.card_face import CardFace
 from meta_morphis.name_in_text import ReadText, may_show_name_in_text, never_read
+from meta_morphis.scryfall.artwork import by_artwork_only
 from meta_morphis.set_symbols import SetSymbols, symbol_set
 from meta_morphis.utils.text import normalize
 
@@ -150,12 +151,14 @@ class ExportCard(TypedDict):
     # Where the artwork sits on the front picture, as shares of its width
     # and height: [left, top, width, height]. The app flies the artwork
     # into it after a right answer. None for a card without a single art
-    # box, such as a split card, or a kind not measured.
+    # box, such as a split card, or a kind not measured, as a special or
+    # joke printing's (see build_card).
     art_box: list[float] | None
     # Where the name sits on the front picture, as [left, top, width,
     # height]: the app paints over it to ask which card it is from the
     # full picture. None when the name might show elsewhere on the card
-    # and can't be covered there.
+    # and can't be covered there, or the printing's frame isn't measured
+    # (see build_card): then the card is asked about by its artwork only.
     name_box: list[float] | None
     # Where else the name is printed on the front picture, in the text
     # box, as a list of [left, top, width, height]: one box for each
@@ -344,14 +347,19 @@ def front_type(card: Card) -> str:
     return main_type(card.type_line)
 
 
-def spell_part(card: Card, read_text: ReadText = never_read) -> SpellPart | None:
+def spell_part(
+    card: Card, read_text: ReadText = never_read, measured: bool = True
+) -> SpellPart | None:
     """An adventure's or prepare card's spell, for the question about it
-    alone (see card_layout.PART_COLUMNS); None for every other card"""
+    alone (see card_layout.PART_COLUMNS); None for every other card. Its
+    name isn't placed on a picture that isn't `measured` (see
+    build_card)."""
     if card.layout not in PART_COLUMNS or len(card.raw.get("card_faces") or []) != 2:
         return None
     spell = part_of(card, 1)
     raw = spell.raw
-    area = SPELL_NAME_AREAS[card.layout] if card.frame == "2015" else None
+    in_frame = measured and card.frame == "2015"
+    area = SPELL_NAME_AREAS[card.layout] if in_frame else None
     title = None
     if area is not None and raw.get("lang") == "en":
         title = box_before_cost(area, area.left, spell.mana_cost)
@@ -364,10 +372,11 @@ def spell_part(card: Card, read_text: ReadText = never_read) -> SpellPart | None
     }
 
 
-def split_halves(card: Card) -> list[SplitHalf] | None:
+def split_halves(card: Card, measured: bool = True) -> list[SplitHalf] | None:
     """A split card's two halves printed sideways, each asked about by
     itself (see ExportCard's halves), in the modern frame; None for
-    every other card"""
+    every other card. Their names aren't placed on a picture that isn't
+    `measured` (see build_card)."""
     faces = card.raw.get("card_faces") or []
     if not all(horizontal_sides(card)) or len(faces) != 2 or card.frame != "2015":
         return None
@@ -378,7 +387,12 @@ def split_halves(card: Card) -> list[SplitHalf] | None:
         in_text = may_show_name_in_text(half) or half.name.lower() in other.lower()
         area = sideways_name_area(card)
         box = None
-        if area is not None and card.raw.get("lang") == "en" and not in_text:
+        if (
+            measured
+            and area is not None
+            and card.raw.get("lang") == "en"
+            and not in_text
+        ):
             box = sideways_name_box(area, half.mana_cost, index)
         halves.append(
             {
@@ -523,12 +537,15 @@ def shown_name(name: str) -> str:
     return " // ".join(SHOWN_NAMES.get(side, side) for side in name.split(" // "))
 
 
-def back_side(card: Card, read_text: ReadText = never_read) -> BackSide | None:
+def back_side(
+    card: Card, read_text: ReadText = never_read, measured: bool = True
+) -> BackSide | None:
     """A double-faced card's back, for questions about its artwork, and
     a transform or modal double-faced card's about its full picture
     too; None for a card with
     one side, or a back without artwork or artist, or whose artwork is
-    of another printing."""
+    of another printing. Nothing is placed on a picture that isn't
+    `measured` (see build_card): then only its artwork is asked."""
     sides = card.image_sides()
     if len(sides) < 2:
         return None
@@ -537,8 +554,8 @@ def back_side(card: Card, read_text: ReadText = never_read) -> BackSide | None:
     if not art or not back.artist or card.id not in art:
         return None
     face = face_of(card, 1)
-    box = art_box(face) if card.layout in BACK_ART_LAYOUTS else None
-    title, in_text = name_boxes(card, read_text, side=1)
+    box = art_box(face) if measured and card.layout in BACK_ART_LAYOUTS else None
+    title, in_text = name_boxes(card, read_text, side=1) if measured else (None, [])
     return {
         "art": art,
         "artist": back.artist,
@@ -593,8 +610,13 @@ def build_card(
     # printing's id, so both links must contain this card's id.
     if card.id not in art or not all(card.id in image for image in images):
         return None
-    title, in_text = name_boxes(card, read_text)
-    front_box = art_box(card)
+    # A card shown in a special or joke printing, whose frame changes
+    # from set to set (see by_artwork_only), has nothing placed on its
+    # picture: it is asked about by its artwork only, the art box left
+    # out too, so a right answer doesn't fly the artwork to a wrong place
+    measured = not by_artwork_only(card.raw)
+    title, in_text = name_boxes(card, read_text) if measured else (None, [])
+    front_box = art_box(card) if measured else None
     faces = card.gameplay_faces()
     front_name = faces[0].name if len(sides) > 1 and faces else card.name
     # A whole number as one, so the file has 3 rather than 3.0
@@ -614,13 +636,13 @@ def build_card(
         "artist": front.artist,
         "art_from": art_from(front, front_name, front_box),
         "horizontal": horizontal_sides(card),
-        "back": back_side(card, read_text),
-        "spell": spell_part(card, read_text),
-        "halves": split_halves(card),
+        "back": back_side(card, read_text, measured),
+        "spell": spell_part(card, read_text, measured),
+        "halves": split_halves(card, measured),
         "type": front_type(card),
-        "cost": cost_part(card),
-        "power_toughness": power_toughness(card),
-        "creature_type": creature_type(card, symbols),
+        "cost": cost_part(card) if measured else None,
+        "power_toughness": power_toughness(card) if measured else None,
+        "creature_type": creature_type(card, symbols) if measured else None,
         "colors": own_colors(faces[0]),
         "mana_value": mana_value,
         "type_line": faces[0].type_line,
