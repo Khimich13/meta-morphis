@@ -46,7 +46,8 @@ what has been done is in the commit history.
   once. mtgo.com fills each day's League page through the day, so each
   count also downloads yesterday's events again. GitHub runs again daily
   at 21:17 UTC, for Scryfall's new card data and to report counts that
-  stopped coming.
+  stopped coming. cEDH's decks are counted there, on GitHub, from
+  TopDeck.gg's API (below), once in any 20 hours.
 - **Scryfall's card data comes from its file of every printing** ("Default
   cards" bulk data), not from looking cards up one by one: Scryfall asks for
   its bulk files when many cards are looked up, and they have no rate
@@ -273,7 +274,8 @@ what has been done is in the commit history.
   printing. The question and the full card after answering always show the
   same printing.
 - **The lists are this project's own count of Magic Online's decklists,**
-  not another site's statistics, except Commander's (below). Magic Online publishes the decks of its
+  not another site's statistics, except Commander's (below); cEDH's are
+  this project's own count of TopDeck.gg's (below). Magic Online publishes the decks of its
   events at <https://www.mtgo.com/decklists>. Each daily run downloads
   the new events of the last 30 days (below) and counts every format's
   decks: a card's share is the share of decks playing it, in the main
@@ -355,6 +357,27 @@ what has been done is in the commit history.
   1,000 highest ranked cards legal in Commander stand in for its count,
   and its file has them all, as another format's has its count (issue
   #2).
+- **cEDH's lists are counted from TopDeck.gg's tournaments** (issue #55).
+  cEDH is Commander played to win, under Commander's rules and ban list,
+  so it is a format of its own in the app, with its own list, but not a
+  legality: the filters for adding cards offer Commander's and not
+  cEDH's. EDHREC's rank follows casual decks, and Magic Online holds no
+  cEDH events; TopDeck.gg runs most of them and has a free API
+  (<https://topdeck.gg/docs/tournaments-v2>). Each daily run asks it for
+  the finished "EDH" events of the last 30 days with 16 players or more,
+  6 days a call to stay within its 5 searches a minute, and counts every
+  player's deck with a list, commanders included: every deck, where
+  Magic Online publishes only the winners', so the count says what cEDH
+  plays. A deck whose list is a link to another site (Moxfield and the
+  like) is left out rather than fetched from there. Counting every deck
+  runs on to cards a single deck plays: 11,131 cards in 7,368 decks of
+  324 events on 2026-12-15. Only the 1,000 most played are kept, as many
+  as Commander's, down to cards in about 1% of decks; the whole count
+  would make a file of some 16 MB and pictures of thousands of cards to
+  read. Only the count is kept, like Commander's, and the day shown is
+  the newest event's with a list. The 16 players are a first guess, to be set by what the first
+  counts give. The API needs a key, read from `TOPDECK_API_KEY`: a
+  repository secret for the daily run.
 - **The player's own lists are fixed:** they change only when the player
   changes them; meta lists are the ones that follow the meta. A list
   keeps only its cards' oracle ids, about 39 bytes a card, saved on the
@@ -416,12 +439,21 @@ what has been done is in the commit history.
   the rule above; a subscription or access fee would need a separate
   fansite license. Not yet confirmed: that mtgo.com is one of the sites
   those terms list.
-- **Use only Magic Online's decklists, and for Commander EDHREC's rank as
-  Scryfall gives it,** not paper events' or EDHREC's own site.
-  EDHREC's [terms](https://edhrec.com/terms) allow its site only for
-  "personal, noncommercial use"; Scryfall's terms for its data set no
-  other condition on `edhrec_rank`. Topdeck.gg's
-  [developer terms](https://topdeck.gg/developer-terms) ban scraping and
-  commercial use of its data, and MTGmelee's
+- **Use only Magic Online's decklists, TopDeck.gg's API for cEDH, and for
+  Commander EDHREC's rank as Scryfall gives it,** not other paper events'
+  or EDHREC's own site. EDHREC's [terms](https://edhrec.com/terms) allow
+  its site only for "personal, noncommercial use"; Scryfall's terms for
+  its data set no other condition on `edhrec_rank`. MTGmelee's
   [terms](https://melee.gg/Policy/Terms) need written permission to use
   its data (contact@melee.gg, issue #49).
+- **TopDeck.gg's data comes only through its API, credited where it is
+  shown.** Its [developer terms](https://topdeck.gg/developer-terms)
+  (2026-10-27, read on 2026-12-14) allow displaying the public event data
+  the API gives with "a visible credit and link to TopDeck.gg where users
+  see the data" (6.1, 8.3), and ban scraping its site (7): the app's
+  notice on Home and the README credit it with a link. The same section 7
+  bans to "commercialize API Data" or give it to ad networks, without
+  saying what "commercialize" covers. This project takes play rates
+  counted from the decks, shown in a free app that may carry ads, as
+  allowed: TopDeck hasn't said so in writing. If it says otherwise, cEDH
+  comes out of the app.

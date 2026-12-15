@@ -97,11 +97,15 @@ jobs:
       # then marks the run as failed, so GitHub reports it.
       # META_MORPHIS_COUNTS_SENT: the export takes the counts sent as they
       # are and never calls mtgo.com.
+      # TOPDECK_API_KEY: for cEDH's count, made here from TopDeck.gg's
+      # tournaments - see meta_morphis/meta/topdeck.py. Without the
+      # repository secret, cEDH fails and the run is reported.
       - name: Export card data
         id: export
         continue-on-error: true
         env:
           META_MORPHIS_COUNTS_SENT: '1'
+          TOPDECK_API_KEY: ${{ secrets.TOPDECK_API_KEY }}
         run: uv run --no-dev python -m meta_morphis.export
 
       # Saved even when a format failed: the formats that worked have

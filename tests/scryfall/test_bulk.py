@@ -183,6 +183,8 @@ def test_an_unknown_name_is_left_out(
         {"layout": "double_faced_token"},
         # An Alchemy or other Arena-only card
         {"games": ["arena"]},
+        # An Unfinity sticker sheet
+        {"type_line": "Stickers"},
     ],
 )
 def test_tokens_art_cards_and_digital_cards_are_not_cards(

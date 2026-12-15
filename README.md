@@ -41,7 +41,8 @@ the next few lessons of a list of hundreds of cards.
 ```
  Magic Online ─► decklists ─► counts ──┐
                  (daily, on a home     │
-                  computer)            ├─► Python exporter ──► JSON files ──► web app
+                  computer)            │
+ TopDeck.gg ───► cEDH decklists ───────┼─► Python exporter ──► JSON files ──► web app
  Scryfall ─────► card data, ───────────┘   (daily, on           (GitHub Pages)
                  EDHREC rank                GitHub Actions)
 ```
@@ -51,7 +52,8 @@ the next few lessons of a list of hundreds of cards.
   [mtgo.com](https://www.mtgo.com/decklists), keeping each format's last
   count in a JSON file. mtgo.com doesn't answer GitHub's servers, so a
   home computer counts the decks once a day and sends the counts to the
-  `counts` branch. Commander's, which
+  `counts` branch. cEDH's, competitive Commander's, are counted from the
+  tournament decklists TopDeck.gg's API gives. Commander's, which
   Magic Online publishes no decks of, follow EDHREC's rank of each card,
   which Scryfall's card data carries. It reads each card's
   data from Scryfall's daily file of every card, downloaded only when
@@ -87,6 +89,13 @@ ten minutes):
 ```bash
 uv run python -m meta_morphis.export
 ```
+
+cEDH's count needs a TopDeck.gg API key, free from
+[topdeck.gg/developers](https://topdeck.gg/developers), in the
+`TOPDECK_API_KEY` environment variable; without it, the export of cEDH
+fails and the other formats are still written. The daily run takes it
+from the repository secret of the same name (Settings → Secrets and
+variables → Actions).
 
 It reads the pictures of printings not yet in
 `meta_morphis/name_in_text.json` and adds them there: commit the file, so
@@ -155,8 +164,9 @@ npm run check        # TypeScript type check
 
 Card data and images come from [Scryfall](https://scryfall.com). The most
 played cards are counted from the decklists
-[Magic Online](https://www.mtgo.com/decklists) publishes, and Commander's
-follow [EDHREC](https://edhrec.com)'s rank of
+[Magic Online](https://www.mtgo.com/decklists) publishes, and cEDH's from
+the tournament decklists provided by [TopDeck.gg](https://topdeck.gg);
+Commander's follow [EDHREC](https://edhrec.com)'s rank of
 each card, as Scryfall's card data gives it. This project is not affiliated
 with any of them.
 

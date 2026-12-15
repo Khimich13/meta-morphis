@@ -5,7 +5,7 @@ import { type MetaPreview } from './components/MetaFields';
 import { type SortChoice } from './components/SortMenu';
 import { type Card, type CardFile, loadCards } from './lib/cards';
 import { type CustomList, listSort } from './lib/customLists';
-import { type FormatsFile, loadFormats } from './lib/formats';
+import { type FormatsFile, legalityFormats, loadFormats } from './lib/formats';
 import {
   fallback,
   learnedFormat,
@@ -390,7 +390,7 @@ export default function App() {
         target={editId}
         loaded={loaded}
         progress={progress}
-        formats={formats?.formats ?? []}
+        formats={legalityFormats(formats?.formats ?? [])}
         onSave={saveOwnList}
         onDelete={deleteOwnList}
         onBack={() => setScreen('formats')}

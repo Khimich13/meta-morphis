@@ -35,6 +35,10 @@ log = logging.getLogger(__name__)
 
 # Things in the file that aren't cards a deck can hold
 NOT_CARDS = {"token", "double_faced_token", "art_series", "emblem"}
+# Unfinity's sticker sheets, laid out as cards and named like them
+# ("Ancestral Hot Dog Minotaur"): decks list them for the stickers their
+# cards take, 10 of cEDH's 1,000 most played on 2026-12-15
+STICKER_SHEET = "Stickers"
 
 # The joke sets - Unglued, Unhinged, Unfinity and the like - and most
 # playtest cards. Their frames break the rules the app covers names by,
@@ -367,6 +371,7 @@ def _is_game_card(printing: dict[str, Any]) -> bool:
     games = printing.get("games")
     return (
         printing.get("layout") not in NOT_CARDS
+        and printing.get("type_line") != STICKER_SHEET
         and isinstance(games, list)
         and "paper" in games
     )

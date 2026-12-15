@@ -298,9 +298,12 @@ export function shortDay(day: string | null, locales?: string): string | null {
   });
 }
 
-/** A format's name for showing on screen: "pauper" → "Pauper" */
+/** Formats whose name isn't their file's capitalized */
+const FORMAT_LABELS: Readonly<Record<string, string>> = { cedh: 'cEDH' };
+
+/** A format's name for showing on screen: "pauper" → "Pauper", "cedh" → "cEDH" */
 export function formatLabel(format: string): string {
-  return format.charAt(0).toUpperCase() + format.slice(1);
+  return FORMAT_LABELS[format] ?? format.charAt(0).toUpperCase() + format.slice(1);
 }
 
 /** True when the side being looked at is printed sideways */

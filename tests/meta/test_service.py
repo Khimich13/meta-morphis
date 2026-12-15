@@ -171,3 +171,24 @@ def test_commander_is_ranked_here_when_counts_are_sent(
     result = get_count(tmp_path, "commander", Path("cards.jsonl.gz"))
 
     assert [m.name for m in result.cards] == ["Sol Ring"]
+
+
+@pytest.mark.parametrize("sent", [False, True])
+def test_cedh_is_counted_here_from_topdeck(
+    tmp_path: Path, monkeypatch: MonkeyPatch, sent: bool
+) -> None:
+    # Whether or not Magic Online's counts are sent from another computer:
+    # those are mtgo.com's only
+    monkeypatch.setattr(config, "COUNTS_SENT", sent)
+    asked = _counted(monkeypatch, [MetaEntry("Ponder", 1)])
+    monkeypatch.setattr(
+        "meta_morphis.meta.service.count_topdeck_cards",
+        lambda: DeckCount([MetaEntry("Sol Ring", 1, 98.5, 1)], date(2026, 12, 13)),
+    )
+
+    result = get_count(tmp_path, "cedh")
+
+    assert [m.name for m in result.cards] == ["Sol Ring"]
+    assert result.decks_to == "2026-12-13"
+    assert asked == []
+    assert read_count(tmp_path, "cedh") == result

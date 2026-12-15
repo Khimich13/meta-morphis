@@ -4,14 +4,20 @@ from pathlib import Path
 DAY = 24 * 60 * 60
 
 # The formats the app teaches
-FORMATS = ["pauper", "premodern", "pioneer", "standard", "modern", "commander"]
+FORMATS = ["pauper", "premodern", "pioneer", "standard", "modern", "commander", "cedh"]
 # The formats whose lists follow EDHREC's rank of each card, which
 # Scryfall's card data carries, instead of a count of Magic Online's
 # decklists: MTGO publishes no Commander decks, only Duel Commander's -
 # see docs/decisions.md
 EDHREC_FORMATS = {"commander"}
+# The formats counted from the tournament decklists TopDeck.gg's API
+# gives - see meta/topdeck.py. cEDH is competitive Commander: Commander's
+# rules and ban list, played to win, in tournaments MTGO doesn't hold.
+TOPDECK_FORMATS = {"cedh"}
 # The formats counted from Magic Online's decklists
-DECKLIST_FORMATS = [name for name in FORMATS if name not in EDHREC_FORMATS]
+DECKLIST_FORMATS = [
+    name for name in FORMATS if name not in EDHREC_FORMATS | TOPDECK_FORMATS
+]
 # How many of the highest ranked cards are kept as such a format's
 # count, which its file has whole: about as many cards as the other
 # formats' counts have, 558 to 1,210 on 2026-12-01.
@@ -56,6 +62,38 @@ DECKLISTS_TIMEOUT = 60
 DECKLISTS_RETRIES = 2
 DECKLISTS_RETRY_AFTER = 90
 DECKLISTS_HEADERS = {
+    "User-Agent": "meta-morphis (https://github.com/Khimich13/meta-morphis)",
+}
+
+# TopDeck.gg's tournament API - see meta/topdeck.py and
+# https://topdeck.gg/docs/tournaments-v2. Its key, free from
+# https://topdeck.gg/developers, is read from this environment variable:
+# a GitHub secret of the same name on the daily run.
+TOPDECK_URL = "https://topdeck.gg/api/v2/tournaments"
+TOPDECK_KEY_VARIABLE = "TOPDECK_API_KEY"
+# How TopDeck names the game and the format: cEDH events are "EDH",
+# casual ones "Casual EDH"
+TOPDECK_GAME = "Magic: The Gathering"
+TOPDECK_FORMAT = "EDH"
+# Only events of this many players or more are counted: a smaller one is
+# mostly a store's weekly night, less tuned to win. A first guess, to be
+# set by the first counts: how many events and decks it keeps.
+TOPDECK_MIN_PLAYERS = 16
+# How many days of events are counted, ending today, as for Magic Online
+TOPDECK_DAYS = DECKLISTS_DAYS
+# How many of the most played cards are kept as cEDH's count, as many as
+# Commander's (EDHREC_RANKED_CARDS): every player's deck is counted, so
+# the count runs on to cards one deck plays, 11,131 of them on
+# 2026-12-15, where the 1,000th was in 1.1% of the 7,368 decks
+TOPDECK_KEPT_CARDS = 1000
+# The days are asked for this many at a time, so no answer carries a
+# month of decklists at once
+TOPDECK_DAYS_PER_CALL = 6
+# Seconds between two calls: TopDeck allows 5 searches a minute
+TOPDECK_PAUSE = 13.0
+# A search with every deck's list is a big answer, built slowly
+TOPDECK_TIMEOUT = 120
+TOPDECK_HEADERS = {
     "User-Agent": "meta-morphis (https://github.com/Khimich13/meta-morphis)",
 }
 
