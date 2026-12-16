@@ -46,7 +46,7 @@ interface FormatsProps {
   /** Edits one of the lists, or with null makes a new one */
   onEditList: (id: string | null) => void;
   /** Saves a renamed list; false when the device couldn't */
-  onSaveList: (list: CustomList) => boolean;
+  onSaveList: (list: CustomList) => Promise<boolean>;
   onDeleteList: (id: string) => void;
   /** Only when a format is already chosen: back without changing it */
   onBack: (() => void) | null;
@@ -81,7 +81,7 @@ export default function Formats({
     setRenaming(null);
     const given = listName(typed);
     if (given === '' || given === list.name || nameTaken(lists, given, list.id)) return;
-    setRenameFailed(!onSaveList({ ...list, name: given }));
+    void onSaveList({ ...list, name: given }).then((saved) => setRenameFailed(!saved));
   }
 
   return (

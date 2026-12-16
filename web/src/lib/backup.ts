@@ -71,11 +71,11 @@ export function readBackup(text: string): ReadBackup {
  * storage is full or switched off, and then nothing changed. Reload the
  * page after it, as the screens hold what they read before.
  */
-export function restoreBackup(backup: Backup): boolean {
-  if (!replaceSaved({ version: backup.version, values: backup.saved })) return false;
+export async function restoreBackup(backup: Backup): Promise<boolean> {
+  if (!(await replaceSaved({ version: backup.version, values: backup.saved }))) return false;
   // The backup holds the day of the one before it: this one is the
   // last backup now, as everything since it is gone from the device
-  saveLastBackup(backup.made);
+  await saveLastBackup(backup.made);
   return true;
 }
 
@@ -122,7 +122,7 @@ export async function giveBackup(): Promise<Given> {
       // AbortError: the player closed the share sheet
       return error instanceof DOMException && error.name === 'AbortError' ? 'declined' : 'failed';
     }
-    saveLastBackup(localDay());
+    void saveLastBackup(localDay());
     return 'given';
   }
   const url = URL.createObjectURL(file);
@@ -133,6 +133,6 @@ export async function giveBackup(): Promise<Given> {
   // Not at once: Safari may still be reading it
   setTimeout(() => URL.revokeObjectURL(url), 60_000);
   // A download can't tell whether it was kept: taken as kept
-  saveLastBackup(localDay());
+  void saveLastBackup(localDay());
   return 'given';
 }

@@ -1,76 +1,70 @@
-import { afterEach, expect, test, vi } from 'vitest';
+import { expect, test } from 'vitest';
 
 import { makeBackup, readBackup, remindToBackUp, restoreBackup } from './backup';
+import { fakeDisk } from './fakeDisk';
 import { EMPTY_PROGRESS, type Progress } from './progress';
-import { VERSION } from './storage';
+import { openSaved, VERSION } from './storage';
 
 /**
- * A stand-in for the browser's localStorage, with what it holds to begin
- * with. `failAt` makes that save (1 the first) fail, as when storage is full.
+ * Opens the saved data on a stand-in disk holding `start`, as the app
+ * does when it starts, and gives the disk's values as they change.
+ * `failAt` makes that save (1 the first) fail, as when the device is full.
  */
-function fakeStorage(start: Record<string, string>, failAt?: number) {
-  const values = new Map(Object.entries(start));
-  let saves = 0;
-  vi.stubGlobal('localStorage', {
-    get length() {
-      return values.size;
-    },
-    key: (index: number) => [...values.keys()][index] ?? null,
-    getItem: (key: string) => values.get(key) ?? null,
-    setItem: (key: string, value: string) => {
-      saves++;
-      if (saves === failAt) throw new Error('storage is full');
-      values.set(key, value);
-    },
-    removeItem: (key: string) => values.delete(key),
-  });
+async function opened(start: Record<string, string>, failAt?: number) {
+  const { disk, values } = fakeDisk(start, failAt);
+  await openSaved(() => Promise.resolve(disk));
   return values;
 }
-
-afterEach(() => {
-  vi.unstubAllGlobals();
-});
 
 const PHONE = {
   'meta-morphis-version': String(VERSION),
   'meta-morphis-progress': '{"cards":{"a":{"level":2}}}',
-  'meta-morphis-custom-lists': '[{"id":"x","name":"Mine","ids":["a"]}]',
+  'meta-morphis-lists': '["x"]',
+  'meta-morphis-list-x': '{"id":"x","name":"Mine","ids":["a"]}',
   'meta-morphis-sounds': 'off',
 };
 
-/** Another site's value on the same address: neither backed up nor touched */
-const OTHER = { 'other-app': 'kept' };
-
-test('a backup restored on another device brings back everything saved', () => {
-  fakeStorage({ ...PHONE, ...OTHER });
+test('a backup restored on another device brings back everything saved', async () => {
+  await opened(PHONE);
   const { name, text } = makeBackup('2026-12-13');
   expect(name).toBe('metamorphis-backup-2026-12-13.json');
 
-  const app = fakeStorage({
+  const app = await opened({
+    'meta-morphis-version': String(VERSION),
     'meta-morphis-progress': '{"cards":{}}',
     'meta-morphis-columns': '4',
-    ...OTHER,
   });
   const read = readBackup(text);
   if (!('backup' in read)) throw new Error(read.problem);
   expect(read.backup.made).toBe('2026-12-13');
-  expect(restoreBackup(read.backup)).toBe(true);
+  expect(await restoreBackup(read.backup)).toBe(true);
   // The columns, saved only on the second device, are gone, and the
   // backup restored is the last one
-  expect(Object.fromEntries(app)).toEqual({
-    ...PHONE,
-    ...OTHER,
-    'meta-morphis-last-backup': '2026-12-13',
-  });
+  expect(Object.fromEntries(app)).toEqual({ ...PHONE, 'meta-morphis-last-backup': '2026-12-13' });
 });
 
-test('restoring sets the last backup to the backup restored, not the one before it', () => {
-  fakeStorage({ ...PHONE, 'meta-morphis-last-backup': '2026-10-01' });
+test('restoring sets the last backup to the backup restored, not the one before it', async () => {
+  await opened({ ...PHONE, 'meta-morphis-last-backup': '2026-10-01' });
   const read = readBackup(makeBackup('2026-12-13').text);
   if (!('backup' in read)) throw new Error(read.problem);
-  const app = fakeStorage({});
-  expect(restoreBackup(read.backup)).toBe(true);
+  const app = await opened({});
+  expect(await restoreBackup(read.backup)).toBe(true);
   expect(app.get('meta-morphis-last-backup')).toBe('2026-12-13');
+});
+
+test("a backup's values that aren't the app's are left out", async () => {
+  const text = JSON.stringify({
+    app: 'MetaMorphis',
+    version: VERSION,
+    made: '2026-12-13',
+    saved: { 'meta-morphis-sounds': 'off', 'other-app': 'not ours' },
+  });
+  const read = readBackup(text);
+  if (!('backup' in read)) throw new Error(read.problem);
+  const app = await opened({});
+  expect(await restoreBackup(read.backup)).toBe(true);
+  expect(app.has('other-app')).toBe(false);
+  expect(app.get('meta-morphis-sounds')).toBe('off');
 });
 
 /** Progress with this many cards seen, the first lesson on `first` */
@@ -121,15 +115,16 @@ test('a backup from a newer version is turned down', () => {
   expect('problem' in read && read.problem).toMatch(/newer version/);
 });
 
-test('a backup that does not fit leaves what was saved as it was', () => {
-  fakeStorage(PHONE);
-  const { text } = makeBackup('2026-12-13');
-  const read = readBackup(text);
+test('a backup that does not fit leaves what was saved as it was', async () => {
+  await opened(PHONE);
+  const read = readBackup(makeBackup('2026-12-13').text);
   if (!('backup' in read)) throw new Error(read.problem);
 
-  const before = { 'meta-morphis-progress': '{"cards":{}}', ...OTHER };
-  // The second of the backup's values doesn't fit
-  const app = fakeStorage(before, 2);
-  expect(restoreBackup(read.backup)).toBe(false);
+  const before = {
+    'meta-morphis-version': String(VERSION),
+    'meta-morphis-progress': '{"cards":{}}',
+  };
+  const app = await opened(before, 1);
+  expect(await restoreBackup(read.backup)).toBe(false);
   expect(Object.fromEntries(app)).toEqual(before);
 });

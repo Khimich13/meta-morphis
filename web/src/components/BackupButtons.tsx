@@ -60,9 +60,9 @@ export function Restore({ label = 'Restore' }: { label?: string }) {
     else setProblem(read.problem);
   }
 
-  function replace(backup: Backup) {
+  async function replace(backup: Backup) {
     // Every screen read the old values when it opened: start afresh
-    if (restoreBackup(backup)) location.reload();
+    if (await restoreBackup(backup)) location.reload();
     else {
       setPicked(null);
       setProblem("Couldn't restore: this device's storage is full or switched off.");
@@ -77,7 +77,7 @@ export function Restore({ label = 'Restore' }: { label?: string }) {
           {shortDay(picked.made)}?
         </p>
         <div className="backup-row">
-          <button className="danger" onClick={() => replace(picked)}>
+          <button className="danger" onClick={() => void replace(picked)}>
             Replace
           </button>
           <button onClick={() => setPicked(null)}>Cancel</button>

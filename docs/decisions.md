@@ -72,6 +72,17 @@ what has been done is in the commit history.
 - **Progress is saved on the device,** in the browser's storage, under each
   card's Scryfall `oracle_id`, which stays the same across reprints. So what
   a player knows about a card counts in every format and list it appears in.
+- **Saved data lives in IndexedDB, not localStorage** (issue #89).
+  localStorage allows a site about 5 MB, and progress shared it with the
+  player's lists: three lists of every card (about 1.25 MB each) and two
+  more filled it, so a new list was refused and progress would have
+  stopped saving without a word. IndexedDB's room is a share of the
+  device's free space. The app reads everything into memory once as it
+  opens, so the screens read it at once, as they did localStorage, and
+  the share sheet for a backup still opens in the tap. Each list is
+  saved on its own, so a change to one doesn't write all of them.
+  Nothing saved in localStorage was carried over: there were no players
+  yet.
 - **Cards come back by how well they're known** (Leitner boxes): a right
   answer makes a card wait longer before it is asked again, a wrong one moves
   it back a step and brings it back the next day. Only a card's first answer
@@ -94,8 +105,8 @@ what has been done is in the commit history.
   its end comes within a screen of view or the large view nears its last
   card, so a list of thousands opens as fast as a short one.
 - **A player's list loads its cards' data when it is needed** (issue
-  #75). It keeps only their oracle ids, so a list of thousands fits in
-  the browser's storage and its cards are always the latest export's.
+  #75). It keeps only their oracle ids, about 39 bytes a card, and its
+  cards are always the latest export's.
   Their data comes from the every-card files: the next lessons' cards
   (every card of a list of up to 200), and the card list's as it
   scrolls. Only the cards asked for are kept, not the rest of their

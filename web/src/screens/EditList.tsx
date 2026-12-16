@@ -40,7 +40,7 @@ interface EditListProps {
   /** The formats filters can take cards from */
   formats: string[];
   /** Saves the list, new or changed; false when the device couldn't */
-  onSave: (list: CustomList) => boolean;
+  onSave: (list: CustomList) => Promise<boolean>;
   onDelete: (id: string) => void;
   onBack: () => void;
 }
@@ -158,7 +158,7 @@ export default function EditList({
   /** Saves a rename or a card taken out; what the last add did no longer holds */
   function change(changed: CustomList) {
     setResult(null);
-    setChangeFailed(!onSave(changed));
+    void onSave(changed).then((saved) => setChangeFailed(!saved));
   }
 
   /** Ends renaming; a blank name, or one another list has, leaves the list's as it was */
@@ -186,12 +186,10 @@ export default function EditList({
     setResult(added);
     // A new list with none of the cards is not made at all
     if (added.list.ids.length === 0) return;
-    if (!onSave(added.list)) {
-      setSaveFailed(true);
-      return;
-    }
-    // A new list is this screen's from now on
+    // A new list is this screen's from now on. It shows at once; if it
+    // can't be saved, it is gone again, and this screen is a new list's.
     if (list === null) setListId(added.list.id);
+    void onSave(added.list).then((saved) => setSaveFailed(!saved));
   }
 
   function add() {

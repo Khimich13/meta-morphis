@@ -1,7 +1,9 @@
-// Keeps the progress, what the player chose to learn and their own
-// lists in the browser's localStorage: a small store of named text
-// values that survives closing the page. It belongs to this browser on
-// this device only.
+// Keeps the progress, what the player chose to learn, their own lists
+// and settings on this device, as named text values in the browser's
+// IndexedDB (see savedDisk.ts). They are read into memory once, as the
+// app opens (openSaved), so the screens read them at once. A save goes
+// to the database, and into memory once it is there, so memory always
+// holds what is really saved.
 //
 // Once players have data saved, a change to its shape must carry their
 // data over. So the shape has a version number, saved beside the data,
@@ -11,16 +13,23 @@
 import { type CustomList, isCustomList } from './customLists';
 import { parseSaved, type SavedLearning } from './learning';
 import { parseProgress, type Progress } from './progress';
+import { type Disk, openDisk } from './savedDisk';
 import { type CardSort, FIRST_META_SORT, META_SORTS, readSort } from './sortCards';
 
-/** Changes the saved data from one version's shape to the next one's */
-export type Step = () => void;
+/** Values to save, by key; null removes the key */
+type Changes = Record<string, string | null>;
+
+/**
+ * Changes the saved data from one version's shape to the next one's: it
+ * reads with read and gives back its changes, which are saved with the
+ * new version all together. If they can't be (storage full), the step
+ * runs again next time.
+ */
+export type Step = () => Changes;
 
 /**
  * One step per change to the saved data's shape, oldest first: STEPS[0]
- * turns version 1 into version 2, and so on. A step reads and writes
- * with get and set (not read and write, which wait for the steps), and
- * throws when set gives false, so the step is tried again next time.
+ * turns version 1 into version 2, and so on
  */
 const STEPS: readonly Step[] = [];
 
@@ -32,31 +41,72 @@ const PREFIX = 'meta-morphis-';
 
 const VERSION_KEY = 'meta-morphis-version';
 
-/** The saved text, or null when there is none or storage is off */
-function get(key: string): string | null {
+/** Storage switched off (some private windows): nothing is read, no save works */
+const NO_DISK: Disk = {
+  readAll: () => Promise.resolve(new Map()),
+  write: () => Promise.resolve(false),
+};
+
+/** Where saves go */
+let disk: Disk = NO_DISK;
+/** Everything saved, as the database holds it */
+let memory = new Map<string, string>();
+/** The last save, which the next one waits for */
+let saving: Promise<unknown> = Promise.resolve();
+
+/**
+ * Reads everything saved into memory and brings it to the newest shape.
+ * Call it once, before the first screen shows. With storage switched off,
+ * the app starts with nothing saved and saves nothing.
+ */
+export async function openSaved(
+  open: () => Promise<Disk> = openDisk,
+  steps: readonly Step[] = STEPS,
+): Promise<void> {
   try {
-    return localStorage.getItem(key);
+    disk = await open();
+    memory = await disk.readAll();
   } catch {
-    // Storage can be switched off, for example in some private windows
-    return null;
+    disk = NO_DISK;
+    memory = new Map();
   }
+  await upgradeSaved(steps);
 }
 
-/** False when it could not be saved (storage full or off); null removes the key */
-function set(key: string, value: string | null): boolean {
-  try {
-    if (value === null) localStorage.removeItem(key);
-    else localStorage.setItem(key, value);
-    return true;
-  } catch {
-    return false;
-  }
+/** The saved text, or null when there is none */
+function read(key: string): string | null {
+  return memory.get(key) ?? null;
 }
 
 /**
- * Runs the steps from the saved version up to the newest, saving the
- * version after each, so a step that fails (storage full) is tried again
- * next time from where it stopped.
+ * Saves the changes all together, or none of them; false when they
+ * couldn't be saved: storage is full or switched off. Saves run one after
+ * another, so changes worked out by a function, run when the save's turn
+ * comes, start from what every save before it saved. `replace` removes
+ * everything saved first.
+ */
+function write(changes: Changes | (() => Changes), replace = false): Promise<boolean> {
+  const done = saving
+    .then(async () => {
+      const given = new Map(Object.entries(typeof changes === 'function' ? changes() : changes));
+      if (!(await disk.write(given, replace))) return false;
+      if (replace) memory = new Map();
+      for (const [key, value] of given) {
+        if (value === null) memory.delete(key);
+        else memory.set(key, value);
+      }
+      return true;
+    })
+    // A save that failed in a way nobody foresaw mustn't stop the ones after it
+    .catch(() => false);
+  saving = done;
+  return done;
+}
+
+/**
+ * Runs the steps from the saved version up to the newest, saving each
+ * step's changes with its version, so a step that fails (storage full)
+ * is tried again next time from where it stopped.
  *
  * No saved version means version 1: data saved before versions were
  * kept has version 1's shape. A new device counts as version 1 too and
@@ -65,20 +115,16 @@ function set(key: string, value: string | null): boolean {
  * the data is never taken for an older shape. A saved version newer than
  * this code's (an older copy of the app still open) is left alone.
  */
-export function upgradeSaved(steps: readonly Step[] = STEPS): void {
-  const saved = get(VERSION_KEY);
+async function upgradeSaved(steps: readonly Step[]): Promise<void> {
+  const saved = read(VERSION_KEY);
   let version = versionOf(saved);
   while (version <= steps.length) {
-    try {
-      steps[version - 1]();
-    } catch {
-      // Storage full or switched off: the rest waits for next time
-      return;
-    }
+    const step = steps[version - 1];
+    const next = String(version + 1);
+    if (!(await write(() => ({ ...step(), [VERSION_KEY]: next })))) return;
     version++;
-    set(VERSION_KEY, String(version));
   }
-  if (saved === null) set(VERSION_KEY, String(version));
+  if (saved === null) await write({ [VERSION_KEY]: String(version) });
 }
 
 /** The version a saved version number stands for: none or nonsense is 1 */
@@ -87,100 +133,43 @@ function versionOf(saved: string | null): number {
   return Number.isInteger(version) && version >= 1 ? version : 1;
 }
 
-let upgraded = false;
-
-/**
- * The saved values are read where the app first needs them, in more than
- * one screen, so whichever reads first runs the steps, once a page load.
- * No load then sees data in an old shape, and no save writes the new shape
- * where a step would take it for the old.
- */
-function upgradeOnce(): void {
-  if (upgraded) return;
-  upgraded = true;
-  upgradeSaved();
-}
-
-/** The saved text, in the newest shape; null when there is none or storage is off */
-function read(key: string): string | null {
-  upgradeOnce();
-  return get(key);
-}
-
-/** False when it could not be saved: storage is full or switched off */
-function write(key: string, value: string): boolean {
-  upgradeOnce();
-  return set(key, value);
-}
-
 /** Everything the app has saved, as text by key, and the version of its shape */
 export interface SavedData {
   version: number;
   values: Record<string, string>;
 }
 
-/** Every key the app has saved under, the version's too */
-function savedKeys(): string[] {
-  const keys: string[] = [];
-  try {
-    for (let i = 0; i < localStorage.length; i++) {
-      const key = localStorage.key(i);
-      if (key?.startsWith(PREFIX)) keys.push(key);
-    }
-  } catch {
-    // Storage switched off: nothing saved
-  }
-  return keys;
-}
-
 /**
  * Everything the app has saved, for a backup (see backup.ts). Each value
  * is copied as it is, so a key no longer read, waiting for a step to turn
- * it into a new one, goes along too.
+ * it into a new one, goes along too. Read from memory at once, so the
+ * share sheet can still open in the tap that asked for it.
  */
 export function allSaved(): SavedData {
-  upgradeOnce();
   const values: Record<string, string> = {};
-  for (const key of savedKeys()) {
-    const value = get(key);
-    if (key !== VERSION_KEY && value !== null) values[key] = value;
+  for (const [key, value] of memory) {
+    if (key !== VERSION_KEY) values[key] = value;
   }
   // The version the steps reached: lower than VERSION if one failed
-  return { version: versionOf(get(VERSION_KEY)), values };
+  return { version: versionOf(read(VERSION_KEY)), values };
 }
 
 /**
- * Puts `saved` in place of everything the app has saved: what it lacks
- * is gone afterwards. Values under keys that aren't the app's are left
- * out. The next read runs the steps from the backup's version. The
- * screens have read the old values already, so the page should reload.
+ * Puts `saved` in place of everything the app has saved, all at once:
+ * what it lacks is gone afterwards. Values under keys that aren't the
+ * app's are left out. The screens have read the old values already, so
+ * reload the page after it: the steps run from the backup's version as
+ * it opens.
  *
- * False when storage is full or switched off; then what was saved before
- * is put back.
+ * False when storage is full or switched off, and then nothing changed.
  */
-export function replaceSaved(saved: SavedData): boolean {
-  const before: Record<string, string> = {};
-  for (const key of savedKeys()) {
-    const value = get(key);
-    if (value !== null) before[key] = value;
-  }
-  const after: Record<string, string> = {};
+export function replaceSaved(saved: SavedData): Promise<boolean> {
+  const after: Changes = {};
   for (const [key, value] of Object.entries(saved.values)) {
     if (key.startsWith(PREFIX) && key !== VERSION_KEY) after[key] = value;
   }
   after[VERSION_KEY] = String(saved.version);
-
-  const putInPlace = (values: Record<string, string>): boolean => {
-    for (const key of savedKeys()) set(key, null);
-    return Object.entries(values).every(([key, value]) => set(key, value));
-  };
-  // The data here may be in an older shape now: the steps must run again
-  upgraded = false;
-  if (putInPlace(after)) return true;
-  // Was there room for it before? Then there is again, once the
-  // backup's values are taken out
-  putInPlace(before);
-  return false;
+  return write(after, true);
 }
 
 const KEY = 'meta-morphis-progress';
@@ -189,9 +178,9 @@ export function loadProgress(): Progress {
   return parseProgress(read(KEY));
 }
 
-export function saveProgress(progress: Progress): void {
+export function saveProgress(progress: Progress): Promise<boolean> {
   // Not saved: the app still works, it just won't remember this session
-  write(KEY, JSON.stringify(progress));
+  return write({ [KEY]: JSON.stringify(progress) });
 }
 
 const LEARNING_KEY = 'meta-morphis-learning';
@@ -201,9 +190,9 @@ export function loadLearning(): SavedLearning {
   return parseSaved(read(LEARNING_KEY));
 }
 
-export function saveLearning(saved: SavedLearning): void {
+export function saveLearning(saved: SavedLearning): Promise<boolean> {
   // Not saved: the player chooses again next time
-  write(LEARNING_KEY, JSON.stringify(saved));
+  return write({ [LEARNING_KEY]: JSON.stringify(saved) });
 }
 
 const ORDER_KEY = 'meta-morphis-order';
@@ -220,7 +209,7 @@ export function loadOrderSeed(): string {
   // switched off: a new order each time the app opens, as new cards
   // came before it was kept.
   const made = Math.random().toString(36).slice(2);
-  write(ORDER_KEY, made);
+  void write({ [ORDER_KEY]: made });
   return made;
 }
 
@@ -237,9 +226,9 @@ export function loadColumns(landscape: boolean): number | null {
   return Number.isInteger(saved) && saved > 0 ? saved : null;
 }
 
-export function saveColumns(columns: number, landscape: boolean): void {
+export function saveColumns(columns: number, landscape: boolean): Promise<boolean> {
   // Not saved: the list starts with as many as fit next time
-  write(landscape ? LANDSCAPE_COLUMNS_KEY : COLUMNS_KEY, String(columns));
+  return write({ [landscape ? LANDSCAPE_COLUMNS_KEY : COLUMNS_KEY]: String(columns) });
 }
 
 const META_SORT_KEY = 'meta-morphis-meta-sort';
@@ -253,9 +242,9 @@ export function loadMetaSort(): CardSort {
   return readSort(read(META_SORT_KEY), META_SORTS, FIRST_META_SORT);
 }
 
-export function saveMetaSort(sort: CardSort): void {
+export function saveMetaSort(sort: CardSort): Promise<boolean> {
   // Not saved: the most played come first again next time
-  write(META_SORT_KEY, sort);
+  return write({ [META_SORT_KEY]: sort });
 }
 
 const SOUNDS_KEY = 'meta-morphis-sounds';
@@ -265,9 +254,9 @@ export function loadSoundsOn(): boolean {
   return read(SOUNDS_KEY) !== 'off';
 }
 
-export function saveSoundsOn(on: boolean): void {
+export function saveSoundsOn(on: boolean): Promise<boolean> {
   // Not saved: sounds are on again next time
-  write(SOUNDS_KEY, on ? 'on' : 'off');
+  return write({ [SOUNDS_KEY]: on ? 'on' : 'off' });
 }
 
 const LAST_BACKUP_KEY = 'meta-morphis-last-backup';
@@ -278,32 +267,60 @@ export function loadLastBackup(): string | null {
   return saved !== null && /^\d{4}-\d{2}-\d{2}$/.test(saved) ? saved : null;
 }
 
-export function saveLastBackup(day: string): void {
+export function saveLastBackup(day: string): Promise<boolean> {
   // Not saved: the player is reminded to back up sooner than needed
-  write(LAST_BACKUP_KEY, day);
+  return write({ [LAST_BACKUP_KEY]: day });
 }
 
-const CUSTOM_LISTS_KEY = 'meta-morphis-custom-lists';
-
+/** The ids of the player's lists, in the order they were made */
+const LIST_ORDER_KEY = 'meta-morphis-lists';
 /**
- * The player's own lists (see customLists.ts), in the order they were
- * made. Lists saved as filters, before filters added cards to lists
- * instead, are passed over.
+ * Each list is saved on its own, under this and its id, so a change to
+ * one never writes the others
  */
-export function loadLists(): CustomList[] {
+const LIST_KEY = 'meta-morphis-list-';
+
+/** The saved lists' ids, in order */
+function listOrder(): string[] {
   try {
-    const saved: unknown = JSON.parse(read(CUSTOM_LISTS_KEY) ?? '[]');
-    return Array.isArray(saved) ? saved.filter(isCustomList) : [];
+    const saved: unknown = JSON.parse(read(LIST_ORDER_KEY) ?? '[]');
+    return Array.isArray(saved) ? saved.filter((id) => typeof id === 'string') : [];
   } catch {
     // Not readable: as if there were none
     return [];
   }
 }
 
+/** The player's own lists (see customLists.ts), in the order they were made */
+export function loadLists(): CustomList[] {
+  return listOrder().flatMap((id) => {
+    try {
+      const list: unknown = JSON.parse(read(LIST_KEY + id) ?? 'null');
+      return isCustomList(list) ? [list] : [];
+    } catch {
+      // Not readable: passed over
+      return [];
+    }
+  });
+}
+
 /**
- * False when the lists could not be saved: storage is full or switched
- * off. A list holds its cards' ids, about 39 bytes a card.
+ * Saves a new or changed list, alone; a new one goes last. False when it
+ * could not be saved: storage is full or switched off. A list holds its
+ * cards' ids, about 39 bytes a card.
  */
-export function saveLists(lists: readonly CustomList[]): boolean {
-  return write(CUSTOM_LISTS_KEY, JSON.stringify(lists));
+export function saveList(list: CustomList): Promise<boolean> {
+  return write(() => {
+    const order = listOrder();
+    const changes: Changes = { [LIST_KEY + list.id]: JSON.stringify(list) };
+    if (!order.includes(list.id)) changes[LIST_ORDER_KEY] = JSON.stringify([...order, list.id]);
+    return changes;
+  });
+}
+
+export function deleteList(id: string): Promise<boolean> {
+  return write(() => ({
+    [LIST_KEY + id]: null,
+    [LIST_ORDER_KEY]: JSON.stringify(listOrder().filter((each) => each !== id)),
+  }));
 }

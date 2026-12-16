@@ -23,6 +23,7 @@ import { cardsByFormat, formatCards, savePictures } from './lib/offline';
 import { localDay, type Progress, recordAnswer, recordLesson } from './lib/progress';
 import { type CardSort, META_SORTS, OWN_SORTS, sortBy } from './lib/sortCards';
 import {
+  deleteList,
   loadLastBackup,
   loadLearning,
   loadLists,
@@ -31,7 +32,7 @@ import {
   loadProgress,
   loadSoundsOn,
   saveLearning,
-  saveLists,
+  saveList,
   saveMetaSort,
   saveProgress,
   saveSoundsOn,
@@ -185,7 +186,7 @@ export default function App() {
   // Saved on every change, for the next time the app opens. A format
   // chosen is saved once it has loaded (see toSaved).
   useEffect(() => {
-    saveLearning(toSaved(learning, lastMeta));
+    void saveLearning(toSaved(learning, lastMeta));
   }, [learning, lastMeta]);
 
   // The cards being learned, by oracle id, in the list's order: those an
@@ -290,7 +291,7 @@ export default function App() {
 
   // Runs after every change to the progress, so it is never lost
   useEffect(() => {
-    saveProgress(progress);
+    void saveProgress(progress);
   }, [progress]);
 
   const goHome = () => setScreen('home');
@@ -325,21 +326,28 @@ export default function App() {
    * the one open, the last most played cards that loaded are open again.
    */
   function deleteOwnList(id: string) {
-    const after = lists.filter((each) => each.id !== id);
     // Saving less never runs out of room; storage switched off forgets it anyway
-    saveLists(after);
-    setLists(after);
+    void deleteList(id);
+    setLists(lists.filter((each) => each.id !== id));
     if (id === openList?.id) setLearning(lastMeta);
     setScreen('formats');
   }
 
-  /** Saves a new or changed list of the player's own; false if it couldn't */
-  function saveOwnList(list: CustomList): boolean {
-    const had = lists.some((each) => each.id === list.id);
-    const after = had ? lists.map((each) => (each.id === list.id ? list : each)) : [...lists, list];
-    if (!saveLists(after)) return false;
-    setLists(after);
-    return true;
+  /**
+   * Saves a new or changed list of the player's own; false if it
+   * couldn't. It shows at once, before it is saved, so a change made
+   * straight after it (another card taken out) starts from it.
+   */
+  async function saveOwnList(list: CustomList): Promise<boolean> {
+    setLists((now) =>
+      now.some((each) => each.id === list.id)
+        ? now.map((each) => (each.id === list.id ? list : each))
+        : [...now, list],
+    );
+    if (await saveList(list)) return true;
+    // Not saved: back to the lists as they are saved
+    setLists(loadLists());
+    return false;
   }
 
   /**
@@ -349,14 +357,14 @@ export default function App() {
    */
   function chooseSort(id: string | null, sort: CardSort) {
     if (id === null) {
-      saveMetaSort(sort);
+      void saveMetaSort(sort);
       setMetaSort(sort);
     } else {
-      const after = lists.map((each) => (each.id === id ? { ...each, sort } : each));
+      const list = lists.find((each) => each.id === id);
       // Sorted even if storage refuses it: it is only how the list is
       // seen, and its cards are as they were
-      saveLists(after);
-      setLists(after);
+      if (list !== undefined) void saveList({ ...list, sort });
+      setLists(lists.map((each) => (each.id === id ? { ...each, sort } : each)));
     }
     setListLength(CARD_LIST_PAGE);
   }
@@ -496,7 +504,7 @@ export default function App() {
           // on); turning them on ticks too, to show they are back
           if (!soundsOn) playNotes(tapNotes());
           setSoundsOn(!soundsOn);
-          saveSoundsOn(!soundsOn);
+          void saveSoundsOn(!soundsOn);
         }}
         lastBackup={lastBackup}
         onBackedUp={() => setLastBackup(localDay())}

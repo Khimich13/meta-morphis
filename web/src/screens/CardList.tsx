@@ -139,7 +139,7 @@ export default function CardList({
     setChosen((before) =>
       sideways ? { ...before, sideways: count } : { ...before, upright: count },
     );
-    saveColumns(count, sideways);
+    void saveColumns(count, sideways);
   }, []);
   usePinchColumns(grid, columns, chooseColumns, open);
 
