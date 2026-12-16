@@ -138,6 +138,22 @@ def by_artwork_only(printing: dict[str, Any]) -> bool:
     return is_special_version(printing) or printing.get("set_type") == FUNNY_SET_TYPE
 
 
+def joke_in_plain_frame(printing: dict[str, Any]) -> bool:
+    """A joke set's printing in the plain, black-bordered modern frame:
+    most of Unfinity's cards. Its artwork is where the frame's art box
+    says (matched on Balls of Fire and Rocketship on 2026-12-15), so the
+    card keeps that box, though it is still asked by its artwork only.
+    Not an Attraction, whose artwork fills the card's top half, nor a
+    showcase version, whose frame is its own."""
+    return (
+        printing.get("set_type") == FUNNY_SET_TYPE
+        and printing.get("frame") == "2015"
+        and printing.get("border_color") == "black"
+        and not is_special_version(printing)
+        and "Attraction" not in (printing.get("type_line") or "")
+    )
+
+
 # The timeshifted sets, which reprint in the old frame artwork first
 # printed in a modern frame. Scryfall cut the artwork of most of these
 # printings with the modern frame's rectangle: the cut has strips of the

@@ -39,7 +39,7 @@ from meta_morphis.card_layout import (
 from meta_morphis.models.card import Card, ImageSide
 from meta_morphis.models.card_face import CardFace
 from meta_morphis.name_in_text import ReadText, may_show_name_in_text, never_read
-from meta_morphis.scryfall.artwork import by_artwork_only
+from meta_morphis.scryfall.artwork import by_artwork_only, joke_in_plain_frame
 from meta_morphis.set_symbols import SetSymbols, symbol_set
 from meta_morphis.utils.text import normalize
 
@@ -613,10 +613,12 @@ def build_card(
     # A card shown in a special or joke printing, whose frame changes
     # from set to set (see by_artwork_only), has nothing placed on its
     # picture: it is asked about by its artwork only, the art box left
-    # out too, so a right answer doesn't fly the artwork to a wrong place
+    # out too, so a right answer doesn't fly the artwork to a wrong place.
+    # A joke printing in the plain modern frame keeps its art box.
     measured = not by_artwork_only(card.raw)
     title, in_text = name_boxes(card, read_text) if measured else (None, [])
-    front_box = art_box(card) if measured else None
+    has_art_box = measured or joke_in_plain_frame(card.raw)
+    front_box = art_box(card) if has_art_box else None
     faces = card.gameplay_faces()
     front_name = faces[0].name if len(sides) > 1 and faces else card.name
     # A whole number as one, so the file has 3 rather than 3.0

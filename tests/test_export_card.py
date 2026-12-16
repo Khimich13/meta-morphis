@@ -926,10 +926,10 @@ def test_build_card_with_pictures_of_different_printings_is_left_out() -> None:
 
 
 # A borderless printing, as a card with no regular one is shown in, and
-# one of a joke set: their frames aren't measured
+# a silver-bordered one of a joke set: their frames aren't measured
 NOT_MEASURED: list[dict[str, Any]] = [
     {"border_color": "borderless"},
-    {"set": "unf", "set_type": "funny"},
+    {"set": "unf", "set_type": "funny", "border_color": "silver"},
 ]
 
 
@@ -974,6 +974,27 @@ def test_a_special_or_joke_printing_is_asked_by_its_artwork_only(
         "creature",
         measured["art"],
     )
+
+
+def test_a_joke_printing_in_the_plain_frame_keeps_only_its_art_box() -> None:
+    rocketship = Card.from_raw(
+        _raw(
+            "_____ _____ Rocketship",
+            lang="en",
+            type_line="Artifact Creature — Vehicle",
+            mana_cost="{4}",
+            power="2",
+            toughness="3",
+            set="unf",
+            set_type="funny",
+            border_color="black",
+        )
+    )
+    built = build_card(rocketship, _ReadAs([]), {**SYMBOLS, "unf": 0.87})
+    assert built is not None
+    assert built["art_box"] == [0.079, 0.114, 0.840, 0.440]
+    # Everything else is still left out: it is asked by its artwork only
+    assert [built["name_box"], built["cost"], built["power_toughness"]] == [None] * 3
 
 
 def test_its_text_box_is_never_read() -> None:

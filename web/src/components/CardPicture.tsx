@@ -126,6 +126,18 @@ export function pictureClass(card: Card): string {
 }
 
 /**
+ * The art box the buttons go by on an upright card the export gives none:
+ * the modern frame's (ART_BOXES["2015"] in meta_morphis/card_layout.py).
+ * Such a card is shown in a special or joke printing, whose frame isn't
+ * measured, or is of a kind whose artwork isn't: borderless cards,
+ * Unfinity's Attractions, mutate, prototype, meld, levelers, aftermath.
+ * Nearly all have their artwork's top right corner about there; 30% down,
+ * where the buttons went before, was the middle of their artwork, or over
+ * an aftermath card's type line.
+ */
+const MODERN_ART_BOX = [0.079, 0.114, 0.84, 0.44];
+
+/**
  * Where the buttons over a card go: the top right corner of its artwork,
  * a little inside it, from the card's art box (see art_box in
  * meta_morphis/card_layout.py). Artwork on the left half of the card (classes
@@ -133,10 +145,9 @@ export function pictureClass(card: Card): string {
  * edge rather than in its middle. Both sides of a double-faced card use
  * the front's box, so the buttons stay put when it turns. A side printed
  * sideways gets them in the corner that is the artwork's top right when
- * turned to read. Without a box, the buttons keep their usual place - see
- * .card-button in CardPicture.css.
+ * turned to read. A card without a box goes by MODERN_ART_BOX.
  */
-export function buttonCorner(card: Card, showingBack: boolean): CSSProperties | undefined {
+export function buttonCorner(card: Card, showingBack: boolean): CSSProperties {
   // CSS variables, which React's style types don't list
   if (isHorizontal(card, showingBack)) {
     // The box's top left corner: the artwork's top right one, turned
@@ -147,8 +158,7 @@ export function buttonCorner(card: Card, showingBack: boolean): CSSProperties | 
       '--button-right': 'auto',
     } as Record<string, string> as CSSProperties;
   }
-  if (!card.art_box) return undefined;
-  const [left, top, width] = card.art_box;
+  const [left, top, width] = card.art_box ?? MODERN_ART_BOX;
   const corner: Record<string, string> = { '--button-top': `${(top + 0.015) * 100}%` };
   if (left + width < 0.6) {
     corner['--button-left'] = `${(left + 0.02) * 100}%`;

@@ -68,6 +68,29 @@ def test_art_box_of_a_double_faced_saga_is_its_front_side() -> None:
     assert art_box(fable) == [0.502, 0.113, 0.418, 0.724]
 
 
+def test_art_box_of_a_flip_card_is_in_its_middle() -> None:
+    erayo = Card.from_raw(
+        {
+            **_raw(
+                "Erayo, Soratami Ascendant // Erayo's Essence",
+                layout="flip",
+                frame="2003",
+            ),
+            "card_faces": [
+                {
+                    "name": "Erayo, Soratami Ascendant",
+                    "type_line": "Legendary Creature — Moonfolk Monk",
+                },
+                {
+                    "name": "Erayo's Essence",
+                    "type_line": "Legendary Enchantment",
+                },
+            ],
+        }
+    )
+    assert art_box(erayo) == [0.085, 0.314, 0.827, 0.344]
+
+
 def test_no_art_box_without_a_single_measured_one() -> None:
     split = Card.from_raw(
         _raw("Wear // Tear", layout="split", type_line="Instant // Instant")

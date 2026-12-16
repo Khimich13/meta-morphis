@@ -35,6 +35,11 @@ CLASS_ART_BOX = (0.076, 0.113, 0.418, 0.724)
 # artwork, which starts lower. Measured on 2026-11-15 on Summon: Esper
 # Maduin, the back of Esper Origins, the only one on the lists then.
 SAGA_CREATURE_ART_BOX = (0.502, 0.208, 0.419, 0.548)
+# A flip card (Kamigawa's, in the 2003 frame) has its upright side's text
+# above its artwork and the other side's upside down below it, so the
+# artwork sits in the middle. Measured on 2026-12-15 on Erayo, Soratami
+# Ascendant and Initiate of Blood, the same in both to a thousandth.
+FLIP_ART_BOX = (0.085, 0.314, 0.827, 0.344)
 # Layouts whose front has its frame's usual art box
 USUAL_ART_LAYOUTS = {"normal", "transform", "modal_dfc", "adventure", "prepare"}
 
@@ -47,6 +52,8 @@ def art_box(card: Card) -> list[float] | None:
         box = CLASS_ART_BOX
     elif card.frame == "2015" and "Saga" in type_line:
         box = SAGA_CREATURE_ART_BOX if "Creature" in type_line else SAGA_ART_BOX
+    elif card.frame == "2003" and card.layout == "flip":
+        box = FLIP_ART_BOX
     elif card.layout not in USUAL_ART_LAYOUTS:
         return None
     elif "Planeswalker" in type_line:

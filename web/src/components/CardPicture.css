@@ -67,10 +67,9 @@
 /* The round, see-through buttons over a card: say the name, and flip.
    In the top right corner of the artwork, or the top left one for artwork
    on the card's left half (--button-top, --button-right and --button-left,
-   set from the card's art box by buttonCorner in CardPicture.tsx), far
-   from the artist name and copyright at the bottom. A card without a
-   known art box keeps them over the right part of where artwork usually
-   is.
+   set from the card's art box by buttonCorner in CardPicture.tsx, or the
+   modern frame's for a card without one), far from the artist name and
+   copyright at the bottom.
    They grow and shrink with the card: about a sixth of its width (cqw is
    a hundredth of it), the same look on a small card and a large one.
    They stop at 32px on a small card, still easy to see and tap, and at
@@ -78,8 +77,8 @@
 .card-button {
   --size: clamp(32px, 16cqw, 64px);
   position: absolute;
-  top: var(--button-top, 30%);
-  right: var(--button-right, 8%);
+  top: var(--button-top);
+  right: var(--button-right);
   left: var(--button-left, auto);
   display: flex;
   justify-content: center;
@@ -163,7 +162,7 @@
    the same place; the flip button of a double-faced card goes right
    below it, a gap of a sixth of a button between them */
 .card-picture:has(.say-on-card) .flip {
-  top: calc(var(--button-top, 30%) + var(--size) * 7 / 6);
+  top: calc(var(--button-top) + var(--size) * 7 / 6);
 }
 
 .say-on-card svg {

@@ -291,7 +291,11 @@ what has been done is in the commit history.
   rules, so such a card is asked about by its artwork only: 305 legal
   cards printed only in special versions on 2026-12-15 (Flash
   Photography, Permission Denied in cEDH), and Unfinity's 119 legal
-  ones (Clowning Around).
+  ones (Clowning Around). Most of Unfinity's are in the plain modern
+  frame, black-bordered, with the artwork where that frame's art box
+  says: they keep the art box, for the buttons over the card and the
+  artwork flying into place after an answer, but nothing else is placed
+  on them. Its Attractions and showcase versions get no box.
 - **The lists are this project's own count of Magic Online's decklists,**
   not another site's statistics, except Commander's (below); cEDH's are
   this project's own count of TopDeck.gg's (below). Magic Online publishes the decks of its

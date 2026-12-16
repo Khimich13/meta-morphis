@@ -126,7 +126,8 @@ export interface Card {
    * Where the artwork sits on the front picture, as shares of its width
    * and height: [left, top, width, height]. Null for a card without a
    * single art box (a split card), or shown in a special or joke printing,
-   * whose frame isn't measured.
+   * whose frame isn't measured. A joke printing in the plain modern frame
+   * (most of Unfinity's) has one.
    */
   art_box: [number, number, number, number] | null;
   /**

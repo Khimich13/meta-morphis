@@ -7,6 +7,7 @@ from meta_morphis.scryfall.artwork import (
     choose_printing,
     is_special_version,
     is_table_printing,
+    joke_in_plain_frame,
 )
 
 
@@ -171,6 +172,25 @@ def test_special_versions_and_joke_sets_are_asked_by_artwork_only() -> None:
     assert not by_artwork_only(regular)
     assert by_artwork_only({**regular, "border_color": "borderless"})
     assert by_artwork_only({**regular, "set": "unf", "set_type": "funny"})
+
+
+def test_a_joke_printing_in_the_plain_modern_frame() -> None:
+    plain = _printing(
+        "unf",
+        "2022-10-07",
+        "rocketship",
+        set_type="funny",
+        frame="2015",
+        border_color="black",
+        type_line="Artifact — Vehicle",
+    )
+    assert joke_in_plain_frame(plain)
+    assert joke_in_plain_frame({**plain, "frame_effects": ["legendary"]})
+    assert not joke_in_plain_frame({**plain, "set_type": "expansion"})
+    assert not joke_in_plain_frame({**plain, "border_color": "silver"})
+    assert not joke_in_plain_frame({**plain, "frame": "2003"})
+    assert not joke_in_plain_frame({**plain, "frame_effects": ["showcase"]})
+    assert not joke_in_plain_frame({**plain, "type_line": "Artifact — Attraction"})
 
 
 # Scryfall can silently drop filters from a long query, so special
