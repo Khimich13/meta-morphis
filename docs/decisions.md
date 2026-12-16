@@ -241,10 +241,15 @@ what has been done is in the commit history.
   Ritual Chamber, the only ones on the lists; a split card without fuse
   isn't measured, so its halves are asked by their artwork only. The
   name is painted along its own line, as it reads. The answers name one
-  half each, as for a part above. An aftermath card keeps being asked
-  whole. Turning the phone sideways during the question opens the card
-  in the large view the right way up, its name still covered, as the
-  answer card does after it.
+  half each, as for a part above. Turning the phone sideways during the
+  question opens the card in the large view the right way up, its name
+  still covered, as the answer card does after it.
+- **An aftermath card counts as upright** (Rags // Riches): it is asked
+  whole, by its upright first half's artwork. Only its second half is
+  printed sideways, turned the other way from a split card's halves, so
+  the large view turns it a quarter counterclockwise in landscape, and
+  turning the phone opens the answer card there, as it does a split
+  card.
 - **The artwork comes from Scryfall,** cut out by them, except where
   their cut catches text around it: then the app cuts it from the card's
   large picture itself, at the measured art box. Only Summon: Esper

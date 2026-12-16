@@ -38,6 +38,7 @@ def test_build_card_single_faced() -> None:
         "artist": "Some Artist",
         "art_from": None,
         "horizontal": [False],
+        "aftermath": False,
         "back": None,
         "spell": None,
         "halves": None,
@@ -345,6 +346,19 @@ def test_an_aftermath_cards_first_half_is_cut_from_its_large_picture() -> None:
         "box": [0.079, 0.114, 0.842, 0.222],
     }
     assert built["art"] == "art/id-Rags // Riches.webp"
+
+
+def test_an_aftermath_card_is_upright_but_marked_to_read_its_second_half() -> None:
+    rags = _split(
+        "Rags // Riches",
+        [("Rags", "{2}{B}{B}", "Sorcery"), ("Riches", "{5}{U}{U}", "Sorcery")],
+        keywords=["Aftermath"],
+    )
+    wear_tear = _split("Wear // Tear", WEAR_TEAR, keywords=["Fuse"])
+    built = build_card(rags)
+    assert built and built["horizontal"] == [False] and built["aftermath"]
+    split = build_card(wear_tear)
+    assert split and split["horizontal"] == [True] and not split["aftermath"]
 
 
 def test_a_melded_cards_artwork_is_cut_from_its_large_picture() -> None:

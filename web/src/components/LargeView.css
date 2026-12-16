@@ -362,11 +362,22 @@ html:has(.enlarged[open]) #app {
 }
 
 /* In landscape, a card printed sideways is turned the right way up, a
-   quarter clockwise, and fills the screen's width. Its box is the turned
-   card's shape, landscape; the card inside it is turned. The buttons on
-   it are turned back, so their symbols stay upright. Turning isn't
-   altering: the picture itself stays as it is. */
+   quarter clockwise, and fills the screen's width; an aftermath card is
+   turned a quarter the other way, to read its second half. Its box is
+   the turned card's shape, landscape; the card inside it is turned. The
+   buttons on it are turned back, so their symbols stay upright. Turning
+   isn't altering: the picture itself stays as it is. */
 @media (orientation: landscape) {
+  /* Which way: on the card's copy too, which the copy of its box passes
+     on (see below) */
+  .zoom-content.horizontal {
+    --quarter: 90deg;
+  }
+
+  .zoom-content.horizontal.counterclockwise {
+    --quarter: -90deg;
+  }
+
   .enlarged .zoom-content.horizontal {
     position: relative;
     width: min(100cqw, 100cqh / (var(--card-ratio)));
@@ -383,12 +394,12 @@ html:has(.enlarged[open]) #app {
     top: 50%;
     left: 50%;
     width: calc(100% * var(--card-ratio));
-    transform: translate(-50%, -50%) rotate(90deg);
+    transform: translate(-50%, -50%) rotate(var(--quarter));
   }
 
   .enlarged .zoom-content.horizontal .card-button,
   .turn-copy.horizontal .card-button {
-    rotate: -90deg;
+    rotate: calc(-1 * var(--quarter));
   }
 }
 

@@ -22,6 +22,16 @@ interface Move {
 /** No move: the card where it is */
 const STILL: Move = { scale: 1, x: 0, y: 0 };
 
+/**
+ * The quarter turn the card in the large view's box has in landscape, in
+ * degrees clockwise: 90 for a card printed sideways, -90 for an aftermath
+ * card, 0 for an upright one (see LargeView.css)
+ */
+function quarterOf(content: HTMLElement): number {
+  if (!content.classList.contains('horizontal')) return 0;
+  return content.classList.contains('counterclockwise') ? -90 : 90;
+}
+
 /** The same curve as CSS's ease-in-out, near enough, for t from 0 to 1 */
 function easeInOut(t: number): number {
   return t < 0.5 ? 4 * t ** 3 : 1 - (2 - 2 * t) ** 3 / 2;
@@ -55,8 +65,8 @@ function easeInOut(t: number): number {
  * size during the easing, as the phone settles the screen's edges a
  * moment after its size, carries on from where the card is.
  *
- * A card printed sideways is turned a quarter in landscape (see
- * LargeView.css). Its copy starts at its old angle and turns to the new
+ * A card printed sideways is turned a quarter in landscape, an aftermath
+ * card a quarter the other way (see LargeView.css). Its copy starts at its old angle and turns to the new
  * one over the same time. Turned one way, the phone turns around the card,
  * which stays still; turned the other way, the card turns half around
  * with the screen, since it reads only one way up. Which way the phone
@@ -225,7 +235,7 @@ export default function EaseNewSize({
           : null;
       // The quarter turn a card printed sideways has in landscape, which
       // its copy starts without, or with, to look as before
-      const quarter = content.classList.contains('horizontal') ? (landscape ? -90 : 90) : 0;
+      const quarter = landscape ? -quarterOf(content) : quarterOf(content);
       // The area was in the old screen's middle. The screen's top left
       // corner stays put.
       begin(
@@ -255,7 +265,7 @@ export default function EaseNewSize({
         return;
       }
       const landscape = areaWidth > areaHeight;
-      const quarter = content.classList.contains('horizontal') && landscape ? -90 : 0;
+      const quarter = landscape ? -quarterOf(content) : 0;
       // The area's middle, where the card is, moved onto the card's old middle
       begin(
         {

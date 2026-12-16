@@ -23,6 +23,7 @@ function card(name: string, typeLine: string, colors = ''): Card {
     artist: '',
     art_from: null,
     horizontal: [],
+    aftermath: false,
     back: null,
     spell: null,
     halves: null,

@@ -37,6 +37,7 @@ function card(n: number): Card {
     artist: 'Some Artist',
     art_from: null,
     horizontal: [false],
+    aftermath: false,
     back: null,
     spell: null,
     halves: null,

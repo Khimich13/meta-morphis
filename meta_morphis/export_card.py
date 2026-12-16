@@ -181,6 +181,12 @@ class ExportCard(TypedDict):
     # to be read with the card turned a quarter clockwise. The app turns
     # it the right way up when there is room, in landscape.
     horizontal: list[bool]
+    # An aftermath card (Rags // Riches): upright, but for its second half,
+    # printed on the card's bottom half turned a quarter the other way
+    # from a split card's, to be read with the card turned a quarter
+    # counterclockwise. The large view turns it that way, in landscape.
+    # Questions ask about its upright first half.
+    aftermath: bool
     # A double-faced card's back side, which a question may show instead
     # of the front: by its artwork, or a transform or modal double-faced
     # card's by its full picture too. None for a card with one side, or
@@ -652,6 +658,7 @@ def build_card(
             front, front_box, front_name in OWN_CROPS or cut_by_app(card)
         ),
         "horizontal": horizontal_sides(card),
+        "aftermath": is_aftermath(card),
         "back": back_side(card, read_text, measured),
         "spell": spell_part(card, read_text, measured),
         "halves": split_halves(card, measured),

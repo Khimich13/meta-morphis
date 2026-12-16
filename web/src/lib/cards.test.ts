@@ -7,6 +7,7 @@ import {
   halfArt,
   partOf,
   partsOf,
+  readingTurn,
   shortDay,
   visibleName,
 } from './cards';
@@ -42,6 +43,7 @@ function card(name: string, sides: number): Card {
     artist: 'Some Artist',
     art_from: null,
     horizontal: Array.from({ length: sides }, () => false),
+    aftermath: false,
     back: null,
     spell: null,
     halves: null,
@@ -83,6 +85,18 @@ test('visibleName keeps the full name of single-sided and split cards', () => {
   // Both halves of a split card are printed on its one side
   const room = card('Unholy Annex // Ritual Chamber', 1);
   expect(visibleName(room, false)).toBe('Unholy Annex // Ritual Chamber');
+});
+
+test('readingTurn turns a side printed sideways clockwise, an aftermath card the other way', () => {
+  const battle = {
+    ...card('Invasion of Ergamon // Truga Cliffcharger', 2),
+    horizontal: [true, false],
+  };
+  expect(readingTurn(battle, false)).toBe('clockwise');
+  expect(readingTurn(battle, true)).toBeNull();
+  const rags = { ...card('Rags // Riches', 1), aftermath: true };
+  expect(readingTurn(rags, false)).toBe('counterclockwise');
+  expect(readingTurn(card('Lightning Bolt', 1), false)).toBeNull();
 });
 
 test("halfArt cuts either half of a split card's artwork, the same each time", () => {

@@ -365,6 +365,7 @@ def test_export_format_writes_the_file(
                 "artist": "Some Artist",
                 "art_from": None,
                 "horizontal": [False],
+                "aftermath": False,
                 "back": None,
                 "spell": None,
                 "halves": None,

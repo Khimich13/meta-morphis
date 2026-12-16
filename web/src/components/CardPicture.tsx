@@ -1,6 +1,6 @@
 import { type CSSProperties, type RefObject, useRef, useState } from 'react';
 
-import { type Card, isHorizontal, SIDEWAYS_ART_BOX, visibleName } from '../lib/cards';
+import { type Card, isHorizontal, readingTurn, SIDEWAYS_ART_BOX, visibleName } from '../lib/cards';
 import { useLargeView } from '../lib/largeView';
 import { canSpeak, sayName } from '../lib/speech';
 import './CardPicture.css';
@@ -13,8 +13,9 @@ interface CardPictureProps {
   /** Shows the button that reads the name aloud, as the large view does */
   speaker?: boolean;
   /**
-   * A side printed sideways opens in the large view when a phone turns
-   * sideways, to read it the right way up: a lesson's answer card
+   * A side printed sideways, or an aftermath card, opens in the large
+   * view when a phone turns sideways, to read it the right way up: a
+   * lesson's answer card
    */
   openOnTurn?: boolean;
   /** Shows the back side first: a lesson's answer card, asked by its back */
@@ -38,7 +39,7 @@ export default function CardPicture({
   const flip = () => setShowingBack(!showingBack);
   const large = useLargeView();
   const picture = useRef<HTMLDivElement>(null);
-  const turn = useOpenOnTurn(openOnTurn && isHorizontal(card, showingBack), picture, large);
+  const turn = useOpenOnTurn(openOnTurn && readingTurn(card, showingBack) !== null, picture, large);
 
   return (
     <>

@@ -161,6 +161,12 @@ export interface Card {
    */
   horizontal: boolean[];
   /**
+   * An aftermath card (Rags // Riches): upright, but for its second half,
+   * printed turned a quarter the other way from a split card's, to be
+   * read with the card turned a quarter counterclockwise
+   */
+  aftermath: boolean;
+  /**
    * A double-faced card's back side, which a question may show instead
    * of the front: by its artwork, or a transform card's by its full
    * picture too. Null for a card with one side, or whose back lacks its
@@ -313,6 +319,19 @@ export function formatLabel(format: string): string {
 /** True when the side being looked at is printed sideways */
 export function isHorizontal(card: Card, showingBack: boolean): boolean {
   return card.horizontal[showingBack ? 1 : 0];
+}
+
+/** A quarter turn that reads a card, or none */
+export type ReadingTurn = 'clockwise' | 'counterclockwise' | null;
+
+/**
+ * The quarter turn that reads the side being looked at, or the part of it
+ * printed sideways: clockwise for a side printed sideways, the other way
+ * for an aftermath card's second half. Null for an upright side.
+ */
+export function readingTurn(card: Card, showingBack: boolean): ReadingTurn {
+  if (isHorizontal(card, showingBack)) return 'clockwise';
+  return card.aftermath ? 'counterclockwise' : null;
 }
 
 /**

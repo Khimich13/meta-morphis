@@ -6,7 +6,7 @@
 import { type ReactNode, type TouchEvent, useContext, useEffect, useRef, useState } from 'react';
 import { TransformComponent, TransformWrapper } from 'react-zoom-pan-pinch';
 
-import { type Card, isHorizontal, visibleName } from '../lib/cards';
+import { type Card, readingTurn, visibleName } from '../lib/cards';
 import { useLargePictures } from '../lib/largePictures';
 import { buttonCorner, CardSides, FlipButton, pictureClass, SayOnCard } from './CardPicture';
 import EaseNewSize from './EaseNewSize';
@@ -39,15 +39,20 @@ export default function LargeCard({
   // Zoomed in: the large view pauses moving to other cards, and hides
   // its buttons and the page behind
   const reportZoomed = useContext(ZoomedContext);
-  // Printed sideways: turned the right way up in landscape, where it can
-  // fill the screen's width (see LargeView.css)
-  const horizontal = isHorizontal(card, showingBack);
+  // Printed sideways, or an aftermath card's second half: turned the right
+  // way up in landscape, where it can fill the screen's width (see
+  // LargeView.css)
+  const turn = readingTurn(card, showingBack);
   return (
     <>
       <Zoomable
         card={card}
         areaClass="zoom-area"
-        contentClass={horizontal ? 'zoom-content horizontal' : 'zoom-content'}
+        contentClass={
+          turn === null
+            ? 'zoom-content'
+            : `zoom-content horizontal${turn === 'counterclockwise' ? ' counterclockwise' : ''}`
+        }
         onZoomedChange={reportZoomed}
         turnedFrom={turnedFrom}
         turnBack={turnBack}
@@ -74,7 +79,11 @@ export default function LargeCard({
         )}
       </Zoomable>
       {/* Only on an upright phone, see LargeView.css */}
-      {horizontal && <p className="turn-hint">↻ Turn your phone to read this card</p>}
+      {turn !== null && (
+        <p className="turn-hint">
+          ↻ Turn your phone to read {turn === 'clockwise' ? 'this card' : 'its second half'}
+        </p>
+      )}
     </>
   );
 }

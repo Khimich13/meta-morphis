@@ -16,6 +16,7 @@ function card(name: string, images: string[], art: string): Card {
     artist: 'Some Artist',
     art_from: null,
     horizontal: images.map(() => false),
+    aftermath: false,
     back: null,
     spell: null,
     halves: null,

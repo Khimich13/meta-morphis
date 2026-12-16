@@ -32,7 +32,8 @@ the next few lessons of a list of hundreds of cards.
   card some filters pick - a format's legal cards or every card, by
   color, type and mana value - added at once, even thousands
 - Full-size card view, swiping between cards, flipping double-faced cards, and
-  turning the phone to read cards printed sideways
+  turning the phone to read cards printed sideways (and an aftermath
+  card's second half)
 - Card names read aloud
 - Installable and usable offline
 

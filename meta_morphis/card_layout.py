@@ -538,8 +538,8 @@ SYMBOL_GAP = 0.006
 def horizontal_sides(card: Card) -> list[bool]:
     """Which sides are printed sideways: both halves of a split card
     (Fire // Ice, the Rooms), and a battle's front. An aftermath card is
-    split too, but only its second half is turned, the other way - left
-    as it is."""
+    split too, but only its second half is turned, the other way: its
+    side counts as upright (see ExportCard's aftermath)."""
     sides = len(card.image_sides())
     if card.layout == "split" and not is_aftermath(card):
         return [True] * sides
