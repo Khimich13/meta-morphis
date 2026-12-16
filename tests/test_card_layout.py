@@ -91,13 +91,74 @@ def test_art_box_of_a_flip_card_is_in_its_middle() -> None:
     assert art_box(erayo) == [0.085, 0.314, 0.827, 0.344]
 
 
+@pytest.mark.parametrize("layout", ["mutate", "prototype", "leveler", "meld"])
+def test_art_box_of_layouts_that_differ_in_the_text_box_is_the_frames(
+    layout: str,
+) -> None:
+    modern = Card.from_raw(_raw("Card", layout=layout, type_line="Creature"))
+    old = Card.from_raw(_raw("Card", layout=layout, frame="2003", type_line="Creature"))
+    assert art_box(modern) == [0.079, 0.114, 0.840, 0.440]
+    assert art_box(old) == [0.088, 0.119, 0.826, 0.435]
+
+
+def test_art_box_of_old_and_melded_planeswalkers() -> None:
+    def walker(frame: str, layout: str = "normal") -> Card:
+        return Card.from_raw(
+            _raw(
+                "Walker",
+                frame=frame,
+                layout=layout,
+                type_line="Legendary Planeswalker — Someone",
+                oracle_text="+1: One.\n−3: Two.\n−8: Three.",
+            )
+        )
+
+    assert art_box(walker("2003")) == [0.079, 0.101, 0.841, 0.471]
+    assert art_box(walker("1997")) == [0.119, 0.100, 0.764, 0.443]
+
+
+def test_art_box_of_a_melded_card_runs_to_its_sides() -> None:
+    def meld(name: str, type_line: str) -> Card:
+        return Card.from_raw(
+            _raw(
+                name,
+                layout="meld",
+                type_line=type_line,
+                oracle_text="Flying.",
+                all_parts=[
+                    {"component": "meld_part", "name": "Bruna, the Fading Light"},
+                    {"component": "meld_result", "name": "Brisela"},
+                ],
+            )
+        )
+
+    assert art_box(meld("Brisela", "Creature")) == [0.050, 0.114, 0.912, 0.439]
+    urza = meld("Brisela", "Legendary Planeswalker — Urza")
+    assert art_box(urza) == [0.050, 0.095, 0.912, 0.382]
+    # One of the two melded: the usual box
+    bruna = meld("Bruna, the Fading Light", "Creature")
+    assert art_box(bruna) == [0.079, 0.114, 0.840, 0.440]
+
+
+def test_art_box_of_an_aftermath_card_is_its_first_halfs() -> None:
+    rags = Card.from_raw(
+        _raw(
+            "Rags // Riches",
+            layout="split",
+            type_line="Sorcery // Sorcery",
+            keywords=["Aftermath"],
+        )
+    )
+    assert art_box(rags) == [0.079, 0.114, 0.842, 0.222]
+
+
 def test_no_art_box_without_a_single_measured_one() -> None:
     split = Card.from_raw(
         _raw("Wear // Tear", layout="split", type_line="Instant // Instant")
     )
     future = Card.from_raw(_raw("Future Card", frame="future", type_line="Creature"))
     old_walker = Card.from_raw(
-        _raw("Old Walker", frame="1997", type_line="Planeswalker — Someone")
+        _raw("Old Walker", frame="1993", type_line="Planeswalker — Someone")
     )
     unknown = Card.from_raw(
         _raw("New Layout", layout="something_new", type_line="Creature")

@@ -216,7 +216,11 @@ def test_every_card_reports_the_upright_ones_without_an_art_box(
     caplog.set_level(logging.INFO)
     cards = [
         *_every(("Counterspell", "00-c"), type_line="Instant"),
-        *_every(("Gemrazer", "01-g"), layout="mutate", type_line="Creature"),
+        *_every(
+            ("Amarant Coral", "01-a"),
+            border_color="borderless",
+            type_line="Creature",
+        ),
         # Sideways: its buttons go by the sideways art box
         *_every(
             ("Invasion of Ergamon", "02-i"),
@@ -228,21 +232,18 @@ def test_every_card_reports_the_upright_ones_without_an_art_box(
     files = build_every_card(cards)
     assert files["00"][0]["art_box"] is not None
     assert "No art box on 1 card shown upright (#90):" in caplog.text
-    assert "- 1: mutate, 2015 frame (Gemrazer)" in caplog.text
+    assert "- 1: normal, 2015 frame, borderless (Amarant Coral)" in caplog.text
     assert "Invasion of Ergamon" not in caplog.text
 
 
 def test_cards_without_an_art_box_are_counted_by_kind() -> None:
-    mutate = _every(
-        ("Gemrazer", "01-g"),
-        ("Nethroi", "01-n"),
-        ("Brokkos", "01-b"),
-        ("Illuna", "01-i"),
-        layout="mutate",
-        type_line="Creature",
-    )
     borderless = _every(
-        ("Amarant Coral", "02-a"), border_color="borderless", type_line="Creature"
+        ("Abrade", "01-a"),
+        ("Brainstorm", "01-b"),
+        ("Counterspell", "01-c"),
+        ("Duress", "01-d"),
+        border_color="borderless",
+        type_line="Creature",
     )
     attraction = _every(
         ("Information Booth", "03-i"),
@@ -250,26 +251,19 @@ def test_cards_without_an_art_box_are_counted_by_kind() -> None:
         border_color="black",
         type_line="Artifact — Attraction",
     )
-    walker = _every(
-        ("Liliana of the Dark Realms", "04-l"),
-        frame="2003",
-        type_line="Legendary Planeswalker — Liliana",
+    future = _every(("Arcanum Wings", "04-a"), frame="future", type_line="Instant")
+    extended = _every(
+        ("Melek, Reforged Researcher", "05-m"),
+        frame_effects=["extendedart"],
+        promo=True,
+        type_line="Legendary Creature — Weird Detective",
     )
-    aftermath = _every(
-        ("Rags // Riches", "05-r"),
-        layout="split",
-        type_line="Sorcery // Sorcery",
-        keywords=["Aftermath"],
-    )
-    assert without_art_box(
-        [*borderless, *attraction, *mutate, *walker, *aftermath]
-    ) == [
-        "No art box on 8 cards shown upright (#90):",
-        "- 4: mutate, 2015 frame (Brokkos; Gemrazer; Illuna; ...)",
-        "- 1: normal, 2003 frame, planeswalker (Liliana of the Dark Realms)",
-        "- 1: normal, 2015 frame, borderless (Amarant Coral)",
+    assert without_art_box([*future, *attraction, *borderless, *extended]) == [
+        "No art box on 7 cards shown upright (#90):",
+        "- 4: normal, 2015 frame, borderless (Abrade; Brainstorm; Counterspell; ...)",
+        "- 1: normal, 2015 frame, extendedart, promo (Melek, Reforged Researcher)",
         "- 1: normal, 2015 frame, joke, Attraction (Information Booth)",
-        "- 1: split, 2015 frame, aftermath (Rags // Riches)",
+        "- 1: normal, future frame (Arcanum Wings)",
     ]
     assert without_art_box([]) == []
 

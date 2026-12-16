@@ -329,6 +329,43 @@ def test_summon_esper_maduin_is_cut_from_its_large_picture() -> None:
     assert other and other["art_from"] is None
 
 
+def test_an_aftermath_cards_first_half_is_cut_from_its_large_picture() -> None:
+    # Scryfall's artwork of it holds both halves', side by side
+    rags = _split(
+        "Rags // Riches",
+        [("Rags", "{2}{B}{B}", "Sorcery"), ("Riches", "{5}{U}{U}", "Sorcery")],
+        keywords=["Aftermath"],
+        type_line="Sorcery // Sorcery",
+    )
+    built = build_card(rags)
+    assert built
+    assert built["art_box"] == [0.079, 0.114, 0.842, 0.222]
+    assert built["art_from"] == {
+        "picture": "large/id-Rags // Riches.jpg",
+        "box": [0.079, 0.114, 0.842, 0.222],
+    }
+    assert built["art"] == "art/id-Rags // Riches.webp"
+
+
+def test_a_melded_cards_artwork_is_cut_from_its_large_picture() -> None:
+    # Its artwork runs out past Scryfall's cut, to the card's sides
+    brisela = Card.from_raw(
+        _raw(
+            "Brisela, Voice of Nightmares",
+            layout="meld",
+            type_line="Legendary Creature — Eldrazi Angel",
+            all_parts=[
+                {"component": "meld_result", "name": "Brisela, Voice of Nightmares"}
+            ],
+        )
+    )
+    built = build_card(brisela)
+    assert built and built["art_from"] == {
+        "picture": "large/id-Brisela, Voice of Nightmares.jpg",
+        "box": [0.050, 0.114, 0.912, 0.439],
+    }
+
+
 def test_summon_esper_maduin_is_named_without_summon() -> None:
     assert shown_name("Esper Origins // Summon: Esper Maduin") == (
         "Esper Origins // Esper Maduin"

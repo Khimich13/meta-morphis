@@ -251,7 +251,14 @@ what has been done is in the commit history.
   Maduin, as of 2026-11-15, when every card's cut was compared with its
   art box; it is named in the code, not found by its kind. Its name is
   shown without "Summon:" too, which read oddly and was the only one on
-  the lists: the word alone told it apart.
+  the lists: the word alone told it apart. Since 2026-12-16 the app cuts
+  two kinds of card's artwork too. An aftermath card's: Scryfall's holds
+  both halves' side by side, and the question shows the first half's
+  alone, the one upright on the card (Rags // Riches), so a right answer
+  flies it into its place. A melded card's (Brisela, Voice of
+  Nightmares): its artwork runs out to the card's border on both sides,
+  past Scryfall's cut, which left the card's buttons short of its
+  corner.
 - **The name in the text box is found by reading the picture** with
   Tesseract, once per printing, whenever it may be printed there: in the
   Oracle or flavor text, a word of it alone in the flavor text ("Lórien"

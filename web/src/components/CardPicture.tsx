@@ -129,11 +129,10 @@ export function pictureClass(card: Card): string {
  * The art box the buttons go by on an upright card the export gives none:
  * the modern frame's (ART_BOXES["2015"] in meta_morphis/card_layout.py).
  * Such a card is shown in a special or joke printing, whose frame isn't
- * measured, or is of a kind whose artwork isn't: borderless cards,
- * Unfinity's Attractions, mutate, prototype, meld, levelers, aftermath.
- * Nearly all have their artwork's top right corner about there; 30% down,
- * where the buttons went before, was the middle of their artwork, or over
- * an aftermath card's type line.
+ * measured: borderless, extended art, a promo, the future frame,
+ * Unfinity's Attractions. Nearly all have their artwork's top right
+ * corner about there; 30% down, where the buttons went before, was the
+ * middle of their artwork.
  */
 const MODERN_ART_BOX = [0.079, 0.114, 0.84, 0.44];
 

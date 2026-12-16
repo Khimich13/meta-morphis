@@ -30,6 +30,8 @@ from meta_morphis.card_layout import (
     cost_left,
     face_of,
     horizontal_sides,
+    is_aftermath,
+    is_meld_result,
     part_of,
     sideways_name_area,
     sideways_name_box,
@@ -170,8 +172,10 @@ class ExportCard(TypedDict):
     art: str
     artist: str
     # Where the app cuts the front's artwork from instead, for a side
-    # whose `art` catches text around it (see OWN_CROPS). The app shows
-    # `art` when it can't. None for every other card.
+    # whose `art` catches text around it (see OWN_CROPS), an aftermath
+    # card's, whose `art` holds both halves' artwork, or a melded card's,
+    # whose `art` leaves off the artwork's sides. The app shows `art` when
+    # it can't. None for every other card.
     art_from: ArtFrom | None
     # For each picture in `images`: whether that side is printed sideways,
     # to be read with the card turned a quarter clockwise. The app turns
@@ -514,14 +518,22 @@ def name_gives_types(name: str, types: list[str]) -> bool:
 OWN_CROPS = {"Summon: Esper Maduin"}
 
 
-def art_from(
-    side: ImageSide, face_name: str, box: list[float] | None
-) -> ArtFrom | None:
-    """Where the app cuts this side's artwork from, for one in OWN_CROPS"""
+def art_from(side: ImageSide, box: list[float] | None, cut: bool) -> ArtFrom | None:
+    """Where the app cuts this side's artwork from, for one to `cut`: in
+    OWN_CROPS, an aftermath card's first half or a melded card (see
+    card_layout.AFTERMATH_ART_BOX and MELD_RESULT_ART_BOX)"""
     picture = side.image_uris.get("large")
-    if face_name not in OWN_CROPS or box is None or picture is None:
+    if not cut or box is None or picture is None:
         return None
     return {"picture": picture, "box": box}
+
+
+def cut_by_app(card: Card) -> bool:
+    """A card whose artwork from Scryfall isn't all the question should
+    show, cut by the app from the large picture at its art box: an
+    aftermath card, whose artwork from Scryfall holds both halves', and
+    a melded card, whose artwork runs out past Scryfall's cut"""
+    return is_aftermath(card) or is_meld_result(card)
 
 
 # Names that read oddly on an answer button, shown shorter in the app:
@@ -560,7 +572,7 @@ def back_side(
         "art": art,
         "artist": back.artist,
         "art_box": box,
-        "art_from": art_from(back, face.name, box),
+        "art_from": art_from(back, box, face.name in OWN_CROPS),
         "name_box": title,
         "name_text_boxes": in_text,
         "type": main_type(face.type_line),
@@ -636,7 +648,9 @@ def build_card(
         "name_text_boxes": in_text,
         "art": art,
         "artist": front.artist,
-        "art_from": art_from(front, front_name, front_box),
+        "art_from": art_from(
+            front, front_box, front_name in OWN_CROPS or cut_by_app(card)
+        ),
         "horizontal": horizontal_sides(card),
         "back": back_side(card, read_text, measured),
         "spell": spell_part(card, read_text, measured),

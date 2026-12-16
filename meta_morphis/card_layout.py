@@ -27,6 +27,29 @@ ART_BOXES = {
 # (has_long_text) leave less room for the art
 PLANESWALKER_ART_BOX = (0.072, 0.101, 0.850, 0.451)
 PLANESWALKER_LONG_TEXT_ART_BOX = (0.073, 0.101, 0.849, 0.382)
+# The 2003 frame's planeswalkers (Lorwyn's to Magic 2015's) have one art
+# box whatever their text: the same on all 21 shown, measured on
+# 2026-12-16. A planeswalker in the 1997 frame (Innistrad Remastered's
+# retro Liliana of the Veil, the only one) has that frame's usual box, to
+# 2 thousandths.
+OLD_PLANESWALKER_ART_BOX = (0.079, 0.101, 0.841, 0.471)
+# A card melded from two (Brisela, Voice of Nightmares) has its artwork
+# run out to the card's black border on both sides, past where Scryfall
+# cuts it: the usual box's left and right. This box keeps the
+# usual top and height and goes out to where every one shown still has
+# artwork, from 0.03-0.05 to 0.962-0.971 of the width on the seven of
+# them, measured on 2026-12-16; the app cuts the artwork there
+# (export_card.art_from). Urza, Planeswalker, the only meld planeswalker,
+# has its artwork's top and height where Scryfall cuts them.
+MELD_RESULT_ART_BOX = (0.050, 0.114, 0.912, 0.439)
+MELD_PLANESWALKER_ART_BOX = (0.050, 0.095, 0.912, 0.382)
+# An aftermath card's first half, upright on the card's top half: the
+# usual artwork's top, half as tall. Scryfall crops both halves'
+# artwork side by side, the second half's turned upright, so the app
+# cuts this one from the large picture (export_card.art_from). Measured
+# on 2026-12-16 on the 27 shown, the same on all but for a pixel or two
+# of width.
+AFTERMATH_ART_BOX = (0.079, 0.114, 0.842, 0.222)
 # Sagas have tall art on the right half; classes and cases on the left
 SAGA_ART_BOX = (0.502, 0.113, 0.418, 0.724)
 CLASS_ART_BOX = (0.076, 0.113, 0.418, 0.724)
@@ -40,8 +63,38 @@ SAGA_CREATURE_ART_BOX = (0.502, 0.208, 0.419, 0.548)
 # artwork sits in the middle. Measured on 2026-12-15 on Erayo, Soratami
 # Ascendant and Initiate of Blood, the same in both to a thousandth.
 FLIP_ART_BOX = (0.085, 0.314, 0.827, 0.344)
-# Layouts whose front has its frame's usual art box
-USUAL_ART_LAYOUTS = {"normal", "transform", "modal_dfc", "adventure", "prepare"}
+# Layouts whose front has its frame's usual art box. Mutate, prototype,
+# leveler and meld cards print their difference in the text box only:
+# every one shown (34, 19, 25, and the 14 meld parts) matched the usual
+# box to a thousandth on 2026-12-16, in the 2003 frame too for levelers.
+# A card melded from two has its own (MELD_RESULT_ART_BOX).
+USUAL_ART_LAYOUTS = {
+    "normal",
+    "transform",
+    "modal_dfc",
+    "adventure",
+    "prepare",
+    "mutate",
+    "prototype",
+    "leveler",
+    "meld",
+}
+
+
+def is_aftermath(card: Card) -> bool:
+    """A split card whose second half is cast from the graveyard, printed
+    on the card's bottom half turned sideways (Rags // Riches)"""
+    return card.layout == "split" and "Aftermath" in card.keywords
+
+
+def is_meld_result(card: Card) -> bool:
+    """A card melded from two others, printed in halves on their backs
+    (Brisela, Voice of Nightmares): Scryfall names it the meld result
+    among the cards it relates"""
+    return card.layout == "meld" and any(
+        part.get("component") == "meld_result" and part.get("name") == card.name
+        for part in card.raw.get("all_parts") or []
+    )
 
 
 def art_box(card: Card) -> list[float] | None:
@@ -54,19 +107,40 @@ def art_box(card: Card) -> list[float] | None:
         box = SAGA_CREATURE_ART_BOX if "Creature" in type_line else SAGA_ART_BOX
     elif card.frame == "2003" and card.layout == "flip":
         box = FLIP_ART_BOX
+    elif card.frame == "2015" and is_aftermath(card):
+        box = AFTERMATH_ART_BOX
+    elif card.frame == "2015" and is_meld_result(card):
+        walker = "Planeswalker" in type_line
+        box = MELD_PLANESWALKER_ART_BOX if walker else MELD_RESULT_ART_BOX
     elif card.layout not in USUAL_ART_LAYOUTS:
         return None
     elif "Planeswalker" in type_line:
-        if card.frame != "2015":
+        found = planeswalker_art_box(card, front.oracle_text if front else "")
+        if found is None:
             return None
-        long_text = has_long_text(front.oracle_text if front else "")
-        box = PLANESWALKER_LONG_TEXT_ART_BOX if long_text else PLANESWALKER_ART_BOX
+        box = found
     else:
         found = ART_BOXES.get(card.frame or "")
         if found is None:
             return None
         box = found
     return list(box)
+
+
+def planeswalker_art_box(
+    card: Card, oracle_text: str
+) -> tuple[float, float, float, float] | None:
+    """A planeswalker's art box by its frame, None for a frame not
+    measured"""
+    if card.frame == "2015":
+        if has_long_text(oracle_text):
+            return PLANESWALKER_LONG_TEXT_ART_BOX
+        return PLANESWALKER_ART_BOX
+    if card.frame == "2003":
+        return OLD_PLANESWALKER_ART_BOX
+    if card.frame == "1997":
+        return ART_BOXES["1997"]
+    return None
 
 
 # Double-faced layouts whose back has its frame's usual art box, or a
@@ -240,8 +314,8 @@ NAME_AREAS = {
 }
 # A planeswalker's title bar has another shape, thinner and higher, with
 # its mana cost further in. Measured on 2026-11-15 on the five on the
-# lists then, all in the modern frame - the only one art_box knows a
-# planeswalker's artwork in.
+# lists then, all in the modern frame. An older frame's planeswalker
+# gets no name box.
 PLANESWALKER_NAME_AREAS = {
     "2015": NameArea(0.072, 0.042, 0.040, 0.921, 0.0485),
 }
@@ -467,7 +541,7 @@ def horizontal_sides(card: Card) -> list[bool]:
     split too, but only its second half is turned, the other way - left
     as it is."""
     sides = len(card.image_sides())
-    if card.layout == "split" and "Aftermath" not in card.keywords:
+    if card.layout == "split" and not is_aftermath(card):
         return [True] * sides
     if card.layout == "battle":
         return [side == 0 for side in range(sides)]
