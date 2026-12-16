@@ -28,6 +28,7 @@ from meta_morphis.export import (
     read_new_pictures,
     report_left_out,
     sides_to_read,
+    without_art_box,
 )
 from meta_morphis.export_card import Played, PlayedCards, build_card, image_urls
 from meta_morphis.meta.saved_count import SavedCount
@@ -207,6 +208,70 @@ def test_every_card_leaves_out_a_name_of_two_cards(
     cards = _every(("Twin", "00-a"), ("twin", "01-b"), ("Single", "02-c"))
     assert list(build_every_card(cards)) == ["02"]
     assert "Leaving out 'Twin' - 2 cards have that name" in caplog.text
+
+
+def test_every_card_reports_the_upright_ones_without_an_art_box(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    caplog.set_level(logging.INFO)
+    cards = [
+        *_every(("Counterspell", "00-c"), type_line="Instant"),
+        *_every(("Gemrazer", "01-g"), layout="mutate", type_line="Creature"),
+        # Sideways: its buttons go by the sideways art box
+        *_every(
+            ("Invasion of Ergamon", "02-i"),
+            layout="battle",
+            type_line="Battle — Siege",
+            image_status="highres_scan",
+        ),
+    ]
+    files = build_every_card(cards)
+    assert files["00"][0]["art_box"] is not None
+    assert "No art box on 1 card shown upright (#90):" in caplog.text
+    assert "- 1: mutate, 2015 frame (Gemrazer)" in caplog.text
+    assert "Invasion of Ergamon" not in caplog.text
+
+
+def test_cards_without_an_art_box_are_counted_by_kind() -> None:
+    mutate = _every(
+        ("Gemrazer", "01-g"),
+        ("Nethroi", "01-n"),
+        ("Brokkos", "01-b"),
+        ("Illuna", "01-i"),
+        layout="mutate",
+        type_line="Creature",
+    )
+    borderless = _every(
+        ("Amarant Coral", "02-a"), border_color="borderless", type_line="Creature"
+    )
+    attraction = _every(
+        ("Information Booth", "03-i"),
+        set_type="funny",
+        border_color="black",
+        type_line="Artifact — Attraction",
+    )
+    walker = _every(
+        ("Liliana of the Dark Realms", "04-l"),
+        frame="2003",
+        type_line="Legendary Planeswalker — Liliana",
+    )
+    aftermath = _every(
+        ("Rags // Riches", "05-r"),
+        layout="split",
+        type_line="Sorcery // Sorcery",
+        keywords=["Aftermath"],
+    )
+    assert without_art_box(
+        [*borderless, *attraction, *mutate, *walker, *aftermath]
+    ) == [
+        "No art box on 8 cards shown upright (#90):",
+        "- 4: mutate, 2015 frame (Brokkos; Gemrazer; Illuna; ...)",
+        "- 1: normal, 2003 frame, planeswalker (Liliana of the Dark Realms)",
+        "- 1: normal, 2015 frame, borderless (Amarant Coral)",
+        "- 1: normal, 2015 frame, joke, Attraction (Information Booth)",
+        "- 1: split, 2015 frame, aftermath (Rags // Riches)",
+    ]
+    assert without_art_box([]) == []
 
 
 def test_every_card_is_asked_by_the_readings_given() -> None:

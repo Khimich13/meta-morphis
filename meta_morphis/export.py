@@ -43,7 +43,7 @@ from meta_morphis.name_in_text import (
     never_read,
     saved_key,
 )
-from meta_morphis.scryfall.artwork import by_artwork_only
+from meta_morphis.scryfall.artwork import FUNNY_SET_TYPE, by_artwork_only
 from meta_morphis.scryfall.bulk import (
     bulk_file_age,
     read_cards,
@@ -303,6 +303,61 @@ def _log_list_changes(format_name: str, before: list[str], after: list[str]) -> 
         log.info(f"{card_count(len(left))} left {top}: {', '.join(left)}")
 
 
+# Cards of a kind without an art box named in its line on the export's
+# report, to look at: the first few by name
+NO_ART_BOX_EXAMPLES = 3
+
+
+def without_art_box(cards: list[Card]) -> list[str]:
+    """The lines of the export's report on cards shown upright without an
+    art box: their kinds, the most cards first, with a few of each by
+    name. The app places their buttons by a guess, and fades their
+    artwork in after an answer instead of flying it into place. Each kind
+    measured in card_layout.py takes a line away (#90); a new one shows
+    a kind of card a new set has brought."""
+    by_kind: dict[str, list[str]] = {}
+    for card in cards:
+        by_kind.setdefault(printing_kind(card), []).append(card.name)
+    if not by_kind:
+        return []
+    lines = [f"No art box on {card_count(len(cards))} shown upright (#90):"]
+    for kind, names in sorted(
+        by_kind.items(), key=lambda item: (-len(item[1]), item[0])
+    ):
+        # Not commas, which some names have
+        examples = "; ".join(sorted(names)[:NO_ART_BOX_EXAMPLES])
+        more = "; ..." if len(names) > NO_ART_BOX_EXAMPLES else ""
+        lines.append(f"- {len(names)}: {kind} ({examples}{more})")
+    return lines
+
+
+def printing_kind(card: Card) -> str:
+    """The card's layout and its printing's frame, with what sets the
+    printing apart from a plain one, and a kind its layout doesn't name:
+    "normal, 2015 frame, borderless", "mutate, 2015 frame", "normal, 2015
+    frame, joke, Attraction", "split, 2015 frame, aftermath" """
+    raw = card.raw
+    words = [card.layout, f"{card.frame} frame"]
+    if raw.get("set_type") == FUNNY_SET_TYPE:
+        words.append("joke")
+    if raw.get("border_color") == "borderless":
+        words.append("borderless")
+    effects = raw.get("frame_effects") or []
+    words += [effect for effect in ("showcase", "extendedart") if effect in effects]
+    if raw.get("full_art"):
+        words.append("full art")
+    if raw.get("promo"):
+        words.append("promo")
+    # Kinds whose layout doesn't name them
+    if "Planeswalker" in card.type_line:
+        words.append("planeswalker")
+    if "Attraction" in card.type_line:
+        words.append("Attraction")
+    if "Aftermath" in card.keywords:
+        words.append("aftermath")
+    return ", ".join(words)
+
+
 # The first two characters of an oracle id, which name its card's file.
 # Scryfall's oracle ids are UUIDs; anything else is left out rather than
 # made into a file name.
@@ -322,6 +377,7 @@ def build_every_card(
     when it is entered."""
     by_name: dict[str, list[ExportCard]] = {}
     unusable: list[str] = []
+    no_art_box: list[Card] = []
     for card in cards:
         if is_basic_land(card):
             continue
@@ -330,12 +386,16 @@ def build_every_card(
             unusable.append(card.name)
             continue
         by_name.setdefault(normalize_name(built["name"]), []).append(built)
+        # A side shown upright places its buttons by the front's art box
+        if built["art_box"] is None and not all(built["horizontal"]):
+            no_art_box.append(card)
     if unusable:
         log.warning(
             f"Leaving out {card_count(len(unusable))} with no oracle id, picture, "
             "artist or mana value, or pictures of different printings: "
             + ", ".join(sorted(unusable))
         )
+    report_on_run_page("Cards without an art box", without_art_box(no_art_box))
 
     files: dict[str, list[ExportCard]] = {}
     for same_name in by_name.values():
@@ -563,13 +623,20 @@ def read_new_pictures(
 def report_left_out(summary: list[str]) -> None:
     """Logs the cards whose name in the text box couldn't be covered
     (NameInText.summary), and on GitHub Actions also puts them on the
-    run's page, as its job summary"""
-    for line in summary:
+    run's page"""
+    report_on_run_page("Cards asked only by their artwork", summary)
+
+
+def report_on_run_page(heading: str, lines: list[str]) -> None:
+    """Logs the lines, and on GitHub Actions also puts them on the run's
+    page, as part of its job summary, under the heading. Nothing for no
+    lines."""
+    for line in lines:
         log.info(line)
     step_summary = os.environ.get("GITHUB_STEP_SUMMARY")
-    if summary and step_summary:
+    if lines and step_summary:
         with open(step_summary, "a", encoding="utf-8") as file:
-            file.write("\n".join(["### Cards asked only by their artwork", *summary]))
+            file.write("\n".join([f"### {heading}", *lines]))
             file.write("\n")
 
 
