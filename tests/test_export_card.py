@@ -21,6 +21,7 @@ from meta_morphis.export_card import (
     split_halves,
 )
 from meta_morphis.models.card import Card
+from meta_morphis.scryfall.meld import MeldBack
 from tests.cards import TITLE, _english, _raw, _ReadAs, _transform, _typed
 
 
@@ -39,6 +40,9 @@ def test_build_card_single_faced() -> None:
         "art_from": None,
         "horizontal": [False],
         "aftermath": False,
+        "melded_from": [],
+        "melds_into": None,
+        "meld_half": None,
         "back": None,
         "spell": None,
         "halves": None,
@@ -378,6 +382,65 @@ def test_a_melded_cards_artwork_is_cut_from_its_large_picture() -> None:
         "picture": "large/id-Brisela, Voice of Nightmares.jpg",
         "box": [0.050, 0.114, 0.912, 0.439],
     }
+
+
+def test_a_melded_card_names_the_two_it_is_melded_from() -> None:
+    # As Scryfall lists them on each of the three cards
+    parts = [
+        {"component": "meld_part", "name": "Bruna, the Fading Light"},
+        {"component": "meld_result", "name": "Brisela, Voice of Nightmares"},
+        {"component": "meld_part", "name": "Gisela, the Broken Blade"},
+    ]
+
+    def meld(name: str) -> ExportCard:
+        return _built(
+            Card.from_raw(
+                _raw(name, layout="meld", type_line="Creature", all_parts=parts)
+            )
+        )
+
+    brisela = meld("Brisela, Voice of Nightmares")
+    assert brisela["melded_from"] == [
+        "Bruna, the Fading Light",
+        "Gisela, the Broken Blade",
+    ]
+    assert brisela["melds_into"] is None
+    bruna = meld("Bruna, the Fading Light")
+    assert bruna["melded_from"] == []
+    assert bruna["melds_into"] == "Brisela, Voice of Nightmares"
+    # Another card related to others, as a token maker is to its token
+    maker = Card.from_raw(
+        _raw(
+            "Young Pyromancer",
+            type_line="Creature",
+            all_parts=[{"component": "token", "name": "Elemental"}],
+        )
+    )
+    assert _built(maker)["melded_from"] == []
+    assert _built(maker)["melds_into"] is None
+
+
+def test_a_card_that_melds_has_the_melded_cards_picture_as_its_second_side() -> None:
+    bruna = Card.from_raw(
+        _raw("Bruna, the Fading Light", layout="meld", type_line="Creature")
+    )
+    bruna.meld_back = MeldBack("grid/brisela.webp", "large/brisela.jpg", "bottom")
+    built = _built(bruna)
+    assert built["images"] == [
+        "grid/id-Bruna, the Fading Light.webp",
+        "grid/brisela.webp",
+    ]
+    assert built["large_images"] == [
+        "large/id-Bruna, the Fading Light.jpg",
+        "large/brisela.jpg",
+    ]
+    assert built["horizontal"] == [False, False]
+    assert built["meld_half"] == "bottom"
+    # Never asked about: it has no back side for questions
+    assert built["back"] is None
+    # No large pictures when the melded card has none
+    bruna.meld_back = MeldBack("grid/brisela.webp", None, "top")
+    assert _built(bruna)["large_images"] == []
 
 
 def test_summon_esper_maduin_is_named_without_summon() -> None:

@@ -64,6 +64,44 @@
   transform: rotateY(180deg);
 }
 
+/* A meld card's back (Bruna, the Fading Light): half of the melded
+   card's picture (Brisela, Voice of Nightmares), its top or its bottom,
+   printed turned a quarter clockwise. The whole picture is turned so,
+   and moved so that only that half shows in the card's shape. Its
+   width, turned, runs down the card's height, and its height, turned,
+   across two cards' widths: each half fills one.
+
+   Stretched, a little: the melded card's picture is the size of one
+   card, though printed across two, so a half of it, turned, is 3%
+   narrower than a card. Filling the card's width gives it the shape the
+   back is printed in, as photos of the backs show (2026-12-16). */
+.meld-back {
+  overflow: hidden;
+}
+
+.meld-back img {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  /* The card's height, as a share of its width */
+  width: calc(100% / (var(--card-ratio)));
+  /* Two cards' widths, as a share of the card's height */
+  height: calc(200% * var(--card-ratio));
+  max-width: none;
+  /* From the right, the last step first: the picture moved a quarter of
+     its height up or down, turned, then centered on the card. Moved down
+     a quarter, its top half lands on the card once turned, its top edge
+     at the card's right; moved up, its bottom half. */
+  transform: translate(-50%, -50%) rotate(90deg) translateY(25%);
+  /* Hidden from behind too, as its side is: Safari may draw a turned
+     picture inside a side on its own, and show it through the front */
+  backface-visibility: hidden;
+}
+
+.meld-back.bottom img {
+  transform: translate(-50%, -50%) rotate(90deg) translateY(-25%);
+}
+
 /* The round, see-through buttons over a card: say the name, and flip.
    In the top right corner of the artwork, or the top left one for artwork
    on the card's left half (--button-top, --button-right and --button-left,

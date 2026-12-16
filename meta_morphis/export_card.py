@@ -145,7 +145,9 @@ class Played(NamedTuple):
 class ExportCard(TypedDict):
     oracle_id: str
     name: str
-    # One picture per physical side: two for a double-faced card
+    # One picture per physical side: two for a double-faced card. On a
+    # card that melds, the second is the whole melded card, of which its
+    # back shows half (see meld_half).
     images: list[str]
     # The same pictures larger, which the app loads only when the player
     # zooms into the card; empty when Scryfall lacks one for any side
@@ -187,6 +189,23 @@ class ExportCard(TypedDict):
     # counterclockwise. The large view turns it that way, in landscape.
     # Questions ask about its upright first half.
     aftermath: bool
+    # A card melded from two others (Brisela, Voice of Nightmares): those
+    # two, as Scryfall lists them. Nothing on its picture names them, and
+    # it has no back to turn to, so the large view names them under it.
+    # Empty for every other card.
+    melded_from: list[str]
+    # One of the two (Bruna, the Fading Light): the card they meld into,
+    # printed in halves on their backs, which the app doesn't show. The
+    # large view names it under the card. None for every other card.
+    melds_into: str | None
+    # Which half of the melded card's picture, the second of `images`,
+    # its back shows: "top", with the name, or "bottom", with the text
+    # box (see scryfall/meld.py). Each is printed turned a quarter
+    # clockwise, so the back reads turned a quarter counterclockwise, as
+    # an aftermath card's second half. None for every other card, and for
+    # one whose set has no printing of the melded card: no back to show.
+    # Questions never ask about the back: it is half a card.
+    meld_half: str | None
     # A double-faced card's back side, which a question may show instead
     # of the front: by its artwork, or a transform or modal double-faced
     # card's by its full picture too. None for a card with one side, or
@@ -542,6 +561,36 @@ def cut_by_app(card: Card) -> bool:
     return is_aftermath(card) or is_meld_result(card)
 
 
+def meld_names(card: Card, component: str) -> list[str]:
+    """The names of the cards a meld card relates to of one kind, as
+    Scryfall lists them in all_parts: "meld_part" for the two melded
+    together, "meld_result" for the card they make"""
+    if card.layout != "meld":
+        return []
+    return [
+        part["name"]
+        for part in card.raw.get("all_parts") or []
+        if part.get("component") == component
+    ]
+
+
+def melded_from(card: Card) -> list[str]:
+    """The two cards a melded card is made from: Bruna, the Fading Light
+    and Gisela, the Broken Blade for Brisela, Voice of Nightmares. Empty
+    for every other card."""
+    return meld_names(card, "meld_part") if is_meld_result(card) else []
+
+
+def melds_into(card: Card) -> str | None:
+    """The card one of two melds into with the other: Brisela, Voice of
+    Nightmares for Bruna, the Fading Light. None for every other card,
+    the melded card itself too."""
+    if is_meld_result(card):
+        return None
+    results = meld_names(card, "meld_result")
+    return results[0] if results else None
+
+
 # Names that read oddly on an answer button, shown shorter in the app:
 # for each side's name, the name the app gets. Final Fantasy's summons
 # print "Summon:" before the name - and only Summon: Esper Maduin was on
@@ -644,11 +693,24 @@ def build_card(
     if mana_value.is_integer():
         mana_value = int(mana_value)
     oracle_id = card.oracle_id
+    large_images = large_image_urls(card)
+    horizontal = horizontal_sides(card)
+    # A card that melds: the melded card's picture as its second side,
+    # whose half the app shows. Upright as stored, turned as it is read
+    # (see meld_half), so not marked sideways.
+    meld = card.meld_back
+    if meld:
+        images = [*images, meld.picture]
+        # All sides or none, as large_image_urls gives them
+        large_images = (
+            [*large_images, meld.large] if large_images and meld.large else []
+        )
+        horizontal = [*horizontal, False]
     return {
         "oracle_id": oracle_id,
         "name": shown_name(card.name),
         "images": images,
-        "large_images": large_image_urls(card),
+        "large_images": large_images,
         "art_box": front_box,
         "name_box": title,
         "name_text_boxes": in_text,
@@ -657,8 +719,11 @@ def build_card(
         "art_from": art_from(
             front, front_box, front_name in OWN_CROPS or cut_by_app(card)
         ),
-        "horizontal": horizontal_sides(card),
+        "horizontal": horizontal,
         "aftermath": is_aftermath(card),
+        "melded_from": melded_from(card),
+        "melds_into": melds_into(card),
+        "meld_half": meld.half if meld else None,
         "back": back_side(card, read_text, measured),
         "spell": spell_part(card, read_text, measured),
         "halves": split_halves(card, measured),

@@ -11,6 +11,7 @@ import re
 from dataclasses import dataclass, replace
 
 from meta_morphis.models.card import Card
+from meta_morphis.scryfall.meld import is_meld_result_printing
 from meta_morphis.utils.text import normalize
 
 # Where the artwork sits on each kind of card front, as shares of the
@@ -91,10 +92,7 @@ def is_meld_result(card: Card) -> bool:
     """A card melded from two others, printed in halves on their backs
     (Brisela, Voice of Nightmares): Scryfall names it the meld result
     among the cards it relates"""
-    return card.layout == "meld" and any(
-        part.get("component") == "meld_result" and part.get("name") == card.name
-        for part in card.raw.get("all_parts") or []
-    )
+    return is_meld_result_printing(card.raw)
 
 
 def art_box(card: Card) -> list[float] | None:

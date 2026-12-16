@@ -5,6 +5,7 @@ import {
   type Card,
   cardCount,
   halfArt,
+  meldNote,
   partOf,
   partsOf,
   readingTurn,
@@ -44,6 +45,9 @@ function card(name: string, sides: number): Card {
     art_from: null,
     horizontal: Array.from({ length: sides }, () => false),
     aftermath: false,
+    melded_from: [],
+    melds_into: null,
+    meld_half: null,
     back: null,
     spell: null,
     halves: null,
@@ -97,6 +101,36 @@ test('readingTurn turns a side printed sideways clockwise, an aftermath card the
   const rags = { ...card('Rags // Riches', 1), aftermath: true };
   expect(readingTurn(rags, false)).toBe('counterclockwise');
   expect(readingTurn(card('Lightning Bolt', 1), false)).toBeNull();
+});
+
+test('meldNote names the two a melded card is made from, and what either melds into', () => {
+  const brisela = {
+    ...card('Brisela, Voice of Nightmares', 1),
+    melded_from: ['Bruna, the Fading Light', 'Gisela, the Broken Blade'],
+  };
+  expect(meldNote(brisela, false)).toBe(
+    'Melded from Bruna, the Fading Light and Gisela, the Broken Blade',
+  );
+  const bruna = {
+    ...card('Bruna, the Fading Light', 1),
+    melds_into: 'Brisela, Voice of Nightmares',
+  };
+  expect(meldNote(bruna, false)).toBe('Melds into Brisela, Voice of Nightmares');
+  // Its back is half of Brisela itself
+  expect(meldNote(bruna, true)).toBe('Part of Brisela, Voice of Nightmares');
+  expect(meldNote(card('Lightning Bolt', 1), false)).toBeNull();
+});
+
+test("a meld card's back reads turned counterclockwise, named as the melded card", () => {
+  const bruna = {
+    ...card('Bruna, the Fading Light', 2),
+    melds_into: 'Brisela, Voice of Nightmares',
+    meld_half: 'bottom' as const,
+  };
+  expect(readingTurn(bruna, false)).toBeNull();
+  expect(readingTurn(bruna, true)).toBe('counterclockwise');
+  expect(visibleName(bruna, false)).toBe('Bruna, the Fading Light');
+  expect(visibleName(bruna, true)).toBe('Brisela, Voice of Nightmares');
 });
 
 test("halfArt cuts either half of a split card's artwork, the same each time", () => {

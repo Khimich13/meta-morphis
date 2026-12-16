@@ -507,6 +507,68 @@ html:has(.enlarged.closing[open]),
   }
 }
 
+/* Under a meld card: the two it is melded from, or what it melds into
+   (see meldNote in lib/cards.ts). At the bottom of the screen, like the
+   turn hint, on a screen taller than wide. There a card as tall as the
+   screen allows (an iPad's) would reach down over it, so a card with
+   the note leaves --note-room for it below, and the same above, as it
+   stays in the middle. On a phone the screen's width limits the card
+   first, with more room than that below: it keeps its size. */
+.enlarged {
+  /* Two lines of the note, and a gap above them */
+  --note-room: 3.5rem;
+}
+
+.meld-note {
+  position: absolute;
+  left: 16px;
+  right: 16px;
+  bottom: calc(16px + var(--bottom-room));
+  margin: 0;
+  text-align: center;
+  font-size: 0.9rem;
+  line-height: 1.4;
+  color: rgb(255 255 255 / 85%);
+  pointer-events: none;
+}
+
+@media (orientation: portrait) {
+  .enlarged .zoom-content.with-note {
+    width: min(100cqw, (100cqh - 2 * var(--note-room)) * var(--card-ratio));
+  }
+}
+
+/* A meld card's back, turned to read on an upright phone: the note above
+   the turn hint (see .turn-hint above), and room below the card for both,
+   on its front too (.with-hint, see LargeCard.tsx) */
+@media (orientation: portrait) and (pointer: coarse) {
+  .turn-hint + .meld-note {
+    bottom: calc(16px + var(--bottom-room) + 2rem);
+  }
+
+  .enlarged .zoom-content.with-hint {
+    --note-room: 5.5rem;
+  }
+}
+
+/* A screen wider than tall, where the card fills the screen's height:
+   beside it, in the bottom left corner, in the strip the card leaves
+   (worked out as the upright hint's, above, for an upright card). A
+   meld card's back is turned there (.turned), as wide as the screen's
+   height allows (see .zoom-content.horizontal): a narrower strip, the
+   upright hint's own. */
+@media (orientation: landscape) {
+  .meld-note {
+    right: auto;
+    max-width: calc((100cqw + 32px - min(100cqw, 100cqh * var(--card-ratio))) / 2 - 16px - 12px);
+    text-align: left;
+  }
+
+  .meld-note.turned {
+    max-width: calc((100cqw + 32px - min(100cqw, 100cqh / (var(--card-ratio)))) / 2 - 16px - 12px);
+  }
+}
+
 /* Zooming in: the larger the card, the darker the page behind (the
    view's background, above) and the fainter the buttons and the card
    count, until at 2x only the card shows. --zoom-fade goes from 0 to 1
@@ -516,7 +578,8 @@ html:has(.enlarged.closing[open]),
 .enlarged .card-button,
 .enlarged .close,
 .enlarged .position,
-.enlarged .turn-hint {
+.enlarged .turn-hint,
+.enlarged .meld-note {
   opacity: calc(1 - var(--zoom-fade, 0));
 }
 

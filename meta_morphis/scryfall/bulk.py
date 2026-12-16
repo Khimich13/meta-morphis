@@ -30,6 +30,7 @@ from meta_morphis.utils.text import card_count, normalize_name
 
 from .artwork import choose_printing, for_choosing
 from .client import fetch_bulk_info
+from .meld import MeldResults, keep_meld_result, meld_back
 
 log = logging.getLogger(__name__)
 
@@ -145,6 +146,9 @@ def read_cards(path: Path, names: Iterable[str]) -> dict[str, Card]:
     printings: dict[str, list[dict[str, Any]]] = {}
     # The cards matched that some format names
     in_formats: set[str] = set()
+    # Every printing of a melded card, for its parts' backs: the melded
+    # card is seldom on a list itself
+    meld_results: MeldResults = {}
     unreadable = 0
 
     with gzip.open(path, "rt", encoding="utf-8") as file:
@@ -153,6 +157,7 @@ def read_cards(path: Path, names: Iterable[str]) -> dict[str, Card]:
             if printing is None:
                 unreadable += 1
                 continue
+            keep_meld_result(printing, meld_results)
             oracle_id = oracle_id_of(printing)
             if not oracle_id:
                 continue
@@ -215,6 +220,7 @@ def read_cards(path: Path, names: Iterable[str]) -> dict[str, Card]:
             card = Card.from_raw(chosen)
             # Every printing of it was kept: the same day read_every_card finds
             card.first_printed = _first_printed(printings[oracle_id])
+            card.meld_back = meld_back(chosen, meld_results)
             shown[oracle_id] = card
         cards[key] = shown[oracle_id]
     return cards
@@ -235,6 +241,8 @@ def read_every_card(path: Path) -> dict[str, Card]:
     printings: dict[str, list[dict[str, Any]]] = {}
     # The cards some format names
     in_formats: set[str] = set()
+    # Every printing of a melded card, for its parts' backs
+    meld_results: MeldResults = {}
     unreadable = 0
     with gzip.open(path, "rt", encoding="utf-8") as file:
         for line in file:
@@ -242,6 +250,7 @@ def read_every_card(path: Path) -> dict[str, Card]:
             if printing is None:
                 unreadable += 1
                 continue
+            keep_meld_result(printing, meld_results)
             oracle_id = oracle_id_of(printing)
             if not oracle_id or not _is_game_card(printing):
                 continue
@@ -286,6 +295,7 @@ def read_every_card(path: Path) -> dict[str, Card]:
             if card:
                 oracle_id = chosen[printing["id"]]
                 card.first_printed = first_printed[oracle_id]
+                card.meld_back = meld_back(printing, meld_results)
                 cards[oracle_id] = card
     return cards
 

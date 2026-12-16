@@ -200,7 +200,21 @@ export function CardSides({
         crossOrigin="anonymous"
         aria-hidden={showingBack}
       />
-      {back !== undefined && (
+      {back !== undefined && card.meld_half !== null && (
+        // A meld card's back: half of the melded card's picture, turned
+        // as the back prints it (see .meld-back in CardPicture.css)
+        <div className={`card-side card-back meld-back ${card.meld_half}`}>
+          <img
+            src={back}
+            alt={`${name}, back`}
+            loading={lazy ? 'lazy' : undefined}
+            decoding="async"
+            crossOrigin="anonymous"
+            aria-hidden={!showingBack}
+          />
+        </div>
+      )}
+      {back !== undefined && card.meld_half === null && (
         <img
           className="card-side card-back"
           src={back}

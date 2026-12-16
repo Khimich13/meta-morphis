@@ -250,6 +250,40 @@ what has been done is in the commit history.
   the large view turns it a quarter counterclockwise in landscape, and
   turning the phone opens the answer card there, as it does a split
   card.
+- **A card that melds flips to its back, half of the melded card**
+  (since 2026-12-16). Two cards meld into one (Bruna, the Fading Light
+  and Gisela, the Broken Blade into Brisela, Voice of Nightmares),
+  printed in halves on their backs, turned a quarter clockwise.
+  Scryfall has no picture of those backs, only the melded card's whole
+  picture, so the app shows its half of that, turned as printed:
+  Card Kingdom's photos of the backs (four sets) showed the card that
+  shares the melded card's collector number (Bruna 15, Brisela 15b)
+  carries the bottom half, its partner the top half, with the name.
+  The melded printing is the one in the same set: Scryfall's own link
+  can point at another. The back reads turned counterclockwise, as an
+  aftermath card's second half. Lessons never ask about it: it is half
+  a card. The melded cards themselves have no back to flip to: on the
+  table they are the two backs put together.
+  - **Stretched, an exception to Scryfall's rules** (below), chosen
+    on purpose: the melded card's picture is one card's size though
+    printed across two, so a half, turned, is 3% narrower than a card.
+    Filling the card's shape undoes that squeeze, matching the printed
+    back. Pictures of the real backs from elsewhere were the other way;
+    Card Kingdom's are a store's own, with no terms found that allow
+    them, and no other source has them.
+  - **No credit beside a top half, as printed:** the artist and
+    copyright are on the bottom half, which the top half's back leaves
+    out, as the real card does.
+  - **A line under the card in the large view names the partners:**
+    "Melded from Bruna, the Fading Light and Gisela, the Broken Blade"
+    under Brisela, whose picture names neither, and "Melds into
+    Brisela, Voice of Nightmares" under either of those, and "Part of
+    Brisela, Voice of Nightmares" while its back shows, as a bottom
+    half shows no name. Only in the large view: under a small card in the list it would push that row
+    out of line. Plain names, not links: the other cards are rarely on
+    the same list, and opening one would need a view of a card over
+    another, too much for 7 melded cards. Not on a question's card,
+    where the names would point to the answer.
 - **The artwork comes from Scryfall,** cut out by them, except where
   their cut catches text around it: then the app cuts it from the card's
   large picture itself, at the measured art box. Only Summon: Esper
@@ -459,6 +493,10 @@ what has been done is in the commit history.
     it, or as if it were from another game;
   - when the artwork is shown on its own, name the artist and the copyright
     next to it.
+
+  Two exceptions, chosen on purpose, both on a meld card's back (see
+  above): it is stretched 3%, back to the shape it is printed in, and
+  the top half's shows without the artist and copyright, as printed.
 
   So buttons may sit over the artwork, and a question may hide the card's
   name under a layer painted from the title bar around it, never drawn

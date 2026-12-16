@@ -422,6 +422,36 @@ def test_a_named_card_has_the_day_of_its_first_printing_too(tmp_path: Path) -> N
     }
 
 
+def test_a_card_that_melds_gets_half_the_melded_card_as_its_back(
+    tmp_path: Path,
+) -> None:
+    def meld(name: str, oracle_id: str, number: str) -> dict[str, Any]:
+        brisela = "Brisela, Voice of Nightmares"
+        return _printing(
+            name,
+            oracle_id,
+            layout="meld",
+            set="emn",
+            collector_number=number,
+            border_color="black",
+            all_parts=[{"component": "meld_result", "name": brisela}],
+        )
+
+    printings = [
+        meld("Bruna, the Fading Light", "bruna", "15"),
+        meld("Brisela, Voice of Nightmares", "brisela", "15b"),
+        meld("Gisela, the Broken Blade", "gisela", "28"),
+    ]
+    path = _bulk_file(tmp_path / "cards.jsonl.gz", printings)
+    every = read_every_card(path)
+    named = read_cards(path, ["Bruna, the Fading Light"])
+    for bruna in (every["bruna"], named["bruna, the fading light"]):
+        assert bruna.meld_back and bruna.meld_back.half == "bottom"
+        assert bruna.meld_back.picture == "grid/brisela-emn.webp"
+    assert every["gisela"].meld_back and every["gisela"].meld_back.half == "top"
+    assert every["brisela"].meld_back is None
+
+
 def test_a_card_printed_only_in_joke_sets_is_kept_when_a_format_names_it(
     tmp_path: Path, caplog: pytest.LogCaptureFixture
 ) -> None:

@@ -167,6 +167,27 @@ export interface Card {
    */
   aftermath: boolean;
   /**
+   * A card melded from two others (Brisela, Voice of Nightmares): those
+   * two. Nothing on its picture names them, so the large view does (see
+   * meldNote). Empty for every other card.
+   */
+  melded_from: string[];
+  /**
+   * One of the two (Bruna, the Fading Light): the card they meld into,
+   * printed in halves on their backs, which the app doesn't show. Null
+   * for every other card.
+   */
+  melds_into: string | null;
+  /**
+   * Which half of the melded card's picture, the second of `images`, a
+   * card that melds shows as its back: "top", with the name, or
+   * "bottom", with the text box. Printed turned a quarter clockwise, so
+   * it reads turned a quarter counterclockwise (see readingTurn). Null
+   * for every other card, and one with no back to show. Never asked
+   * about: it is half a card.
+   */
+  meld_half: 'top' | 'bottom' | null;
+  /**
    * A double-faced card's back side, which a question may show instead
    * of the front: by its artwork, or a transform card's by its full
    * picture too. Null for a card with one side, or whose back lacks its
@@ -327,11 +348,33 @@ export type ReadingTurn = 'clockwise' | 'counterclockwise' | null;
 /**
  * The quarter turn that reads the side being looked at, or the part of it
  * printed sideways: clockwise for a side printed sideways, the other way
- * for an aftermath card's second half. Null for an upright side.
+ * for an aftermath card's second half and a meld card's back. Null for an
+ * upright side.
  */
 export function readingTurn(card: Card, showingBack: boolean): ReadingTurn {
   if (isHorizontal(card, showingBack)) return 'clockwise';
+  if (showingBack && hasMeldBack(card)) return 'counterclockwise';
   return card.aftermath ? 'counterclockwise' : null;
+}
+
+/** True for a card that melds, whose back is half the melded card's picture */
+export function hasMeldBack(card: Card): boolean {
+  return card.meld_half !== null && card.images.length > 1;
+}
+
+/**
+ * The line under a meld card in the large view, which names what its
+ * picture doesn't: "Melded from Bruna, the Fading Light and Gisela, the
+ * Broken Blade" under Brisela, "Melds into Brisela, Voice of Nightmares"
+ * under either of those two, and "Part of Brisela, Voice of Nightmares"
+ * while its back shows, which is half of Brisela's picture, without its
+ * name on the bottom half. Null for every other card.
+ */
+export function meldNote(card: Card, showingBack: boolean): string | null {
+  // "and" alone between the names, which have commas of their own
+  if (card.melded_from.length > 0) return `Melded from ${card.melded_from.join(' and ')}`;
+  if (card.melds_into === null) return null;
+  return showingBack ? `Part of ${card.melds_into}` : `Melds into ${card.melds_into}`;
 }
 
 /**
@@ -390,12 +433,15 @@ export function halfArt(card: Card, half: number): ArtSide {
 }
 
 /**
- * The name of the side being looked at. A double-faced card's name is
+ * The name of the side being looked at: on a meld card's back, the card
+ * it melds into. A double-faced card's name is
  * its two face names joined by " // ", in the same order as its two
  * pictures. A split card has " // " in its name too, but both halves
  * are printed on its one side, so it keeps its full name.
  */
 export function visibleName(card: Card, showingBack: boolean): string {
+  // Half of the melded card, the card it is part of
+  if (showingBack && hasMeldBack(card) && card.melds_into !== null) return card.melds_into;
   const faces = card.name.split(' // ');
   if (card.images.length < 2 || faces.length !== 2) return card.name;
   return showingBack ? faces[1] : faces[0];

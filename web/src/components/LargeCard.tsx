@@ -6,7 +6,7 @@
 import { type ReactNode, type TouchEvent, useContext, useEffect, useRef, useState } from 'react';
 import { TransformComponent, TransformWrapper } from 'react-zoom-pan-pinch';
 
-import { type Card, readingTurn, visibleName } from '../lib/cards';
+import { type Card, hasMeldBack, meldNote, readingTurn, visibleName } from '../lib/cards';
 import { useLargePictures } from '../lib/largePictures';
 import { buttonCorner, CardSides, FlipButton, pictureClass, SayOnCard } from './CardPicture';
 import EaseNewSize from './EaseNewSize';
@@ -43,16 +43,27 @@ export default function LargeCard({
   // way up in landscape, where it can fill the screen's width (see
   // LargeView.css)
   const turn = readingTurn(card, showingBack);
+  // What a meld card comes from or makes, which its picture doesn't show.
+  // Not on a question's card: the names would point to the answer.
+  const meld = cover === undefined ? meldNote(card, showingBack) : null;
   return (
     <>
       <Zoomable
         card={card}
         areaClass="zoom-area"
-        contentClass={
-          turn === null
-            ? 'zoom-content'
-            : `zoom-content horizontal${turn === 'counterclockwise' ? ' counterclockwise' : ''}`
-        }
+        contentClass={[
+          'zoom-content',
+          turn !== null && 'horizontal',
+          turn === 'counterclockwise' && 'counterclockwise',
+          // Leaves room for the meld note below the card (see LargeView.css)
+          meld !== null && 'with-note',
+          // Room for the turn hint under the note too, which a meld card's
+          // back shows: on its front as well, so the card keeps its size
+          // as it turns over
+          meld !== null && hasMeldBack(card) && 'with-hint',
+        ]
+          .filter(Boolean)
+          .join(' ')}
         onZoomedChange={reportZoomed}
         turnedFrom={turnedFrom}
         turnBack={turnBack}
@@ -81,8 +92,16 @@ export default function LargeCard({
       {/* Only on an upright phone, see LargeView.css */}
       {turn !== null && (
         <p className="turn-hint">
-          ↻ Turn your phone to read {turn === 'clockwise' ? 'this card' : 'its second half'}
+          {/* Counterclockwise: an aftermath card's second half, or a meld
+              card's back (see readingTurn) */}
+          ↻ Turn your phone to read{' '}
+          {turn === 'clockwise' ? 'this card' : showingBack ? 'its back' : 'its second half'}
         </p>
+      )}
+      {meld !== null && (
+        // Turned in landscape, as a meld card's back is: beside a wider card
+        // (see LargeView.css)
+        <p className={turn === null ? 'meld-note' : 'meld-note turned'}>{meld}</p>
       )}
     </>
   );

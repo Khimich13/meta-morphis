@@ -2,6 +2,7 @@ from dataclasses import dataclass, field
 from typing import Any
 
 from meta_morphis.models.card_face import CardFace
+from meta_morphis.scryfall.meld import MeldBack
 
 
 def oracle_id_of(raw: Any) -> str | None:
@@ -55,6 +56,10 @@ class Card:
     # of all its printings. Set by read_cards and read_every_card, which
     # read them all; a printing alone doesn't say.
     first_printed: str | None = None
+    # A card that melds: its back, half of the card it melds into, from
+    # that card's printing in the same set. Set by read_cards and
+    # read_every_card, which read the melded card's printings too.
+    meld_back: MeldBack | None = None
 
     @classmethod
     def from_raw(cls, raw: dict[str, Any]) -> "Card":
