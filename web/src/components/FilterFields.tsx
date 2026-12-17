@@ -10,7 +10,7 @@ import {
 } from '../lib/filters';
 import { type SearchRow } from '../lib/search';
 import { PickSome } from './Dropdown';
-import { ColorToggles, FormatToggles, TypeToggles } from './Toggles';
+import { ColorFields, FormatToggles, TypeToggles } from './Toggles';
 import TypeLineFields from './TypeLineFields';
 import './FilterFields.css';
 
@@ -50,7 +50,7 @@ export default function FilterFields({
         onChange={(chosen) => onChange({ ...filters, ...chosen })}
       />
 
-      <ColorToggles choice={filters} onChange={(colors) => onChange({ ...filters, ...colors })} />
+      <ColorFields choice={filters} onChange={(colors) => onChange({ ...filters, ...colors })} />
 
       <TypeToggles choice={filters} onChange={(types) => onChange({ ...filters, ...types })} />
 

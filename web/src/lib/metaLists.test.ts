@@ -1,6 +1,7 @@
 import { expect, test } from 'vitest';
 
 import { type Card } from './cards';
+import { type Color, type ColorField } from './filters';
 import {
   FIRST_CHOICE,
   type MetaChoice,
@@ -57,7 +58,17 @@ const FORMAT = [
 ];
 
 /** No color or type chosen or left out */
-const ANY: MetaChoice = { size: 50, colors: [], colorsLeftOut: [], types: [], typesLeftOut: [] };
+const ANY: MetaChoice = { size: 50, colorFields: [field('')], types: [], typesLeftOut: [] };
+
+/** A Colors field, its colors as a card writes them: field('R', 'U') is red, nonblue */
+function field(colors: string, leftOut = ''): ColorField {
+  return { colors: [...colors] as Color[], colorsLeftOut: [...leftOut] as Color[] };
+}
+
+/** These Colors fields: colors('UR', 'G') is blue-red, or green */
+function colors(...fields: (string | ColorField)[]): Pick<MetaChoice, 'colorFields'> {
+  return { colorFields: fields.map((each) => (typeof each === 'string' ? field(each) : each)) };
+}
 
 function names(choice: Partial<MetaChoice>): string[] {
   return metaCards(FORMAT, { ...ANY, ...choice }).map((each) => each.name);
@@ -111,10 +122,12 @@ test('a card with a type left out never shows', () => {
   ]);
 });
 
-test('a card shows with any of the colors chosen', () => {
-  expect(names({ colors: ['U'] })).toEqual(['Counterspell', 'Fire // Ice']);
-  expect(names({ colors: ['R', 'G'], types: ['land'] })).toEqual(['Dryad Arbor']);
-  expect(names({ colors: ['C'], types: ['artifact'] })).toEqual([
+test('a card shows with every color of any Colors field', () => {
+  expect(names(colors('U'))).toEqual(['Counterspell', 'Fire // Ice']);
+  expect(names(colors('UR'))).toEqual(['Fire // Ice']);
+  expect(names({ ...colors('R', 'G'), types: ['land'] })).toEqual(['Dryad Arbor']);
+  expect(names(colors(field('U', 'R')))).toEqual(['Counterspell']);
+  expect(names({ ...colors('C'), types: ['artifact'] })).toEqual([
     'Myr Enforcer',
     'Ornithopter',
     'Prophetic Prism',
@@ -122,29 +135,32 @@ test('a card shows with any of the colors chosen', () => {
 });
 
 test('a card with a color left out never shows', () => {
-  const nonblue = names({ colorsLeftOut: ['U'] });
+  const nonblue = names(colors(field('', 'U')));
   expect(nonblue).not.toContain('Counterspell');
   expect(nonblue).not.toContain('Fire // Ice');
   expect(nonblue).toContain('Ornithopter');
-  expect(names({ colorsLeftOut: ['C'] })).not.toContain('Ornithopter');
+  expect(names(colors(field('', 'C')))).not.toContain('Ornithopter');
 });
 
 test('a list is named by its format, size, colors and types', () => {
   const name = (choice: Partial<MetaChoice>) => metaListName('pauper', { ...ANY, ...choice });
   expect(name({})).toBe("Pauper's 50 most played cards");
-  expect(name({ size: 100, colors: ['U'], types: ['creature'] })).toBe(
+  expect(name({ size: 100, ...colors('U'), types: ['creature'] })).toBe(
     "Pauper's 100 most played blue creatures",
   );
-  expect(name({ colors: ['U', 'R'], types: ['instant', 'sorcery'] })).toBe(
+  expect(name({ ...colors('U', 'R'), types: ['instant', 'sorcery'] })).toBe(
     "Pauper's 50 most played blue or red instants or sorceries",
+  );
+  expect(name({ ...colors('UR', 'G'), types: ['instant'] })).toBe(
+    "Pauper's 50 most played blue-red or green instants",
   );
   expect(name({ types: ['artifact'], typesLeftOut: ['creature'] })).toBe(
     "Pauper's 50 most played noncreature artifacts",
   );
-  expect(name({ colors: ['C'], typesLeftOut: ['creature', 'land'] })).toBe(
+  expect(name({ ...colors('C'), typesLeftOut: ['creature', 'land'] })).toBe(
     "Pauper's 50 most played colorless noncreature, nonland cards",
   );
-  expect(name({ colors: ['R'], colorsLeftOut: ['U'], types: ['instant'] })).toBe(
+  expect(name({ ...colors(field('R', 'U')), types: ['instant'] })).toBe(
     "Pauper's 50 most played red nonblue instants",
   );
 });
@@ -152,15 +168,16 @@ test('a list is named by its format, size, colors and types', () => {
 test('a saved choice is read back, its colors and types in order', () => {
   const saved = {
     size: 200,
-    colors: ['G', 'W'],
-    colorsLeftOut: ['C', 'U'],
+    colorFields: [
+      { colors: ['G', 'W'], colorsLeftOut: ['C', 'U'] },
+      { colors: ['R'], colorsLeftOut: [] },
+    ],
     types: ['land'],
     typesLeftOut: ['creature'],
   };
   expect(readMetaChoice(saved)).toEqual({
     size: 200,
-    colors: ['W', 'G'],
-    colorsLeftOut: ['U', 'C'],
+    ...colors(field('WG', 'UC'), 'R'),
     types: ['land'],
     typesLeftOut: ['creature'],
   });
@@ -170,13 +187,15 @@ test('anything else saved gives the first choice', () => {
   for (const saved of [
     null,
     'creatures',
-    { size: 75, colors: [], colorsLeftOut: [], types: [], typesLeftOut: [] },
-    { size: 50, colors: ['P'], colorsLeftOut: [], types: [], typesLeftOut: [] },
-    { size: 50, colors: [], colorsLeftOut: ['P'], types: [], typesLeftOut: [] },
-    { size: 50, colors: [], colorsLeftOut: [], types: ['tribal'], typesLeftOut: [] },
-    { size: 50, colors: [], colorsLeftOut: [], types: [] },
-    // Saved before colors could be left out
-    { size: 50, colors: [], types: [], typesLeftOut: [] },
+    { ...ANY, size: 75 },
+    { ...ANY, colorFields: [{ colors: ['P'], colorsLeftOut: [] }] },
+    { ...ANY, colorFields: [{ colors: [], colorsLeftOut: ['P'] }] },
+    { ...ANY, colorFields: [field('U'), { colors: [] }] },
+    { ...ANY, colorFields: [] },
+    { ...ANY, types: ['tribal'] },
+    { size: 50, colorFields: [field('')], types: [] },
+    // Saved before a Colors field took every color chosen in it
+    { size: 50, colors: [], colorsLeftOut: [], types: [], typesLeftOut: [] },
   ]) {
     expect(readMetaChoice(saved)).toEqual(FIRST_CHOICE);
   }

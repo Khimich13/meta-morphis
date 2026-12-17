@@ -3,7 +3,7 @@ import { expect, test } from 'vitest';
 import {
   type CardType,
   type Color,
-  type ColorChoice,
+  type ColorField,
   colorsSummary,
   cycleColor,
   cycleFormat,
@@ -51,6 +51,18 @@ function only(filters: Partial<Filters>): Filters {
   return { ...newFilters(null), ...filters };
 }
 
+/** A Colors field, its colors as the search file writes them: field('R', 'U') is red, nonblue */
+function field(colors: string, leftOut = ''): ColorField {
+  return { colors: [...colors] as Color[], colorsLeftOut: [...leftOut] as Color[] };
+}
+
+/** Filters with these Colors fields and nothing else: colors('UR', 'G') is blue-red, or green */
+function colors(...fields: (string | ColorField)[]): Filters {
+  return only({
+    colorFields: fields.map((each) => (typeof each === 'string' ? field(each) : each)),
+  });
+}
+
 test('a card shows when it is legal in any chosen format', () => {
   const card = row('Opt', { legalIn: ['modern'] });
   expect(matches(card, only({ formats: ['modern'] }))).toBe(true);
@@ -92,21 +104,36 @@ test('any format takes them all', () => {
   expect(matches(row('Opt', { legalIn: [] }), newFilters(null))).toBe(true);
 });
 
-test('a card shows when it has any chosen color', () => {
-  const filters = only({ colors: ['U', 'R'] });
-  expect(matches(row('Opt', { colors: 'U' }), filters)).toBe(true);
-  expect(matches(row('Lightning Bolt', { colors: 'R' }), filters)).toBe(true);
-  expect(matches(row('Fire // Ice', { colors: 'UR' }), filters)).toBe(true);
-  expect(matches(row('Lightning Helix', { colors: 'RW' }), filters)).toBe(true);
-  expect(matches(row('Swords to Plowshares', { colors: 'W' }), filters)).toBe(false);
-  expect(matches(row('Ornithopter'), filters)).toBe(false);
+test('a card shows when it has every color chosen in a field', () => {
+  const blueRed = colors('UR');
+  expect(matches(row('Fire // Ice', { colors: 'UR' }), blueRed)).toBe(true);
+  expect(matches(row('Expansion // Explosion', { colors: 'UR' }), colors('R'))).toBe(true);
+  // Other colors too, unless left out
+  expect(matches(row('Crackling Drake', { colors: 'UBR' }), blueRed)).toBe(true);
+  expect(matches(row('Crackling Drake', { colors: 'UBR' }), colors(field('UR', 'B')))).toBe(false);
+  expect(matches(row('Opt', { colors: 'U' }), blueRed)).toBe(false);
+  expect(matches(row('Ornithopter'), blueRed)).toBe(false);
+});
+
+test('a card shows when it fits any of the Colors fields', () => {
+  const blueRedOrGreen = colors('UR', 'G');
+  expect(matches(row('Fire // Ice', { colors: 'UR' }), blueRedOrGreen)).toBe(true);
+  expect(matches(row('Llanowar Elves', { colors: 'G' }), blueRedOrGreen)).toBe(true);
+  expect(matches(row('Opt', { colors: 'U' }), blueRedOrGreen)).toBe(false);
+  // Blue or red, as one field took before
+  const blueOrRed = colors('U', 'R');
+  expect(matches(row('Opt', { colors: 'U' }), blueOrRed)).toBe(true);
+  expect(matches(row('Lightning Bolt', { colors: 'R' }), blueOrRed)).toBe(true);
+  expect(matches(row('Swords to Plowshares', { colors: 'W' }), blueOrRed)).toBe(false);
+  // An added field with nothing chosen counts for nothing
+  expect(matches(row('Swords to Plowshares', { colors: 'W' }), colors('U', ''))).toBe(false);
+  expect(matches(row('Swords to Plowshares', { colors: 'W' }), colors(''))).toBe(true);
 });
 
 test('colorless takes only cards with no color', () => {
-  const filters = only({ colors: ['C'] });
-  expect(matches(row('Ornithopter'), filters)).toBe(true);
-  expect(matches(row('Opt', { colors: 'U' }), filters)).toBe(false);
-  expect(matches(row('Opt', { colors: 'U' }), only({ colors: ['C', 'U'] }))).toBe(true);
+  expect(matches(row('Ornithopter'), colors('C'))).toBe(true);
+  expect(matches(row('Opt', { colors: 'U' }), colors('C'))).toBe(false);
+  expect(matches(row('Opt', { colors: 'U' }), colors('C', 'U'))).toBe(true);
 });
 
 test("a card shows when its front has any chosen type, before the type line's dash", () => {
@@ -154,16 +181,16 @@ test('tapping a type chooses it, then leaves it out, then neither', () => {
 });
 
 test('a card with a color left out never shows', () => {
-  const nonblue = only({ colorsLeftOut: ['U'] });
+  const nonblue = colors(field('', 'U'));
   expect(matches(row('Lightning Bolt', { colors: 'R' }), nonblue)).toBe(true);
   expect(matches(row('Fire // Ice', { colors: 'UR' }), nonblue)).toBe(false);
   expect(matches(row('Ornithopter'), nonblue)).toBe(true);
   // Red, but not blue too
-  const redNonblue = only({ colors: ['R'], colorsLeftOut: ['U'] });
+  const redNonblue = colors(field('R', 'U'));
   expect(matches(row('Lightning Bolt', { colors: 'R' }), redNonblue)).toBe(true);
   expect(matches(row('Fire // Ice', { colors: 'UR' }), redNonblue)).toBe(false);
   // Colorless left out leaves the colored cards
-  const colored = only({ colorsLeftOut: ['C'] });
+  const colored = colors(field('', 'C'));
   expect(matches(row('Ornithopter'), colored)).toBe(false);
   expect(matches(row('Opt', { colors: 'U' }), colored)).toBe(true);
 });
@@ -176,20 +203,23 @@ test('tapping a color chooses it, then leaves it out, then neither', () => {
   expect(leftOut).toEqual({ colors: [], colorsLeftOut: ['U'] });
   expect(cycleColor(leftOut, 'U')).toEqual(none);
   // In the order of the colors, whatever order they were tapped in
-  expect(cycleColor({ colors: ['G'], colorsLeftOut: [] }, 'W')).toEqual({
-    colors: ['W', 'G'],
-    colorsLeftOut: [],
-  });
+  expect(cycleColor(field('G'), 'W')).toEqual(field('WG'));
 });
 
-test('the colors dropdown sums up the colors chosen and left out', () => {
-  const summary = (choice: Partial<ColorChoice>) =>
-    colorsSummary({ colors: [], colorsLeftOut: [], ...choice });
-  expect(summary({})).toBe('Any');
-  expect(summary({ colors: ['U'] })).toBe('Blue');
-  expect(summary({ colors: ['W', 'B', 'C'] })).toBe('White, black or colorless');
-  expect(summary({ colors: ['R'], colorsLeftOut: ['U'] })).toBe('Red, nonblue');
-  expect(summary({ colorsLeftOut: ['C'] })).toBe('Colored');
+test('no card is colorless and of a color, so choosing one takes out the other', () => {
+  expect(cycleColor(field('UR'), 'C')).toEqual(field('C'));
+  expect(cycleColor(field('C'), 'U')).toEqual(field('U'));
+  // Left out, they can stay together: a colorless card is nonblue
+  expect(cycleColor(field('', 'U'), 'C')).toEqual(field('C', 'U'));
+  expect(cycleColor(field('U'), 'U')).toEqual(field('', 'U'));
+});
+
+test('a Colors field sums up the colors chosen and left out', () => {
+  expect(colorsSummary(field(''))).toBe('');
+  expect(colorsSummary(field('U'))).toBe('Blue');
+  expect(colorsSummary(field('WB'))).toBe('White-black');
+  expect(colorsSummary(field('R', 'WU'))).toBe('Red, nonwhite, nonblue');
+  expect(colorsSummary(field('', 'C'))).toBe('Colored');
 });
 
 test('the types dropdown sums up the types chosen', () => {
@@ -223,40 +253,46 @@ test('every match is added, in the order given, and the count is of them all', (
   const ids = matchingIds(rows, newFilters(null));
   expect(ids).toHaveLength(300);
   expect(ids[0]).toBe('Card 0');
-  expect(matchingIds(rows, only({ colors: ['U'] }))).toEqual([]);
+  expect(matchingIds(rows, colors('U'))).toEqual([]);
   expect(matchCount(rows, newFilters(null))).toBe(300);
-  expect(matchCount(rows, only({ colors: ['U'] }))).toBe(0);
+  expect(matchCount(rows, colors('U'))).toBe(0);
 });
 
 test('a list is named after its filters', () => {
-  expect(describe({ ...newFilters('pauper'), colors: ['U'], types: ['instant'] })).toBe(
+  expect(describe({ ...newFilters('pauper'), colorFields: [field('U')], types: ['instant'] })).toBe(
     'Pauper-legal blue instants',
   );
   expect(
     describe({
       formats: ['pioneer'],
       formatsLeftOut: [],
-      colors: ['W', 'U', 'B'],
-      colorsLeftOut: [],
+      colorFields: [field('W'), field('U'), field('B')],
       types: ['creature', 'sorcery'],
       typesLeftOut: [],
       typeLines: [[]],
       manaValues: [],
     }),
   ).toBe('Pioneer-legal white, blue or black creatures or sorceries');
+  expect(describe({ ...colors('UR', 'G'), types: ['instant'] })).toBe('Blue-red or green instants');
+  // An added field with nothing chosen says nothing
+  expect(describe(colors('UR', ''))).toBe('Blue-red cards');
   expect(describe({ ...newFilters('modern'), manaValues: [0, 1, 7] })).toBe(
     'Modern-legal cards, mana value 0, 1 or 7+',
   );
   expect(describe(newFilters(null))).toBe('Every card');
   expect(describe(only({ manaValues: [2] }))).toBe('Every card, mana value 2');
-  expect(describe(only({ colors: ['C'], types: ['artifact'] }))).toBe('Colorless artifacts');
+  expect(describe({ ...colors('C'), types: ['artifact'] })).toBe('Colorless artifacts');
   expect(describe({ ...newFilters('pauper'), typesLeftOut: ['creature', 'land'] })).toBe(
     'Pauper-legal noncreature, nonland cards',
   );
-  expect(describe(only({ colorsLeftOut: ['U'], typesLeftOut: ['land'] }))).toBe(
+  expect(describe({ ...colors(field('', 'U')), typesLeftOut: ['land'] })).toBe(
     'Nonblue, nonland cards',
   );
-  expect(describe(only({ colorsLeftOut: ['C'], types: ['artifact'] }))).toBe('Colored artifacts');
+  expect(describe({ ...colors(field('R', 'U')), typesLeftOut: ['land'] })).toBe(
+    'Red nonblue, nonland cards',
+  );
+  expect(describe({ ...colors('R'), typesLeftOut: ['land'] })).toBe('Red nonland cards');
+  expect(describe({ ...colors(field('', 'C')), types: ['artifact'] })).toBe('Colored artifacts');
   expect(describe(only({ formats: ['modern', 'pioneer', 'pauper'], types: ['land'] }))).toBe(
     'Modern-, Pioneer- or Pauper-legal lands',
   );
@@ -271,7 +307,7 @@ test('a list is named after its filters', () => {
 test('a name too long for its room leaves out the details that matter least', () => {
   const whiteOnes = {
     ...newFilters('pauper'),
-    colors: ['W' as const],
+    colorFields: [field('W')],
     types: ['creature' as const],
   };
   // Whole when it fits
@@ -293,8 +329,7 @@ test('a name too long for its room leaves out the details that matter least', ()
   const many = {
     formats: ['modern', 'pioneer', 'pauper'],
     formatsLeftOut: [],
-    colors: ['W', 'U', 'B'] as Color[],
-    colorsLeftOut: ['R'] as Color[],
+    colorFields: [field('W', 'R'), field('U', 'R'), field('B', 'R')],
     types: ['creature', 'sorcery'] as CardType[],
     typesLeftOut: ['land'] as CardType[],
     typeLines: [[]],
@@ -379,18 +414,12 @@ test('a type line field counts the words it can add, with the other filters', ()
   // No card is an Elf and a Goblin
   expect(elves.counts.get('Goblin')).toBeUndefined();
   // The other filters count, the other type lines don't
-  const red = typeLineWordCounts(
-    rows,
-    only({ colors: ['R'], typeLines: [[], ...lines('Elf')] }),
-    0,
-  );
+  const red = typeLineWordCounts(rows, { ...colors('R'), typeLines: [[], ...lines('Elf')] }, 0);
   expect(red.cards).toBe(1);
   expect(red.counts.get('Goblin')).toBe(1);
   expect(red.counts.get('Elf')).toBeUndefined();
   // Words chosen that no card has with the other filters
-  expect(typeLineWordCounts(rows, only({ colors: ['R'], typeLines: lines('Elf') }), 0).cards).toBe(
-    0,
-  );
+  expect(typeLineWordCounts(rows, { ...colors('R'), typeLines: lines('Elf') }, 0).cards).toBe(0);
 });
 
 test('Kindred is a card type', () => {
@@ -461,7 +490,7 @@ test('a list is named after its type lines, and keeps them longest', () => {
   expect(describe({ ...newFilters('pauper'), typeLines: lines('Elf'), types: ['creature'] })).toBe(
     'Pauper-legal Elf Creatures',
   );
-  expect(describe(only({ colors: ['G'], typeLines: lines('Legendary Elf', 'Goblin') }))).toBe(
+  expect(describe({ ...colors('G'), typeLines: lines('Legendary Elf', 'Goblin') })).toBe(
     'Green Legendary Elf or Goblin cards',
   );
   expect(describe(only({ typeLines: lines('Elf Warrior', 'Goblin', 'Snow') }))).toBe(
@@ -484,7 +513,7 @@ test('a list is named after its type lines, and keeps them longest', () => {
   );
   const goblins = {
     ...newFilters('pauper'),
-    colors: ['R' as const],
+    colorFields: [field('R')],
     typeLines: lines('Legendary Goblin'),
     types: ['creature' as const],
   };

@@ -5,7 +5,9 @@
 // A list's edit screen adds every card they match to the list,
 // which then keeps those cards: the filters aren't saved. Colors, types
 // and formats are each chosen or left out; a meta list picks its cards
-// by the same color and type rules.
+// by the same color and type rules. Colors and type lines take the cards
+// with all of a field's, and "+ Or" adds another field: blue-red, or
+// green.
 // No React and no browser storage in here, so it can be tested alone.
 
 import { formatLabel } from './cards';
@@ -40,25 +42,51 @@ export const TYPES = [
 export type CardType = (typeof TYPES)[number];
 
 /**
- * The colors a list takes: a card shows when it has any of `colors` -
- * or none is chosen - and none of `colorsLeftOut`. A card's own colors,
- * not its color identity: with blue and red chosen, blue cards, red
- * cards and cards that are both.
+ * The colors of one Colors field: a card fits it when it has every one
+ * of `colors` and none of `colorsLeftOut`, as a type line field takes
+ * the cards with all its words. A card's own colors, not its color
+ * identity: with blue and red chosen, the cards that are both, three-
+ * color ones too; leaving out white, black and green too makes it
+ * exactly blue-red.
  */
-export interface ColorChoice {
+export interface ColorField {
   colors: Color[];
   /** "Nonblue cards" leave out blue; colorless left out leaves colored cards */
   colorsLeftOut: Color[];
 }
 
 /**
- * The colors after the player taps one: each goes from neither to
- * chosen, to left out, and back to neither, as a type does (see
- * cycleType)
+ * The colors a list takes: a card shows when it fits any of the fields
+ * (see ColorField), "blue-red or green", or none has a color chosen or
+ * left out
  */
-export function cycleColor({ colors, colorsLeftOut }: ColorChoice, tapped: Color): ColorChoice {
+export interface ColorChoice {
+  /** The first field's is always there, empty or not; another is added by "+ Or" */
+  colorFields: ColorField[];
+}
+
+/** A Colors field with nothing chosen or left out: any color */
+export const ANY_COLOR: ColorField = { colors: [], colorsLeftOut: [] };
+
+/**
+ * A field's colors after the player taps one: each goes from neither to
+ * chosen, to left out, and back to neither, as a type does (see
+ * cycleType). Colorless chosen takes out the colors chosen, and a color
+ * chosen takes out colorless: no card is both.
+ */
+export function cycleColor({ colors, colorsLeftOut }: ColorField, tapped: Color): ColorField {
   const [chosen, leftOut] = cycle(COLORS, colors, colorsLeftOut, tapped);
-  return { colors: chosen, colorsLeftOut: leftOut };
+  const added = chosen.includes(tapped) && !colors.includes(tapped);
+  const other = (color: Color) => (tapped === 'C') !== (color === 'C');
+  return {
+    colors: added ? chosen.filter((color) => !other(color)) : chosen,
+    colorsLeftOut: leftOut,
+  };
+}
+
+/** Whether a Colors field has a color chosen or left out: an empty one counts for nothing */
+export function hasColorChoice({ colors, colorsLeftOut }: ColorField): boolean {
+  return colors.length > 0 || colorsLeftOut.length > 0;
 }
 
 /** A color left out, as Magic writes it: "nonblue", and "colored" for colorless */
@@ -339,11 +367,11 @@ export const MANA_VALUES = [0, 1, 2, 3, 4, 5, 6, 7];
 const MOST = MANA_VALUES[MANA_VALUES.length - 1];
 
 /**
- * What filters pick. For formats, colors, types and mana values, a card
- * shows when it has any of those chosen; none chosen lets every card
- * through. A card with a format, color or type left out never shows.
- * A card fits the type lines when it has every word of any one (see
- * TypeLineChoice).
+ * What filters pick. For formats, types and mana values, a card shows
+ * when it has any of those chosen; none chosen lets every card through.
+ * A card with a format or type left out never shows. A card fits the
+ * colors and the type lines when it fits any one of their fields (see
+ * ColorChoice and TypeLineChoice).
  */
 export interface Filters extends FormatChoice, ColorChoice, TypeChoice, TypeLineChoice {
   /** MOST is that or more */
@@ -355,8 +383,7 @@ export function newFilters(format: string | null): Filters {
   return {
     formats: format === null ? [] : [format],
     formatsLeftOut: [],
-    colors: [],
-    colorsLeftOut: [],
+    colorFields: [ANY_COLOR],
     types: [],
     typesLeftOut: [],
     typeLines: [[]],
@@ -371,7 +398,7 @@ export function matches(row: SearchRow, filters: Filters): boolean {
   return (
     anyOf(filters.formats, legal) &&
     !filters.formatsLeftOut.some(legal) &&
-    hasColors(colors, filters.colors, filters.colorsLeftOut) &&
+    hasColors(colors, filters.colorFields) &&
     hasTypes(typeLine, filters.types, filters.typesLeftOut) &&
     hasTypeLine(typeLine, filters.typeLines) &&
     anyOf(filters.manaValues, (value) => value === Math.min(manaValue, MOST))
@@ -380,16 +407,16 @@ export function matches(row: SearchRow, filters: Filters): boolean {
 
 /**
  * Whether a card of these colors, as Card's colors ("UR", "" when
- * colorless), has any of those chosen - or none is chosen - and none of
- * those left out
+ * colorless), fits any of the Colors fields - has every color one
+ * chooses and none it leaves out - or none has a color
  */
-export function hasColors(
-  colors: string,
-  chosen: readonly Color[],
-  leftOut: readonly Color[],
-): boolean {
+export function hasColors(colors: string, fields: readonly ColorField[]): boolean {
   const has = (color: Color) => (color === 'C' ? colors === '' : colors.includes(color));
-  return anyOf(chosen, has) && !leftOut.some(has);
+  const chosen = fields.filter(hasColorChoice);
+  return (
+    chosen.length === 0 ||
+    chosen.some((field) => field.colors.every(has) && !field.colorsLeftOut.some(has))
+  );
 }
 
 /**
@@ -453,9 +480,13 @@ const TYPE_PLURALS: Record<CardType, string> = {
 const LESS_DETAIL: ((filters: Filters) => Filters)[] = [
   (filters) => ({ ...filters, formatsLeftOut: [] }),
   (filters) => ({ ...filters, manaValues: [] }),
-  (filters) => ({ ...filters, colorsLeftOut: [], typesLeftOut: [] }),
+  (filters) => ({
+    ...filters,
+    colorFields: filters.colorFields.map((field) => ({ ...field, colorsLeftOut: [] })),
+    typesLeftOut: [],
+  }),
   (filters) => ({ ...filters, formats: [] }),
-  (filters) => ({ ...filters, colors: [] }),
+  (filters) => ({ ...filters, colorFields: [ANY_COLOR] }),
   (filters) => ({ ...filters, types: [] }),
   (filters) => ({ ...filters, typeLines: [[]] }),
 ];
@@ -504,31 +535,34 @@ function nameOf(filters: Filters, manaValue: string): string {
 }
 
 /**
- * What a list's cards are, as its name says it: "blue or red creatures",
- * "noncreature artifacts", "nonblue, nonland cards", "colorless
- * noncreature, nonland cards", "green Legendary Elf Creatures", "Elf
- * or Goblin Warrior cards", or just "cards". The colors and types left
- * out are written as Magic's rules text writes them, and the type lines
- * as it writes them before "cards" (see typeLineWords): "Elf", never
- * "Elves". After type line words the types take a capital too, as on
- * the card, so the name doesn't read "Legendary Aura enchantments".
- * A meta list has no type lines.
+ * What a list's cards are, as its name says it: "blue-red or green
+ * creatures", "noncreature artifacts", "nonblue, nonland cards",
+ * "colorless noncreature, nonland cards", "green Legendary Elf
+ * Creatures", "Elf or Goblin Warrior cards", or just "cards". The colors
+ * and types left out are written as Magic's rules text writes them, and
+ * the type lines as it writes them before "cards" (see typeLineWords):
+ * "Elf", never "Elves". After type line words the types take a capital
+ * too, as on the card, so the name doesn't read "Legendary Aura
+ * enchantments". A meta list has no type lines.
  */
 export function cardWords({
-  colors,
-  colorsLeftOut,
+  colorFields,
   types,
   typesLeftOut,
   typeLines = [],
 }: ColorChoice & TypeChoice & Partial<TypeLineChoice>): string {
+  const fields = colorFields.filter(hasColorChoice);
   const lines = joinOr(typeLines.filter((line) => line.length > 0).map(typeLineWords));
   const plural = (type: CardType) =>
     lines === '' ? TYPE_PLURALS[type] : capitalized(TYPE_PLURALS[type]);
+  const colorWords = joinOr(fields.map((field) => colorFieldWords(field, ' ')));
+  const typeWords = typesLeftOut.map((type) => `non${type}`).join(', ');
+  // The types left out go on from the colors left out, as one list:
+  // "nonblue, nonland cards", but "red nonland cards"
+  const leftOutLast = (fields.at(-1)?.colorsLeftOut.length ?? 0) > 0;
+  const between = colorWords !== '' && typeWords !== '' && leftOutLast ? ', ' : ' ';
   return [
-    joinOr(colors.map((color) => COLOR_NAMES[color])),
-    [...colorsLeftOut.map(colorLeftOutWord), ...typesLeftOut.map((type) => `non${type}`)].join(
-      ', ',
-    ),
+    [colorWords, typeWords].filter((part) => part !== '').join(between),
     lines,
     types.length === 0 ? 'cards' : joinOr(types.map(plural)),
   ]
@@ -537,18 +571,26 @@ export function cardWords({
 }
 
 /**
- * The colors chosen and left out, as their dropdown shows them: "Blue
- * or red", "Red, nonblue", or "Any" when there are none
+ * One Colors field's colors, those chosen joined as Magic players say a
+ * pair, "blue-red", then those left out after `between`: " " in a list's
+ * name ("red nonblue"), ", " in the field ("Red, nonblue")
  */
-export function colorsSummary({ colors, colorsLeftOut }: ColorChoice): string {
-  if (colors.length === 0 && colorsLeftOut.length === 0) return 'Any';
-  const words = [
-    joinOr(colors.map((color) => COLOR_NAMES[color])),
-    ...colorsLeftOut.map(colorLeftOutWord),
+function colorFieldWords({ colors, colorsLeftOut }: ColorField, between: string): string {
+  return [
+    colors.map((color) => COLOR_NAMES[color]).join('-'),
+    colorsLeftOut.map(colorLeftOutWord).join(', '),
   ]
     .filter((part) => part !== '')
-    .join(', ');
-  return capitalized(words);
+    .join(between);
+}
+
+/**
+ * One Colors field's colors chosen and left out, as it shows them:
+ * "Blue-red", "Red, nonblue", or "" when there are none (see
+ * ColorFields in Toggles.tsx for what the field shows then)
+ */
+export function colorsSummary(field: ColorField): string {
+  return capitalized(colorFieldWords(field, ', '));
 }
 
 /**
@@ -557,7 +599,7 @@ export function colorsSummary({ colors, colorsLeftOut }: ColorChoice): string {
  */
 export function typesSummary({ types, typesLeftOut }: TypeChoice): string {
   if (types.length === 0 && typesLeftOut.length === 0) return 'Any';
-  const words = cardWords({ colors: [], colorsLeftOut: [], types, typesLeftOut });
+  const words = cardWords({ colorFields: [], types, typesLeftOut });
   return capitalized(words);
 }
 

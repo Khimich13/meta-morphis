@@ -1,19 +1,24 @@
 // What chooses which cards a list takes, in the filters a list adds
 // cards by and on the meta list's: dropdowns for the formats, colors and
 // types, each chosen or left out (see Dropdown.tsx, which has the meta
-// list's format's and size's, and the mana values', too).
+// list's format's and size's, and the mana values', too). The colors
+// have a field for each set a card may have, as the type lines do (see
+// TypeLineFields.tsx).
 
 import { type ReactNode } from 'react';
 
 import {
+  ANY_COLOR,
   capitalized,
   type ColorChoice,
+  type ColorField,
   colorLeftOutWord,
   COLOR_NAMES,
   colorsSummary,
   COLORS,
   cycleColor,
   cycleType,
+  hasColorChoice,
   type TypeChoice,
   TYPES,
   typesSummary,
@@ -61,25 +66,93 @@ export function FormatToggles({
 }
 
 /**
- * The colors, in a dropdown that shows the ones chosen and left out
- * ("Red, nonblue"), a row for each with its mana symbol: "Nonblue" left
- * out, and "Colored" for colorless (see LeaveOut)
+ * The colors, a field for each set of them a card may have (see
+ * ColorChoice): one at first, a card having every color chosen in it,
+ * "Blue-red". "+ Or", across from the first field's name, adds another
+ * at the end, for cards of its colors instead: blue-red, or green. An
+ * added field has a Remove, and counts for nothing until a color is
+ * chosen or left out.
  */
-export function ColorToggles({
+export function ColorFields({
   choice,
   onChange,
 }: {
   choice: ColorChoice;
   onChange: (choice: ColorChoice) => void;
 }) {
+  const { colorFields } = choice;
+  const change = (fields: ColorField[]) => onChange({ colorFields: fields });
+  // Only once the last field has a color: another empty one would add nothing
+  const canAdd = hasColorChoice(colorFields[colorFields.length - 1]);
+  return (
+    <>
+      {colorFields.map((field, at) => {
+        const extra = at > 0;
+        const summary = colorsSummary(field);
+        return (
+          // By place: a field's open list closes anyway when another's
+          // Remove is tapped
+          <ColorToggles
+            key={at}
+            name={extra ? 'Or colors' : 'Colors'}
+            field={field}
+            summary={summary || (extra ? 'Choose colors' : 'Any')}
+            dim={extra && summary === ''}
+            action={
+              extra ? (
+                <button
+                  className="link"
+                  aria-label={`Remove the colors ${summary || 'with none chosen'}`}
+                  onClick={() => change(colorFields.filter((_, each) => each !== at))}
+                >
+                  Remove
+                </button>
+              ) : canAdd ? (
+                <button className="link" onClick={() => change([...colorFields, ANY_COLOR])}>
+                  + Or
+                </button>
+              ) : undefined
+            }
+            onChange={(changed) =>
+              change(colorFields.map((each, place) => (place === at ? changed : each)))
+            }
+          />
+        );
+      })}
+    </>
+  );
+}
+
+/**
+ * One Colors field, in a dropdown that shows the ones chosen and left out
+ * ("Blue-red, nonwhite"), a row for each with its mana symbol: "Nonblue"
+ * left out, and "Colored" for colorless (see LeaveOut)
+ */
+function ColorToggles({
+  name,
+  field,
+  summary,
+  dim,
+  action,
+  onChange,
+}: {
+  name: string;
+  field: ColorField;
+  summary: string;
+  dim: boolean;
+  action: ReactNode;
+  onChange: (field: ColorField) => void;
+}) {
   return (
     <LeaveOut
-      name="Colors"
-      summary={colorsSummary(choice)}
+      name={name}
+      summary={summary}
+      dim={dim}
+      action={action}
       values={COLORS}
-      chosen={choice.colors}
-      leftOut={choice.colorsLeftOut}
-      onTap={(color) => onChange(cycleColor(choice, color))}
+      chosen={field.colors}
+      leftOut={field.colorsLeftOut}
+      onTap={(color) => onChange(cycleColor(field, color))}
       label={(color, leftOut) =>
         capitalized(leftOut ? colorLeftOutWord(color) : COLOR_NAMES[color])
       }
@@ -130,6 +203,8 @@ export function TypeToggles({
 function LeaveOut<T extends string>({
   name,
   summary,
+  dim,
+  action,
   values,
   chosen,
   leftOut,
@@ -139,6 +214,10 @@ function LeaveOut<T extends string>({
 }: {
   name: string;
   summary: string;
+  /** The summary says nothing is chosen yet (see Dropdown) */
+  dim?: boolean;
+  /** A button at the end of the name's line, if any (see Dropdown) */
+  action?: ReactNode;
   values: readonly T[];
   chosen: readonly T[];
   leftOut: readonly T[];
@@ -149,7 +228,7 @@ function LeaveOut<T extends string>({
   icon?: (value: T) => ReactNode;
 }) {
   return (
-    <Dropdown name={name} summary={summary}>
+    <Dropdown name={name} summary={summary} dim={dim} action={action}>
       {() => (
         <>
           <p className="dropdown-hint">Tap again to leave one out</p>
