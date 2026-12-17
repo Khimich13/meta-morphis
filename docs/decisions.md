@@ -28,7 +28,7 @@ what has been done is in the commit history.
   on its release day, when Scryfall marks them legal.
 - **One search file for finding cards by what they are,** `search.json`:
   a short row for each card in `cards/`, with its colors, mana value,
-  front type line, the app's formats it is legal in, the day of its first
+  every face's type line, the app's formats it is legal in, the day of its first
   printing, EDHREC's rank, and each format's rank and share of decks for
   every card played there. The filters that add cards to the player's
   lists pick and order cards by these, and the names entered are found
@@ -39,7 +39,12 @@ what has been done is in the commit history.
   on 32,000 cards: 4.8 MB, 1.5 MB as GitHub Pages sends
   it compressed (2026-12-01), most of it the oracle ids, which stay, as
   progress is kept by them. A card's colors are its own, not its color
-  identity, and a double-faced card's are its front's.
+  identity, and a double-faced card's are its front's. Its types are its
+  front's too, as it is in hand: Emeria's Call, "Sorcery // Land", is a
+  sorcery. The Type line filter finds a word on any face, so "Adventure"
+  finds the Adventure cards and a back's creature type its card: the
+  file had only the front's type line until 2026-12-17, and no filter
+  could find them (20 KB more, 5 KB compressed, for 847 cards).
 - **The data refreshes once a day.** A home computer counts the
   decklists at 8 pm Eastern, 01:00 UTC, just after mtgo.com's day ends,
   and sends the counts (below), which starts a run on GitHub Actions at

@@ -264,7 +264,10 @@ class ExportCard(TypedDict):
     # Scryfall's mana value: both halves added up on a split card, the
     # front's on a double-faced card. Written 3, not 3.0.
     mana_value: float
-    # The front's whole type line: "Legendary Creature — Goblin Warrior"
+    # Every face's whole type line, joined by " // " as Scryfall joins
+    # them: "Legendary Creature — Goblin Warrior", "Creature — Giant //
+    # Instant — Adventure". The Type line filter finds a word on any face
+    # (Adventure, a back's Werewolf); the Types filter reads the front's.
     type_line: str
     # The formats of FORMATS it is legal in, in that order
     legal_in: list[str]
@@ -764,7 +767,7 @@ def build_card(
         "creature_type": creature_type(card, symbols) if measured else None,
         "colors": own_colors(faces[0]),
         "mana_value": mana_value,
-        "type_line": faces[0].type_line,
+        "type_line": " // ".join(face.type_line for face in faces),
         "legal_in": legal_in(card),
         "first_printed": card.first_printed,
         "edhrec_rank": edhrec_rank(card),

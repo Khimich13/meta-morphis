@@ -99,8 +99,8 @@ def test_a_card_has_what_filters_pick_it_by() -> None:
     assert {key: built[key] for key in FILTER_FIELDS} == {
         "colors": "UR",
         "mana_value": 4,
-        # The front's
-        "type_line": "Instant",
+        # Every face's
+        "type_line": "Instant // Instant",
         # Only those the app teaches, in their order
         "legal_in": ["modern", "commander"],
         "first_printed": "2001-06-04",
@@ -121,7 +121,7 @@ FILTER_FIELDS = [
 ]
 
 
-def test_a_double_faced_card_is_filtered_by_its_front() -> None:
+def test_a_double_faced_card_is_filtered_by_its_front_and_every_type_line() -> None:
     card = Card.from_raw(
         {
             **_raw("Westvale Abbey // Ormendahl, Profane Prince", oracle_id="abbey"),
@@ -148,7 +148,7 @@ def test_a_double_faced_card_is_filtered_by_its_front() -> None:
     assert (built["colors"], built["mana_value"], built["type_line"]) == (
         "",
         0,
-        "Land",
+        "Land // Legendary Creature — Demon",
     )
 
 

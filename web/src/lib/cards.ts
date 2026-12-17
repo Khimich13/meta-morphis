@@ -256,7 +256,12 @@ export interface Card {
   colors: string;
   /** Both halves added up on a split card, the front's on a double-faced card */
   mana_value: number;
-  /** The front's whole type line: "Legendary Creature — Goblin Warrior" */
+  /**
+   * Every face's whole type line, joined by " // ": "Legendary Creature —
+   * Goblin Warrior", "Creature — Giant // Instant — Adventure". The Type
+   * line filter finds a word on any face; the Types filter reads the
+   * front's (see filters.ts).
+   */
   type_line: string;
   /** The formats it is legal in, of those the app teaches */
   legal_in: string[];

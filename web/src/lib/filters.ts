@@ -472,10 +472,13 @@ export function hasColors(colors: string, fields: readonly ColorField[]): boolea
  * Whether a card of this type line fits any of the Types fields - has
  * every type one chooses and none it leaves out - or none has a type.
  * Its types are the words before the front's dash: a "Legendary
- * Artifact Creature" is an artifact and a creature.
+ * Artifact Creature" is an artifact and a creature. The front's only,
+ * as the card is in hand: Emeria's Call, "Sorcery // Land", is a
+ * sorcery, and an Adventure card a creature.
  */
 export function hasTypes(typeLine: string, fields: readonly TypeField[]): boolean {
-  const words = typeLine.split('—')[0].toLowerCase().split(/\s+/);
+  const front = typeLine.split(' // ')[0];
+  const words = front.split('—')[0].toLowerCase().split(/\s+/);
   const has = (type: CardType) => words.includes(type);
   const chosen = fields.filter(hasTypeChoice);
   return (

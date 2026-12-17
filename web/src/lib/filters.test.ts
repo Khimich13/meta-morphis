@@ -174,6 +174,18 @@ test('a card shows when it fits any of the Types fields', () => {
   expect(matches(row('Ornithopter', { typeLine: 'Artifact' }), only(types('')))).toBe(true);
 });
 
+test("a card's types are its front's, as it is in hand", () => {
+  // A spell with a land on its back isn't a land
+  const call = row("Emeria's Call", { typeLine: 'Sorcery // Land' });
+  expect(matches(call, only(types('sorcery')))).toBe(true);
+  expect(matches(call, only(types('land')))).toBe(false);
+  expect(matches(call, only(types(typeField('', 'land'))))).toBe(true);
+  // An Adventure card is a creature, not an instant
+  const giant = row('Bonecrusher Giant', { typeLine: 'Creature — Giant // Instant — Adventure' });
+  expect(matches(giant, only(types('creature')))).toBe(true);
+  expect(matches(giant, only(types('instant')))).toBe(false);
+});
+
 test('a card with a type left out never shows', () => {
   const noncreature = only(types(typeField('artifact', 'creature')));
   const myr = row('Myr Enforcer', { typeLine: 'Artifact Creature — Myr' });
@@ -414,6 +426,8 @@ test('a card shows when it has every word of a type line chosen, on any face', (
     typeLine: 'Creature — Human Wizard // Creature — Human Insect',
   });
   expect(matches(turned, only({ typeLines: lines('Insect') }))).toBe(true);
+  const giant = row('Bonecrusher Giant', { typeLine: 'Creature — Giant // Instant — Adventure' });
+  expect(matches(giant, only({ typeLines: lines('Adventure') }))).toBe(true);
   expect(matches(row('Opt'), elves)).toBe(false);
   // Only as the type line has it: a changeling isn't counted an Elf
   expect(matches(row('Changeling Outcast', { typeLine: 'Creature — Shapeshifter' }), elves)).toBe(
