@@ -53,8 +53,12 @@ MELD_PLANESWALKER_ART_BOX = (0.050, 0.095, 0.912, 0.382)
 # artwork runs to the card's sides too, under a black border: Scryfall
 # cuts it at the usual box on The Hobbit Eternal's eight, as wide as the
 # card on Flubs, the Fool and Mesmeric Sliver, all looked at on
-# 2026-12-17. A planeswalker's box spans the card in the same way at its
-# own top and height (art_box_across).
+# 2026-12-17. An Attraction's artwork, in Unfinity's frame, runs to the
+# card's sides as well, from behind the title bar down to the type line:
+# Scryfall cuts it at the usual box, which lines up with nothing on the
+# card. This box spans the artwork on all 22 shown, its bottom just above
+# the type line, looked at on 2026-12-17. A planeswalker's box spans the
+# card in the same way at its own top and height (art_box_across).
 BORDERLESS_ART_BOX = (0.0, 0.114, 1.0, 0.439)
 # An aftermath card's first half, upright on the card's top half: the
 # usual artwork's top, half as tall. Measured on 2026-12-16 on the 27
@@ -176,10 +180,12 @@ def art_box(card: Card) -> list[float] | None:
 
 def art_runs_to_sides(card: Card) -> bool:
     """A printing in the modern frame whose artwork runs out to the card's
-    sides: a borderless or extended-art one"""
+    sides: a borderless or extended-art one, or an Attraction"""
     effects = card.raw.get("frame_effects") or []
     return card.frame == "2015" and (
-        card.raw.get("border_color") == "borderless" or "extendedart" in effects
+        card.raw.get("border_color") == "borderless"
+        or "extendedart" in effects
+        or "Attraction" in card.type_line
     )
 
 
@@ -194,7 +200,8 @@ def art_box_across(
 def art_past_crop(card: Card) -> bool:
     """Whether the card's art box runs out past Scryfall's art crop, so
     the app cuts its artwork from the large picture: a melded card's, or
-    one as wide as the card (art_runs_to_sides) but a saga's"""
+    one as wide as the card (art_runs_to_sides: a borderless,
+    extended-art or Attraction printing) but a saga's"""
     box = art_box(card)
     across = box is not None and box[0] == 0.0 and box[2] == 1.0
     return is_meld_result(card) or across

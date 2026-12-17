@@ -191,6 +191,19 @@ def test_art_box_of_a_borderless_card_runs_to_its_sides() -> None:
     assert not art_past_crop(Card.from_raw(_raw("Card", type_line="Creature")))
 
 
+def test_art_box_of_an_attraction_runs_to_its_sides() -> None:
+    attraction = Card.from_raw(
+        _raw(
+            "Information Booth",
+            border_color="black",
+            set_type="funny",
+            type_line="Artifact — Attraction",
+        )
+    )
+    assert art_box(attraction) == [0.0, 0.114, 1.0, 0.439]
+    assert art_past_crop(attraction)
+
+
 def test_art_box_of_an_extended_art_card_runs_to_its_sides() -> None:
     extended = Card.from_raw(
         _raw(

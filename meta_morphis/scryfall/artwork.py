@@ -145,8 +145,10 @@ def keeps_art_box(printing: dict[str, Any]) -> bool:
     and the card's buttons go in its corner (#90). Matched on every card
     shown of each kind, on 2026-12-15 and 2026-12-16:
     - a joke set's printing in the black-bordered modern frame: Unfinity's
-      cards, Attractions too, whose artwork fills the card's top half but
-      is cut at the usual box, and its four showcase ones.
+      cards and its four showcase ones. Its Attractions' artwork fills the
+      card's top half but is cut at the usual box: art_box gives them a
+      box as wide as the card (card_layout.art_runs_to_sides) and the app
+      cuts their artwork from the large picture.
     - the "future" frame, whose own boxes art_box knows.
     - a borderless printing, from twenty sets, or an extended-art one,
       from three: art_box gives them a box as wide as the card
