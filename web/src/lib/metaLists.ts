@@ -1,7 +1,7 @@
 // A format's lists of most played cards: its file has every card its
 // decks play, the most played first, and a list takes the first 50, 100
-// or 200 of them that are of the colors and types the player chose,
-// and of none of those left out, by the filters' rules (see filters.ts).
+// or 200 of them that fit the Colors and Types fields the player chose,
+// by the filters' rules (see filters.ts).
 // Worked out here from the file, so another choice needs no download
 // and works offline at once.
 // No React and no browser storage in here, so it can be tested alone.
@@ -16,6 +16,7 @@ import {
   hasColors,
   hasTypes,
   type TypeChoice,
+  type TypeField,
   TYPES,
 } from './filters';
 
@@ -37,8 +38,7 @@ export interface MetaChoice extends ColorChoice, TypeChoice {
 export const FIRST_CHOICE: MetaChoice = {
   size: 50,
   colorFields: [ANY_COLOR],
-  types: [],
-  typesLeftOut: ['land'],
+  typeFields: [{ types: [], typesLeftOut: ['land'] }],
 };
 
 /**
@@ -49,8 +49,7 @@ export function metaCards(cards: readonly Card[], choice: MetaChoice): Card[] {
   return cards
     .filter(
       (card) =>
-        hasColors(card.colors, choice.colorFields) &&
-        hasTypes(card.type_line, choice.types, choice.typesLeftOut),
+        hasColors(card.colors, choice.colorFields) && hasTypes(card.type_line, choice.typeFields),
     )
     .slice(0, choice.size);
 }
@@ -71,21 +70,21 @@ export function readMetaChoice(saved: unknown): MetaChoice {
   if (typeof saved !== 'object' || saved === null) return FIRST_CHOICE;
   const fields = saved as Record<string, unknown>;
   const size = META_SIZES.find((each) => each === fields.size);
-  const savedFields = Array.isArray(fields.colorFields) ? (fields.colorFields as unknown[]) : [];
-  const colorFields = savedFields.flatMap((field) => readColorField(field) ?? []);
-  const types = known(TYPES, fields.types);
-  const typesLeftOut = known(TYPES, fields.typesLeftOut);
-  if (
-    size === undefined ||
-    // The first is always there; one that can't be read spoils them all
-    savedFields.length === 0 ||
-    colorFields.length < savedFields.length ||
-    types === null ||
-    typesLeftOut === null
-  ) {
-    return FIRST_CHOICE;
-  }
-  return { size, colorFields, types, typesLeftOut };
+  const colorFields = readFields(fields.colorFields, readColorField);
+  const typeFields = readFields(fields.typeFields, readTypeField);
+  if (size === undefined || colorFields === null || typeFields === null) return FIRST_CHOICE;
+  return { size, colorFields, typeFields };
+}
+
+/**
+ * The Colors or Types fields saved in a choice, or null if they hold
+ * something else. The first is always there; one that can't be read
+ * spoils them all.
+ */
+function readFields<F>(saved: unknown, read: (field: unknown) => F | null): F[] | null {
+  if (!Array.isArray(saved) || saved.length === 0) return null;
+  const fields = saved.map(read);
+  return fields.every((field) => field !== null) ? fields : null;
 }
 
 /** A Colors field saved in a choice, or null if it holds something else */
@@ -95,6 +94,15 @@ function readColorField(saved: unknown): ColorField | null {
   const colors = known(COLORS, fields.colors);
   const colorsLeftOut = known(COLORS, fields.colorsLeftOut);
   return colors === null || colorsLeftOut === null ? null : { colors, colorsLeftOut };
+}
+
+/** A Types field saved in a choice, or null if it holds something else */
+function readTypeField(saved: unknown): TypeField | null {
+  if (typeof saved !== 'object' || saved === null) return null;
+  const fields = saved as Record<string, unknown>;
+  const types = known(TYPES, fields.types);
+  const typesLeftOut = known(TYPES, fields.typesLeftOut);
+  return types === null || typesLeftOut === null ? null : { types, typesLeftOut };
 }
 
 /** The values of `all` a saved array holds, in the order of `all`; null if it holds anything else */

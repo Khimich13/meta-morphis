@@ -2,23 +2,24 @@
 // cards by and on the meta list's: dropdowns for the formats, colors and
 // types, each chosen or left out (see Dropdown.tsx, which has the meta
 // list's format's and size's, and the mana values', too). The colors
-// have a field for each set a card may have, as the type lines do (see
-// TypeLineFields.tsx).
+// and the types have a field for each set a card may have, as the type
+// lines do (see TypeLineFields.tsx).
 
-import { type ReactNode } from 'react';
+import { Fragment, type ReactNode } from 'react';
 
 import {
   ANY_COLOR,
   capitalized,
   type ColorChoice,
-  type ColorField,
   colorLeftOutWord,
   COLOR_NAMES,
   colorsSummary,
   COLORS,
   cycleColor,
   cycleType,
+  ANY_TYPE,
   hasColorChoice,
+  hasTypeChoice,
   type TypeChoice,
   TYPES,
   typesSummary,
@@ -67,11 +68,8 @@ export function FormatToggles({
 
 /**
  * The colors, a field for each set of them a card may have (see
- * ColorChoice): one at first, a card having every color chosen in it,
- * "Blue-red". "+ Or", across from the first field's name, adds another
- * at the end, for cards of its colors instead: blue-red, or green. An
- * added field has a Remove, and counts for nothing until a color is
- * chosen or left out.
+ * ColorChoice and OrFields): a card has every color chosen in one,
+ * "Blue-red"
  */
 export function ColorFields({
   choice,
@@ -80,90 +78,35 @@ export function ColorFields({
   choice: ColorChoice;
   onChange: (choice: ColorChoice) => void;
 }) {
-  const { colorFields } = choice;
-  const change = (fields: ColorField[]) => onChange({ colorFields: fields });
-  // Only once the last field has a color: another empty one would add nothing
-  const canAdd = hasColorChoice(colorFields[colorFields.length - 1]);
   return (
-    <>
-      {colorFields.map((field, at) => {
-        const extra = at > 0;
-        const summary = colorsSummary(field);
-        return (
-          // By place: a field's open list closes anyway when another's
-          // Remove is tapped
-          <ColorToggles
-            key={at}
-            name={extra ? 'Or colors' : 'Colors'}
-            field={field}
-            summary={summary || (extra ? 'Choose colors' : 'Any')}
-            dim={extra && summary === ''}
-            action={
-              extra ? (
-                <button
-                  className="link"
-                  aria-label={`Remove the colors ${summary || 'with none chosen'}`}
-                  onClick={() => change(colorFields.filter((_, each) => each !== at))}
-                >
-                  Remove
-                </button>
-              ) : canAdd ? (
-                <button className="link" onClick={() => change([...colorFields, ANY_COLOR])}>
-                  + Or
-                </button>
-              ) : undefined
-            }
-            onChange={(changed) =>
-              change(colorFields.map((each, place) => (place === at ? changed : each)))
-            }
-          />
-        );
-      })}
-    </>
-  );
-}
-
-/**
- * One Colors field, in a dropdown that shows the ones chosen and left out
- * ("Blue-red, nonwhite"), a row for each with its mana symbol: "Nonblue"
- * left out, and "Colored" for colorless (see LeaveOut)
- */
-function ColorToggles({
-  name,
-  field,
-  summary,
-  dim,
-  action,
-  onChange,
-}: {
-  name: string;
-  field: ColorField;
-  summary: string;
-  dim: boolean;
-  action: ReactNode;
-  onChange: (field: ColorField) => void;
-}) {
-  return (
-    <LeaveOut
-      name={name}
-      summary={summary}
-      dim={dim}
-      action={action}
-      values={COLORS}
-      chosen={field.colors}
-      leftOut={field.colorsLeftOut}
-      onTap={(color) => onChange(cycleColor(field, color))}
-      label={(color, leftOut) =>
-        capitalized(leftOut ? colorLeftOutWord(color) : COLOR_NAMES[color])
-      }
-      icon={(color) => (
-        <img
-          className="mana-symbol"
-          src={symbolUrl(color)}
-          // The row's words name it
-          alt=""
-          // Lets the saved copy of the picture be used, as for card pictures
-          crossOrigin="anonymous"
+    <OrFields
+      name="Colors"
+      noun="colors"
+      fields={choice.colorFields}
+      any={ANY_COLOR}
+      hasChoice={hasColorChoice}
+      summary={colorsSummary}
+      onChange={(colorFields) => onChange({ colorFields })}
+      field={(field, frame, change) => (
+        <LeaveOut
+          {...frame}
+          values={COLORS}
+          chosen={field.colors}
+          leftOut={field.colorsLeftOut}
+          onTap={(color) => change(cycleColor(field, color))}
+          label={(color, leftOut) =>
+            capitalized(leftOut ? colorLeftOutWord(color) : COLOR_NAMES[color])
+          }
+          icon={(color) => (
+            <img
+              className="mana-symbol"
+              src={symbolUrl(color)}
+              // The row's words name it
+              alt=""
+              // Lets the saved copy of the picture be used, as for card pictures
+              crossOrigin="anonymous"
+            />
+          )}
         />
       )}
     />
@@ -171,11 +114,11 @@ function ColorToggles({
 }
 
 /**
- * The card types, in a dropdown that shows the ones chosen and left out
- * ("Noncreature artifacts"), a row for each: "Noncreature" left out (see
- * LeaveOut)
+ * The card types, a field for each set of them a card may have (see
+ * TypeChoice and OrFields): a card's front has every type chosen in one,
+ * "Artifact creatures", and none left out, "Noncreature artifacts"
  */
-export function TypeToggles({
+export function TypeFields({
   choice,
   onChange,
 }: {
@@ -183,15 +126,104 @@ export function TypeToggles({
   onChange: (choice: TypeChoice) => void;
 }) {
   return (
-    <LeaveOut
+    <OrFields
       name="Types"
-      summary={typesSummary(choice)}
-      values={TYPES}
-      chosen={choice.types}
-      leftOut={choice.typesLeftOut}
-      onTap={(type) => onChange(cycleType(choice, type))}
-      label={(type, leftOut) => capitalized(leftOut ? `non${type}` : type)}
+      noun="types"
+      fields={choice.typeFields}
+      any={ANY_TYPE}
+      hasChoice={hasTypeChoice}
+      summary={typesSummary}
+      onChange={(typeFields) => onChange({ typeFields })}
+      field={(field, frame, change) => (
+        <LeaveOut
+          {...frame}
+          values={TYPES}
+          chosen={field.types}
+          leftOut={field.typesLeftOut}
+          onTap={(type) => change(cycleType(field, type))}
+          label={(type, leftOut) => capitalized(leftOut ? `non${type}` : type)}
+        />
+      )}
     />
+  );
+}
+
+/** What OrFields gives each field's dropdown: its name's line and its summary */
+interface FieldFrame {
+  name: string;
+  summary: string;
+  dim: boolean;
+  action: ReactNode;
+}
+
+/**
+ * A field for each set of colors or types a card may have, as the type
+ * lines have (see TypeLineFields.tsx): one at first, a card fitting it
+ * when it has all of its choice. "+ Or", across from the first field's
+ * name, adds another at the end, for cards that fit it instead: blue-red,
+ * or green. An added field has a Remove, and counts for nothing until
+ * something is chosen or left out in it.
+ */
+function OrFields<F>({
+  name,
+  noun,
+  fields,
+  any,
+  hasChoice,
+  summary,
+  onChange,
+  field,
+}: {
+  /** The first field's: "Colors"; an added one's is "Or colors" */
+  name: string;
+  /** What is chosen, as the words about an added field say it: "colors" */
+  noun: string;
+  fields: readonly F[];
+  /** A field with nothing chosen or left out, as "+ Or" adds it */
+  any: F;
+  hasChoice: (field: F) => boolean;
+  /** A field's choice in words, "" when it has none */
+  summary: (field: F) => string;
+  onChange: (fields: F[]) => void;
+  /** One field's dropdown, given its frame and a way to change it */
+  field: (field: F, frame: FieldFrame, onChange: (changed: F) => void) => ReactNode;
+}) {
+  // Only once the last field has a choice: another empty one would add nothing
+  const canAdd = hasChoice(fields[fields.length - 1]);
+  return (
+    <>
+      {fields.map((each, at) => {
+        const extra = at > 0;
+        const words = summary(each);
+        const frame: FieldFrame = {
+          name: extra ? `Or ${noun}` : name,
+          summary: words || (extra ? `Choose ${noun}` : 'Any'),
+          dim: extra && words === '',
+          action: extra ? (
+            <button
+              className="link"
+              aria-label={`Remove the ${noun} ${words || 'with none chosen'}`}
+              onClick={() => onChange(fields.filter((_, place) => place !== at))}
+            >
+              Remove
+            </button>
+          ) : canAdd ? (
+            <button className="link" onClick={() => onChange([...fields, any])}>
+              + Or
+            </button>
+          ) : undefined,
+        };
+        return (
+          // By place: a field's open list closes anyway when another's
+          // Remove is tapped
+          <Fragment key={at}>
+            {field(each, frame, (changed) =>
+              onChange(fields.map((other, place) => (place === at ? changed : other))),
+            )}
+          </Fragment>
+        );
+      })}
+    </>
   );
 }
 

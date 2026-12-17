@@ -12,7 +12,7 @@ import { META_SIZES, type MetaChoice, metaCards, metaListName } from '../lib/met
 import { OPTION_COUNT } from '../lib/questionKinds';
 import { PickOne } from './Dropdown';
 import './MetaFields.css';
-import { ColorFields, TypeToggles } from './Toggles';
+import { ColorFields, TypeFields } from './Toggles';
 
 /** The cards a choice takes, as the card list shows them before they are learned */
 export interface MetaPreview {
@@ -73,7 +73,7 @@ export default function MetaFields({
         show={(size) => String(size)}
       />
       <ColorFields choice={choice} onChange={(colors) => setChoice({ ...choice, ...colors })} />
-      <TypeToggles choice={choice} onChange={(types) => setChoice({ ...choice, ...types })} />
+      <TypeFields choice={choice} onChange={(types) => setChoice({ ...choice, ...types })} />
 
       <p role="status">
         <Found format={format} choice={choice} failed={loaded.failed} count={count} />

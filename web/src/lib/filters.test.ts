@@ -1,7 +1,6 @@
 import { expect, test } from 'vitest';
 
 import {
-  type CardType,
   type Color,
   type ColorField,
   colorsSummary,
@@ -23,6 +22,7 @@ import {
   typeLineWordCounts,
   typeLineWords,
   typeLineWordsOf,
+  type TypeField,
   TYPES,
   typesSummary,
 } from './filters';
@@ -54,6 +54,17 @@ function only(filters: Partial<Filters>): Filters {
 /** A Colors field, its colors as the search file writes them: field('R', 'U') is red, nonblue */
 function field(colors: string, leftOut = ''): ColorField {
   return { colors: [...colors] as Color[], colorsLeftOut: [...leftOut] as Color[] };
+}
+
+/** A Types field, its types by name: typeField('artifact', 'creature') is noncreature artifacts */
+function typeField(chosen: string, leftOut = ''): TypeField {
+  const read = (words: string) => TYPES.filter((type) => words.split(' ').includes(type));
+  return { types: read(chosen), typesLeftOut: read(leftOut) };
+}
+
+/** These Types fields: types('artifact creature', 'land') is artifact creatures, or lands */
+function types(...fields: (string | TypeField)[]): Pick<Filters, 'typeFields'> {
+  return { typeFields: fields.map((each) => (typeof each === 'string' ? typeField(each) : each)) };
 }
 
 /** Filters with these Colors fields and nothing else: colors('UR', 'G') is blue-red, or green */
@@ -136,48 +147,66 @@ test('colorless takes only cards with no color', () => {
   expect(matches(row('Opt', { colors: 'U' }), colors('C', 'U'))).toBe(true);
 });
 
-test("a card shows when its front has any chosen type, before the type line's dash", () => {
-  const filters = only({ types: ['creature'] });
-  expect(matches(row('Myr Enforcer', { typeLine: 'Artifact Creature — Myr' }), filters)).toBe(true);
+test("a card shows when its front has every type chosen in a field, before the type line's dash", () => {
+  const myr = row('Myr Enforcer', { typeLine: 'Artifact Creature — Myr' });
+  expect(matches(myr, only(types('creature')))).toBe(true);
+  expect(matches(myr, only(types('artifact')))).toBe(true);
+  expect(matches(myr, only(types('artifact creature')))).toBe(true);
   expect(
-    matches(
-      row('Myr Enforcer', { typeLine: 'Artifact Creature — Myr' }),
-      only({ types: ['artifact'] }),
-    ),
-  ).toBe(true);
-  expect(matches(row('Opt'), filters)).toBe(false);
-  // A creature type isn't a card type, though Land is the name of one
-  expect(
-    matches(row('Tarmogoyf', { typeLine: 'Creature — Lhurgoyf' }), only({ types: ['land'] })),
+    matches(row('Ornithopter', { typeLine: 'Artifact' }), only(types('artifact creature'))),
   ).toBe(false);
+  expect(matches(row('Opt'), only(types('creature')))).toBe(false);
+  // A creature type isn't a card type, though Land is the name of one
+  expect(matches(row('Tarmogoyf', { typeLine: 'Creature — Lhurgoyf' }), only(types('land')))).toBe(
+    false,
+  );
+});
+
+test('a card shows when it fits any of the Types fields', () => {
+  const instantsOrSorceries = only(types('instant', 'sorcery'));
+  expect(matches(row('Opt'), instantsOrSorceries)).toBe(true);
+  expect(matches(row('Duress', { typeLine: 'Sorcery' }), instantsOrSorceries)).toBe(true);
+  expect(matches(row('Ornithopter', { typeLine: 'Artifact' }), instantsOrSorceries)).toBe(false);
+  // An added field with nothing chosen counts for nothing
+  expect(matches(row('Ornithopter', { typeLine: 'Artifact' }), only(types('instant', '')))).toBe(
+    false,
+  );
+  expect(matches(row('Ornithopter', { typeLine: 'Artifact' }), only(types('')))).toBe(true);
 });
 
 test('a card with a type left out never shows', () => {
-  const noncreature = only({ types: ['artifact'], typesLeftOut: ['creature'] });
+  const noncreature = only(types(typeField('artifact', 'creature')));
   const myr = row('Myr Enforcer', { typeLine: 'Artifact Creature — Myr' });
   expect(matches(myr, noncreature)).toBe(false);
   expect(matches(row('Prophetic Prism', { typeLine: 'Artifact' }), noncreature)).toBe(true);
   // With no type chosen, every other card shows
-  expect(matches(row('Opt'), only({ typesLeftOut: ['creature'] }))).toBe(true);
-  expect(matches(myr, only({ typesLeftOut: ['creature'] }))).toBe(false);
+  expect(matches(row('Opt'), only(types(typeField('', 'creature'))))).toBe(true);
+  expect(matches(myr, only(types(typeField('', 'creature'))))).toBe(false);
 });
 
 test('tapping a type chooses it, then leaves it out, then neither', () => {
-  const none = { types: [], typesLeftOut: [] };
+  const none = typeField('');
   const chosen = cycleType(none, 'land');
-  expect(chosen).toEqual({ types: ['land'], typesLeftOut: [] });
+  expect(chosen).toEqual(typeField('land'));
   const leftOut = cycleType(chosen, 'land');
-  expect(leftOut).toEqual({ types: [], typesLeftOut: ['land'] });
+  expect(leftOut).toEqual(typeField('', 'land'));
   expect(cycleType(leftOut, 'land')).toEqual(none);
   // In the order of the types, whatever order they were tapped in
-  expect(cycleType({ types: ['land'], typesLeftOut: [] }, 'creature')).toEqual({
-    types: ['creature', 'land'],
-    typesLeftOut: [],
-  });
-  expect(cycleType({ types: ['creature'], typesLeftOut: ['land'] }, 'creature')).toEqual({
-    types: [],
-    typesLeftOut: ['creature', 'land'],
-  });
+  expect(cycleType(typeField('land'), 'creature')).toEqual(typeField('creature land'));
+  expect(cycleType(typeField('creature', 'land'), 'creature')).toEqual(
+    typeField('', 'creature land'),
+  );
+});
+
+test('no card is an instant or a sorcery and of another type, so choosing one takes out the other', () => {
+  expect(cycleType(typeField('artifact creature'), 'instant')).toEqual(typeField('instant'));
+  expect(cycleType(typeField('instant'), 'sorcery')).toEqual(typeField('sorcery'));
+  expect(cycleType(typeField('sorcery'), 'land')).toEqual(typeField('land'));
+  // But Kindred: "Kindred Instant — Elf"
+  expect(cycleType(typeField('kindred'), 'instant')).toEqual(typeField('instant kindred'));
+  expect(cycleType(typeField('instant'), 'kindred')).toEqual(typeField('instant kindred'));
+  // Left out, they can stay together: an instant is noncreature
+  expect(cycleType(typeField('', 'creature'), 'instant')).toEqual(typeField('instant', 'creature'));
 });
 
 test('a card with a color left out never shows', () => {
@@ -222,17 +251,14 @@ test('a Colors field sums up the colors chosen and left out', () => {
   expect(colorsSummary(field('', 'C'))).toBe('Colored');
 });
 
-test('the types dropdown sums up the types chosen', () => {
-  expect(typesSummary({ types: [], typesLeftOut: [] })).toBe('Any');
-  expect(typesSummary({ types: ['instant', 'sorcery'], typesLeftOut: [] })).toBe(
-    'Instants or sorceries',
-  );
-  expect(typesSummary({ types: ['artifact'], typesLeftOut: ['creature'] })).toBe(
-    'Noncreature artifacts',
-  );
-  expect(typesSummary({ types: [], typesLeftOut: ['creature', 'land'] })).toBe(
-    'Noncreature, nonland cards',
-  );
+test('a Types field sums up the types chosen and left out', () => {
+  expect(typesSummary(typeField(''))).toBe('');
+  expect(typesSummary(typeField('instant'))).toBe('Instants');
+  // In the order a type line has them
+  expect(typesSummary(typeField('creature artifact'))).toBe('Artifact creatures');
+  expect(typesSummary(typeField('instant kindred'))).toBe('Kindred instants');
+  expect(typesSummary(typeField('artifact', 'creature'))).toBe('Noncreature artifacts');
+  expect(typesSummary(typeField('', 'creature land'))).toBe('Noncreature, nonland cards');
 });
 
 test('the mana value dropdown sums up the values chosen, the last as "or more"', () => {
@@ -259,21 +285,28 @@ test('every match is added, in the order given, and the count is of them all', (
 });
 
 test('a list is named after its filters', () => {
-  expect(describe({ ...newFilters('pauper'), colorFields: [field('U')], types: ['instant'] })).toBe(
-    'Pauper-legal blue instants',
-  );
+  expect(
+    describe({ ...newFilters('pauper'), colorFields: [field('U')], ...types('instant') }),
+  ).toBe('Pauper-legal blue instants');
   expect(
     describe({
       formats: ['pioneer'],
       formatsLeftOut: [],
       colorFields: [field('W'), field('U'), field('B')],
-      types: ['creature', 'sorcery'],
-      typesLeftOut: [],
+      ...types('creature', 'sorcery'),
       typeLines: [[]],
       manaValues: [],
     }),
   ).toBe('Pioneer-legal white, blue or black creatures or sorceries');
-  expect(describe({ ...colors('UR', 'G'), types: ['instant'] })).toBe('Blue-red or green instants');
+  expect(describe({ ...colors('UR', 'G'), ...types('instant') })).toBe(
+    'Blue-red or green instants',
+  );
+  expect(describe(only(types('artifact creature', 'land')))).toBe('Artifact creatures or lands');
+  expect(describe(only(types(typeField('artifact', 'creature'), 'land')))).toBe(
+    'Noncreature artifacts or lands',
+  );
+  // An added field with nothing chosen says nothing
+  expect(describe(only(types('instant', '')))).toBe('Instants');
   // An added field with nothing chosen says nothing
   expect(describe(colors('UR', ''))).toBe('Blue-red cards');
   expect(describe({ ...newFilters('modern'), manaValues: [0, 1, 7] })).toBe(
@@ -281,19 +314,19 @@ test('a list is named after its filters', () => {
   );
   expect(describe(newFilters(null))).toBe('Every card');
   expect(describe(only({ manaValues: [2] }))).toBe('Every card, mana value 2');
-  expect(describe({ ...colors('C'), types: ['artifact'] })).toBe('Colorless artifacts');
-  expect(describe({ ...newFilters('pauper'), typesLeftOut: ['creature', 'land'] })).toBe(
+  expect(describe({ ...colors('C'), ...types('artifact') })).toBe('Colorless artifacts');
+  expect(describe({ ...newFilters('pauper'), ...types(typeField('', 'creature land')) })).toBe(
     'Pauper-legal noncreature, nonland cards',
   );
-  expect(describe({ ...colors(field('', 'U')), typesLeftOut: ['land'] })).toBe(
+  expect(describe({ ...colors(field('', 'U')), ...types(typeField('', 'land')) })).toBe(
     'Nonblue, nonland cards',
   );
-  expect(describe({ ...colors(field('R', 'U')), typesLeftOut: ['land'] })).toBe(
+  expect(describe({ ...colors(field('R', 'U')), ...types(typeField('', 'land')) })).toBe(
     'Red nonblue, nonland cards',
   );
-  expect(describe({ ...colors('R'), typesLeftOut: ['land'] })).toBe('Red nonland cards');
-  expect(describe({ ...colors(field('', 'C')), types: ['artifact'] })).toBe('Colored artifacts');
-  expect(describe(only({ formats: ['modern', 'pioneer', 'pauper'], types: ['land'] }))).toBe(
+  expect(describe({ ...colors('R'), ...types(typeField('', 'land')) })).toBe('Red nonland cards');
+  expect(describe({ ...colors(field('', 'C')), ...types('artifact') })).toBe('Colored artifacts');
+  expect(describe(only({ formats: ['modern', 'pioneer', 'pauper'], ...types('land') }))).toBe(
     'Modern-, Pioneer- or Pauper-legal lands',
   );
   expect(describe(only({ formats: ['modern'], formatsLeftOut: ['standard', 'pioneer'] }))).toBe(
@@ -308,7 +341,7 @@ test('a name too long for its room leaves out the details that matter least', ()
   const whiteOnes = {
     ...newFilters('pauper'),
     colorFields: [field('W')],
-    types: ['creature' as const],
+    ...types('creature'),
   };
   // Whole when it fits
   expect(describe({ ...whiteOnes, manaValues: [1] }, 42)).toBe(
@@ -330,8 +363,7 @@ test('a name too long for its room leaves out the details that matter least', ()
     formats: ['modern', 'pioneer', 'pauper'],
     formatsLeftOut: [],
     colorFields: [field('W', 'R'), field('U', 'R'), field('B', 'R')],
-    types: ['creature', 'sorcery'] as CardType[],
-    typesLeftOut: ['land'] as CardType[],
+    ...types(typeField('creature', 'land'), typeField('sorcery', 'land')),
     typeLines: [[]],
     manaValues: [],
   };
@@ -341,7 +373,13 @@ test('a name too long for its room leaves out the details that matter least', ()
   expect(describe(many, 50)).toBe('White, blue or black creatures or sorceries');
   expect(describe(many, 40)).toBe('Creatures or sorceries');
   // At least "Every card", which leaves nothing out
-  expect(describe({ ...many, types: [...TYPES] }, 10)).toBe('Every card');
+  expect(describe({ ...many, ...types(TYPES.join(' ')) }, 10)).toBe('Every card');
+});
+
+test('a shorter name with a field that only left things out takes any card for them all', () => {
+  // Nonblue or red: dropping "nonblue" would leave "red", though green cards are in
+  expect(describe({ ...colors(field('', 'U'), 'R'), ...types('instant') }, 20)).toBe('Instants');
+  expect(describe(only(types(typeField('', 'land'), 'artifact')), 10)).toBe('Every card');
 });
 
 /** Type lines as the filters keep them, from their words: "Legendary Elf" */
@@ -424,9 +462,10 @@ test('a type line field counts the words it can add, with the other filters', ()
 
 test('Kindred is a card type', () => {
   const promenade = row('Elvish Promenade', { typeLine: 'Kindred Sorcery — Elf' });
-  expect(matches(promenade, only({ types: ['kindred'] }))).toBe(true);
-  expect(matches(promenade, only({ typesLeftOut: ['kindred'] }))).toBe(false);
-  expect(typesSummary({ types: ['kindred'], typesLeftOut: [] })).toBe('Kindred cards');
+  expect(matches(promenade, only(types('kindred')))).toBe(true);
+  expect(matches(promenade, only(types('kindred sorcery')))).toBe(true);
+  expect(matches(promenade, only(types(typeField('', 'kindred'))))).toBe(false);
+  expect(typesSummary(typeField('kindred'))).toBe('Kindred cards');
 });
 
 test('the words offered are every type line word but the card types, the most cards first', () => {
@@ -487,7 +526,7 @@ test('tapping a word puts it in or takes it out, as a type line has them', () =>
 });
 
 test('a list is named after its type lines, and keeps them longest', () => {
-  expect(describe({ ...newFilters('pauper'), typeLines: lines('Elf'), types: ['creature'] })).toBe(
+  expect(describe({ ...newFilters('pauper'), typeLines: lines('Elf'), ...types('creature') })).toBe(
     'Pauper-legal Elf Creatures',
   );
   expect(describe({ ...colors('G'), typeLines: lines('Legendary Elf', 'Goblin') })).toBe(
@@ -497,25 +536,32 @@ test('a list is named after its type lines, and keeps them longest', () => {
     'Elf Warrior, Goblin or Snow cards',
   );
   // The types after type line words with a capital, as the card writes them
-  expect(describe(only({ typeLines: lines('Legendary Aura'), types: ['enchantment'] }))).toBe(
+  expect(describe(only({ typeLines: lines('Legendary Aura'), ...types('enchantment') }))).toBe(
     'Legendary Aura Enchantments',
   );
-  expect(describe(only({ typeLines: lines('Elf', 'Goblin'), types: ['kindred'] }))).toBe(
+  expect(describe(only({ typeLines: lines('Elf', 'Goblin'), ...types('kindred') }))).toBe(
     'Elf or Goblin Kindred cards',
   );
   // An empty field says nothing
   expect(describe(only({ typeLines: [...lines('Elf'), []] }))).toBe('Elf cards');
-  expect(describe(only({ typeLines: lines('Equipment'), types: ['artifact'] }))).toBe(
+  expect(describe(only({ typeLines: lines('Equipment'), ...types('artifact') }))).toBe(
     'Equipment Artifacts',
   );
-  expect(describe(only({ typesLeftOut: ['creature'], typeLines: lines('Elf') }))).toBe(
+  expect(describe(only({ ...types(typeField('', 'creature')), typeLines: lines('Elf') }))).toBe(
     'Noncreature Elf cards',
   );
+  expect(describe(only({ ...types('artifact creature'), typeLines: lines('Legendary') }))).toBe(
+    'Legendary Artifact Creatures',
+  );
+  // With more Types fields, the type lines before them all
+  expect(
+    describe(only({ ...types('artifact', 'enchantment'), typeLines: lines('Legendary') })),
+  ).toBe('Legendary Artifacts or Enchantments');
   const goblins = {
     ...newFilters('pauper'),
     colorFields: [field('R')],
     typeLines: lines('Legendary Goblin'),
-    types: ['creature' as const],
+    ...types('creature'),
   };
   expect(describe(goblins, 30)).toBe('Red Legendary Goblin Creatures');
   expect(describe(goblins, 26)).toBe('Legendary Goblin Creatures');

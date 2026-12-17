@@ -1,7 +1,7 @@
 // A field that shows what is chosen and opens a list over the screen to
 // choose from: the meta list's format and size (PickOne), the mana values
 // (PickSome), the formats, colors and types filters choose or leave
-// out (FormatToggles, ColorFields, TypeToggles), and the type line's
+// out (FormatToggles, ColorFields, TypeFields), and the type line's
 // words (TypeLineFields). Not the phone's own
 // picker: on an iPhone it rolls up from the screen's bottom, far from
 // the field, and can't leave a type out, so the filters would be chosen
@@ -31,7 +31,7 @@ export function Dropdown({
   summary: string;
   /** The summary says nothing is chosen yet: dimmed */
   dim?: boolean;
-  /** A button at the end of the name's line, if any: a Colors or Type line field's + Or or Remove */
+  /** A button at the end of the name's line, if any: a Colors, Types or Type line field's + Or or Remove */
   action?: ReactNode;
   /** The list's rows, given a way to close it */
   children: (close: () => void) => ReactNode;

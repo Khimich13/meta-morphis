@@ -5,9 +5,9 @@
 // A list's edit screen adds every card they match to the list,
 // which then keeps those cards: the filters aren't saved. Colors, types
 // and formats are each chosen or left out; a meta list picks its cards
-// by the same color and type rules. Colors and type lines take the cards
-// with all of a field's, and "+ Or" adds another field: blue-red, or
-// green.
+// by the same color and type rules. Colors, types and type lines take
+// the cards with all of a field's, and "+ Or" adds another field:
+// blue-red, or green; artifact creatures, or lands.
 // No React and no browser storage in here, so it can be tested alone.
 
 import { formatLabel } from './cards';
@@ -40,6 +40,23 @@ export const TYPES = [
   'kindred',
 ] as const;
 export type CardType = (typeof TYPES)[number];
+
+/**
+ * The types in the order a type line writes them, for a list's name:
+ * "kindred instants", "enchantment artifacts", "artifact lands", "land
+ * creatures", as every card with two of them had it on 2026-12-17
+ */
+const TYPE_LINE_ORDER: readonly CardType[] = [
+  'kindred',
+  'enchantment',
+  'artifact',
+  'land',
+  'planeswalker',
+  'creature',
+  'battle',
+  'instant',
+  'sorcery',
+];
 
 /**
  * The colors of one Colors field: a card fits it when it has every one
@@ -95,10 +112,13 @@ export function colorLeftOutWord(color: Color): string {
 }
 
 /**
- * The types a list takes: a card shows when it has any of `types` - or
- * none is chosen - and none of `typesLeftOut`
+ * The types of one Types field: a card fits it when its front has every
+ * one of `types` and none of `typesLeftOut`, as a Colors field takes the
+ * cards with all its colors: with artifact and creature chosen, artifact
+ * creatures; with artifact chosen and creature left out, noncreature
+ * artifacts.
  */
-export interface TypeChoice {
+export interface TypeField {
   /** The types on a card's front: an artifact creature is both */
   types: CardType[];
   /** "Noncreature artifacts" leave out creature */
@@ -106,13 +126,43 @@ export interface TypeChoice {
 }
 
 /**
- * The types after the player taps one: each goes from neither to chosen,
- * to left out, and back to neither. Kept in the order of TYPES, as
- * toggle keeps them.
+ * The types a list takes: a card shows when it fits any of the fields
+ * (see TypeField), "artifact creatures or lands", or none has a type
+ * chosen or left out
  */
-export function cycleType({ types, typesLeftOut }: TypeChoice, tapped: CardType): TypeChoice {
+export interface TypeChoice {
+  /** The first field's is always there, empty or not; another is added by "+ Or" */
+  typeFields: TypeField[];
+}
+
+/** A Types field with nothing chosen or left out: any type */
+export const ANY_TYPE: TypeField = { types: [], typesLeftOut: [] };
+
+/** The types no card has with another, but Kindred: no card is an instant and a creature */
+const SPELL_TYPES: readonly CardType[] = ['instant', 'sorcery'];
+
+/**
+ * A field's types after the player taps one: each goes from neither to
+ * chosen, to left out, and back to neither. Kept in the order of TYPES,
+ * as toggle keeps them. An instant or a sorcery chosen takes out the
+ * other types chosen, and another type chosen takes them out, as no
+ * card is both; Kindred stays, as on "Kindred Instant — Elf".
+ */
+export function cycleType({ types, typesLeftOut }: TypeField, tapped: CardType): TypeField {
   const [chosen, leftOut] = cycle(TYPES, types, typesLeftOut, tapped);
-  return { types: chosen, typesLeftOut: leftOut };
+  const added = chosen.includes(tapped) && !types.includes(tapped);
+  const spell = (type: CardType) => SPELL_TYPES.includes(type);
+  const together = (type: CardType) =>
+    type === tapped ||
+    type === 'kindred' ||
+    tapped === 'kindred' ||
+    (!spell(type) && !spell(tapped));
+  return { types: added ? chosen.filter(together) : chosen, typesLeftOut: leftOut };
+}
+
+/** Whether a Types field has a type chosen or left out: an empty one counts for nothing */
+export function hasTypeChoice({ types, typesLeftOut }: TypeField): boolean {
+  return types.length > 0 || typesLeftOut.length > 0;
 }
 
 /** The chosen and left out after a tap, as cycleColor and cycleType take them */
@@ -367,11 +417,11 @@ export const MANA_VALUES = [0, 1, 2, 3, 4, 5, 6, 7];
 const MOST = MANA_VALUES[MANA_VALUES.length - 1];
 
 /**
- * What filters pick. For formats, types and mana values, a card shows
- * when it has any of those chosen; none chosen lets every card through.
- * A card with a format or type left out never shows. A card fits the
- * colors and the type lines when it fits any one of their fields (see
- * ColorChoice and TypeLineChoice).
+ * What filters pick. For formats and mana values, a card shows when it
+ * has any of those chosen; none chosen lets every card through. A card
+ * with a format left out never shows. A card fits the colors, the types
+ * and the type lines when it fits any one of their fields (see
+ * ColorChoice, TypeChoice and TypeLineChoice).
  */
 export interface Filters extends FormatChoice, ColorChoice, TypeChoice, TypeLineChoice {
   /** MOST is that or more */
@@ -384,8 +434,7 @@ export function newFilters(format: string | null): Filters {
     formats: format === null ? [] : [format],
     formatsLeftOut: [],
     colorFields: [ANY_COLOR],
-    types: [],
-    typesLeftOut: [],
+    typeFields: [ANY_TYPE],
     typeLines: [[]],
     manaValues: [],
   };
@@ -399,7 +448,7 @@ export function matches(row: SearchRow, filters: Filters): boolean {
     anyOf(filters.formats, legal) &&
     !filters.formatsLeftOut.some(legal) &&
     hasColors(colors, filters.colorFields) &&
-    hasTypes(typeLine, filters.types, filters.typesLeftOut) &&
+    hasTypes(typeLine, filters.typeFields) &&
     hasTypeLine(typeLine, filters.typeLines) &&
     anyOf(filters.manaValues, (value) => value === Math.min(manaValue, MOST))
   );
@@ -420,19 +469,18 @@ export function hasColors(colors: string, fields: readonly ColorField[]): boolea
 }
 
 /**
- * Whether a card of this type line has any of the types chosen - or
- * none is chosen - and none of those left out: "noncreature artifacts"
- * choose artifact and leave out creature. Its types are the words before
- * the dash: a "Legendary Artifact Creature" is an artifact and a creature.
+ * Whether a card of this type line fits any of the Types fields - has
+ * every type one chooses and none it leaves out - or none has a type.
+ * Its types are the words before the front's dash: a "Legendary
+ * Artifact Creature" is an artifact and a creature.
  */
-export function hasTypes(
-  typeLine: string,
-  chosen: readonly CardType[],
-  leftOut: readonly CardType[],
-): boolean {
-  const types = typeLine.split('—')[0].toLowerCase().split(/\s+/);
+export function hasTypes(typeLine: string, fields: readonly TypeField[]): boolean {
+  const words = typeLine.split('—')[0].toLowerCase().split(/\s+/);
+  const has = (type: CardType) => words.includes(type);
+  const chosen = fields.filter(hasTypeChoice);
   return (
-    anyOf(chosen, (type) => types.includes(type)) && !leftOut.some((type) => types.includes(type))
+    chosen.length === 0 ||
+    chosen.some((field) => field.types.every(has) && !field.typesLeftOut.some(has))
   );
 }
 
@@ -482,14 +530,36 @@ const LESS_DETAIL: ((filters: Filters) => Filters)[] = [
   (filters) => ({ ...filters, manaValues: [] }),
   (filters) => ({
     ...filters,
-    colorFields: filters.colorFields.map((field) => ({ ...field, colorsLeftOut: [] })),
-    typesLeftOut: [],
+    colorFields: leftOutDropped(filters.colorFields, hasColorChoice, ANY_COLOR, (field) => ({
+      ...field,
+      colorsLeftOut: [],
+    })),
+    typeFields: leftOutDropped(filters.typeFields, hasTypeChoice, ANY_TYPE, (field) => ({
+      ...field,
+      typesLeftOut: [],
+    })),
   }),
   (filters) => ({ ...filters, formats: [] }),
   (filters) => ({ ...filters, colorFields: [ANY_COLOR] }),
-  (filters) => ({ ...filters, types: [] }),
+  (filters) => ({ ...filters, typeFields: [ANY_TYPE] }),
   (filters) => ({ ...filters, typeLines: [[]] }),
 ];
+
+/**
+ * Fields without what they leave out, for a shorter name. A field that
+ * only left things out is then empty, and takes any card: so do all of
+ * them then, or "nonblue or red" would be named "red" though the list
+ * has green cards.
+ */
+function leftOutDropped<F>(
+  fields: readonly F[],
+  hasChoice: (field: F) => boolean,
+  any: F,
+  drop: (field: F) => F,
+): F[] {
+  const dropped = fields.filter(hasChoice).map(drop);
+  return dropped.length > 0 && dropped.every(hasChoice) ? dropped : [any];
+}
 
 /**
  * A name for a list with these filters, which a new one gets when the
@@ -537,35 +607,63 @@ function nameOf(filters: Filters, manaValue: string): string {
 /**
  * What a list's cards are, as its name says it: "blue-red or green
  * creatures", "noncreature artifacts", "nonblue, nonland cards",
- * "colorless noncreature, nonland cards", "green Legendary Elf
- * Creatures", "Elf or Goblin Warrior cards", or just "cards". The colors
- * and types left out are written as Magic's rules text writes them, and
- * the type lines as it writes them before "cards" (see typeLineWords):
- * "Elf", never "Elves". After type line words the types take a capital
- * too, as on the card, so the name doesn't read "Legendary Aura
- * enchantments". A meta list has no type lines.
+ * "colorless noncreature, nonland cards", "artifact creatures or lands",
+ * "green Legendary Elf Creatures", "Elf or Goblin Warrior cards", or
+ * just "cards". The colors and types left out are written as Magic's
+ * rules text writes them, and the type lines as it writes them before
+ * "cards" (see typeLineWords): "Elf", never "Elves". After type line
+ * words the types take a capital too, as on the card, so the name
+ * doesn't read "Legendary Aura enchantments". A meta list has no type
+ * lines.
  */
 export function cardWords({
   colorFields,
-  types,
-  typesLeftOut,
+  typeFields,
   typeLines = [],
 }: ColorChoice & TypeChoice & Partial<TypeLineChoice>): string {
-  const fields = colorFields.filter(hasColorChoice);
+  const colors = colorFields.filter(hasColorChoice);
+  const chosenTypes = typeFields.filter(hasTypeChoice);
+  const types = chosenTypes.length === 0 ? [ANY_TYPE] : chosenTypes;
   const lines = joinOr(typeLines.filter((line) => line.length > 0).map(typeLineWords));
-  const plural = (type: CardType) =>
-    lines === '' ? TYPE_PLURALS[type] : capitalized(TYPE_PLURALS[type]);
-  const colorWords = joinOr(fields.map((field) => colorFieldWords(field, ' ')));
-  const typeWords = typesLeftOut.map((type) => `non${type}`).join(', ');
+  const capital = lines !== '';
+  // One Types field's words have the type lines after what it leaves out,
+  // "noncreature Elf cards"; with more, the type lines come first, as
+  // they are true of every one: "Legendary artifacts or enchantments"
+  const typePart =
+    types.length === 1
+      ? typeFieldWords(types[0], lines, capital)
+      : [lines, joinOr(types.map((field) => typeFieldWords(field, '', capital)))]
+          .filter((part) => part !== '')
+          .join(' ');
+  const colorWords = joinOr(colors.map((field) => colorFieldWords(field, ' ')));
   // The types left out go on from the colors left out, as one list:
   // "nonblue, nonland cards", but "red nonland cards"
-  const leftOutLast = (fields.at(-1)?.colorsLeftOut.length ?? 0) > 0;
-  const between = colorWords !== '' && typeWords !== '' && leftOutLast ? ', ' : ' ';
-  return [
-    [colorWords, typeWords].filter((part) => part !== '').join(between),
-    lines,
-    types.length === 0 ? 'cards' : joinOr(types.map(plural)),
-  ]
+  const leftOutLast = (colors.at(-1)?.colorsLeftOut.length ?? 0) > 0;
+  const leftOutFirst = (types.length === 1 || !capital) && types[0].typesLeftOut.length > 0;
+  const between = leftOutLast && leftOutFirst ? ', ' : ' ';
+  return [colorWords, typePart].filter((part) => part !== '').join(between);
+}
+
+/**
+ * One Types field's words, as a list's name has them: those left out,
+ * the type lines (`lines`), and the types chosen, the last of them as
+ * more than one, in the order a type line writes them: "noncreature
+ * artifacts", "artifact creatures", "noncreature, nonland cards",
+ * "Legendary Artifact Creatures" with `capital`
+ */
+function typeFieldWords(
+  { types, typesLeftOut }: TypeField,
+  lines: string,
+  capital: boolean,
+): string {
+  const word = (words: string) => (capital ? capitalized(words) : words);
+  const chosen = TYPE_LINE_ORDER.filter((type) => types.includes(type));
+  const last = chosen.at(-1);
+  const chosenWords =
+    last === undefined
+      ? 'cards'
+      : chosen.map((type) => word(type === last ? TYPE_PLURALS[type] : type)).join(' ');
+  return [typesLeftOut.map((type) => `non${type}`).join(', '), lines, chosenWords]
     .filter((part) => part !== '')
     .join(' ');
 }
@@ -594,13 +692,12 @@ export function colorsSummary(field: ColorField): string {
 }
 
 /**
- * The types chosen, as their dropdown shows them: "Instants or
- * sorceries", "Noncreature artifacts", or "Any" when there are none
+ * One Types field's types chosen and left out, as it shows them:
+ * "Artifact creatures", "Noncreature artifacts", or "" when there are
+ * none (see TypeFields in Toggles.tsx for what the field shows then)
  */
-export function typesSummary({ types, typesLeftOut }: TypeChoice): string {
-  if (types.length === 0 && typesLeftOut.length === 0) return 'Any';
-  const words = cardWords({ colorFields: [], types, typesLeftOut });
-  return capitalized(words);
+export function typesSummary(field: TypeField): string {
+  return hasTypeChoice(field) ? capitalized(typeFieldWords(field, '', false)) : '';
 }
 
 /**

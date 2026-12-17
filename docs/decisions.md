@@ -351,9 +351,8 @@ what has been done is in the commit history.
   deck or the sideboard. A format's file has every card its decks play, the most
   played first, basic lands left out, and the app cuts the player's list
   from it: the first 50, 100 or 200 of the colors and types chosen, by
-  the types on the card's front. A card shows when it has any type
-  chosen, or none is, and none of the types left out: leaving out
-  Creature and Land gives the spells (issue #74). A second tap on a
+  the types on the card's front, by the filters' rules (below): leaving
+  out Creature and Land gives the spells (issue #74). A second tap on a
   type's button leaves it out, and the button then says so as Magic
   writes it, "Noncreature"; a third makes it neither. The choice is made
   on the Formats screen and taken by a button, so the list changes once.
@@ -466,12 +465,20 @@ what has been done is in the commit history.
   (the cards played in a format were a third choice, dropped the same
   day), and pick them by colors, types and mana value. The search file
   has what they need, so the screen counts the matches as they change.
-  A card shows when it has any chosen color, any chosen type on its
-  front and any chosen mana value: with blue and red chosen, blue cards,
-  red cards and cards that are both, as a player facing a blue-red deck
-  needs. Taking only cards with every chosen color left too few: 6 of
-  Pauper's played cards against 238 (2026-12-01). A type can be left
-  out too, as on a meta list (issue #74).
+  A card shows when it has any chosen mana value. Colors and types
+  have a field for each set a card may have, as type lines do: a card
+  fits a field when it has every color or type chosen in it and none
+  left out (blue-red; artifact creatures; noncreature artifacts), and
+  "+ Or" adds another field it may fit instead. Until 2026-12-17 one
+  field took any of its colors and types, as a player facing a
+  blue-red deck needs blue cards, red cards and cards that are both;
+  taking only cards with every chosen color left too few, 6 of
+  Pauper's played cards against 238 (2026-12-01). That list is still
+  there, as Blue "+ Or" Red, and one field now also says blue-red or
+  artifact creature, which "any" couldn't. An instant or a sorcery
+  chosen takes out the other types chosen but Kindred, and colorless
+  the colors, as no card is both. A meta list's colors and types work
+  the same way.
 
 ## Rules to follow
 
