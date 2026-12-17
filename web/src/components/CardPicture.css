@@ -109,6 +109,9 @@
    modern frame's for a card without one), far from the artist name and
    copyright at the bottom. In a right corner, --button-left is the
    buttons' right edge, and the shift moves them back by their width.
+   On a meld card's back they go in a bottom corner: --button-top is
+   then the speaker's bottom edge, and the rise moves it up by its
+   height (--button-rise).
    They grow and shrink with the card: about a sixth of its width (cqw is
    a hundredth of it), the same look on a small card and a large one.
    They stop at 32px on a small card, still easy to see and tap, and at
@@ -118,7 +121,7 @@
   position: absolute;
   top: var(--button-top);
   left: var(--button-left);
-  translate: var(--button-shift) 0;
+  translate: var(--button-shift) var(--button-rise);
   display: flex;
   justify-content: center;
   align-items: center;
@@ -211,11 +214,13 @@
 
 /* The speaker takes the corner wherever it shows, so it is always in
    the same place; the flip button of a double-faced card goes right
-   below it, a gap of a sixth of a button between them. Moved down by
-   its margin, which doesn't slide: its top stays a share of the card,
-   so it slides only when the card turns, not as the card grows. */
+   below it, a gap of a sixth of a button between them, or right above
+   it in a bottom corner (--flip-step, -1 there: a meld card's back).
+   Moved by its translate, a share of its own size: it slides only when
+   the card turns, from below the speaker to above it, not as the card
+   grows. */
 .card-picture:has(.say-on-card) .flip {
-  margin-top: calc(var(--size) * 7 / 6);
+  translate: var(--button-shift) calc(var(--button-rise) + var(--flip-step) * 700% / 6);
 }
 
 .say-on-card svg {

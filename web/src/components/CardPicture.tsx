@@ -1,6 +1,13 @@
 import { type CSSProperties, type RefObject, useRef, useState } from 'react';
 
-import { type Card, isHorizontal, readingTurn, SIDEWAYS_ART_BOX, visibleName } from '../lib/cards';
+import {
+  type Card,
+  hasMeldBack,
+  isHorizontal,
+  readingTurn,
+  SIDEWAYS_ART_BOX,
+  visibleName,
+} from '../lib/cards';
 import { useLargeView } from '../lib/largeView';
 import { canSpeak, sayName } from '../lib/speech';
 import './CardPicture.css';
@@ -148,8 +155,10 @@ const MODERN_ART_BOX = [0.079, 0.114, 0.84, 0.44];
  * the right half, and a battle's back is upright, its front sideways. A
  * back without a box goes by the front's. The buttons slide with the card
  * as it turns (CardPicture.css). A side printed sideways gets them in the
- * corner that is the artwork's top right when turned to read. A card
- * without a box goes by MODERN_ART_BOX.
+ * corner that is the artwork's top right when turned to read, as does a
+ * meld card's back, turned the other way: there it is the card's bottom
+ * right corner (see meldBackCorner). A card without a box goes by
+ * MODERN_ART_BOX.
  */
 export function buttonCorner(card: Card, showingBack: boolean): CSSProperties {
   // The buttons' left edge, for one in a left corner, or their right
@@ -157,6 +166,7 @@ export function buttonCorner(card: Card, showingBack: boolean): CSSProperties {
   // (CardPicture.css): both from the card's left, so they slide from one
   // corner to the other as the card turns, a battle's too
   let top: number, edge: number, inRightCorner: boolean;
+  if (showingBack && hasMeldBack(card)) return meldBackCorner(card.meld_half === 'bottom');
   if (isHorizontal(card, showingBack)) {
     // The box's top left corner: the artwork's top right one, turned
     const [left, boxTop] = SIDEWAYS_ART_BOX;
@@ -172,6 +182,46 @@ export function buttonCorner(card: Card, showingBack: boolean): CSSProperties {
     '--button-top': `${(top + 0.015) * 100}%`,
     '--button-left': `${edge * 100}%`,
     '--button-shift': inRightCorner ? '-100%' : '0%',
+    '--button-rise': '0%',
+    '--flip-step': '1',
+  } as Record<string, string> as CSSProperties;
+}
+
+/**
+ * Where the melded card's artwork is on its picture (Brisela, Voice of
+ * Nightmares): MELD_RESULT_ART_BOX in meta_morphis/card_layout.py, as
+ * left, top, width, height shares of the card. Urza, Planeswalker's
+ * starts a little higher, so its buttons sit a little further inside.
+ */
+const MELD_RESULT_ART_BOX = [0.05, 0.114, 0.912, 0.439];
+
+/**
+ * The buttons on a meld card's back, half of the melded card's picture
+ * printed turned a quarter clockwise (see .meld-back in CardPicture.css):
+ * in the corner that is the top right of the half's artwork once turned
+ * back to read, as on a battle's front, which turns the other way. That
+ * corner is the card's bottom right, so the speaker's bottom edge goes
+ * there and the flip button above it: read, the flip button is left of
+ * the speaker, as on a battle. The top half's artwork starts a little
+ * below the melded card's title bar; on the bottom half, the artwork's
+ * last strip is at the top, above the type line, so the buttons sit at
+ * the card's edge, in that strip.
+ */
+function meldBackCorner(bottomHalf: boolean): CSSProperties {
+  const [left, boxTop, width] = MELD_RESULT_ART_BOX;
+  // The melded card's top edge runs down the back's right side, and its
+  // right edge along the back's bottom; each half is half the melded
+  // card's height across the back
+  const topHalfTop = boxTop / 0.5;
+  const right = bottomHalf ? 1 : 1 - topHalfTop;
+  const bottom = left + width;
+  // A little inside the corner, as in buttonCorner
+  return {
+    '--button-top': `${(bottom - 0.015) * 100}%`,
+    '--button-left': `${(right - 0.02) * 100}%`,
+    '--button-shift': '-100%',
+    '--button-rise': '-100%',
+    '--flip-step': '-1',
   } as Record<string, string> as CSSProperties;
 }
 
