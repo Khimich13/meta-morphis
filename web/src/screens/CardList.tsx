@@ -366,8 +366,10 @@ function placeToShow(grid: HTMLElement, position: number, list: number): number 
   let to = list;
   if (top < list) to = top;
   else if (bottom > list + height) to = bottom - height;
-  // No further than the page reaches, let go
-  return Math.round(Math.min(Math.max(to, 0), main.offsetTop + main.offsetHeight - height));
+  // No further than the page reaches, let go, and never above its top. The
+  // top is checked last: a page shorter than the screen reaches less than
+  // 0, which moved the list down by as much until the page was let go.
+  return Math.round(Math.max(Math.min(to, main.offsetTop + main.offsetHeight - height), 0));
 }
 
 /** The page held at the top, or being let go (see useScrollHeld) */
