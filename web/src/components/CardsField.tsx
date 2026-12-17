@@ -8,6 +8,42 @@ import { lineAt, type NameIndex, suggestNames, takenIds, withName } from '../lib
 import { type SearchRow } from '../lib/search';
 import './CardsField.css';
 
+/** Scrolls the box down to the caret's line when it is below what the box
+ * shows. Typing does that by itself, but setting the caret doesn't: a
+ * name picked on the last line starts a new line under it, which stayed
+ * out of sight once the box was full */
+function showCaret(field: HTMLTextAreaElement, at: number) {
+  // A hidden copy of the box, as wide, with no height of its own: its
+  // scroll height is that of the text in it. Holding all the text, then the
+  // text up to the caret, the difference is how far the lines after the
+  // caret's line reach below it; the box's own scroll height less that is
+  // where the caret's line ends, whatever padding each browser counts
+  const copy = field.cloneNode() as HTMLTextAreaElement;
+  copy.tabIndex = -1;
+  copy.setAttribute('aria-hidden', 'true');
+  Object.assign(copy.style, {
+    position: 'absolute',
+    visibility: 'hidden',
+    width: `${field.offsetWidth}px`,
+    height: '0',
+    minHeight: '0',
+  });
+  field.after(copy);
+  copy.value = field.value;
+  const all = copy.scrollHeight;
+  copy.value = field.value.slice(0, at);
+  const upToCaret = copy.scrollHeight;
+  copy.remove();
+  // The line goes to the box's lower edge, its bottom padding out of view
+  // under it: where Safari puts the line being typed on. Showing the
+  // padding too, the box jumped back to there at the first letter typed
+  const padding = parseFloat(getComputedStyle(field).paddingBottom);
+  const lineEnd = field.scrollHeight - (all - upToCaret) - padding;
+  if (lineEnd > field.scrollTop + field.clientHeight) {
+    field.scrollTop = lineEnd - field.clientHeight;
+  }
+}
+
 export default function CardsField({
   text,
   names,
@@ -70,6 +106,7 @@ export default function CardsField({
     placeCaret.current = null;
     field.focus();
     field.setSelectionRange(at, at);
+    showCaret(field, at);
   }, [text]);
 
   // A tap anywhere else closes the list, as it does a dropdown's: in
