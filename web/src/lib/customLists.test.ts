@@ -45,10 +45,12 @@ test('a name entered twice is kept once', () => {
   expect(cardNamesFrom('4 Counterspell\n2 counterspell')).toEqual(['Counterspell']);
 });
 
-test('names compare without case, accents, curly apostrophes, colons, slashes or spacing', () => {
+test('names compare without case, accents, commas, apostrophes, colons, slashes or spacing', () => {
   expect(nameKey('Lórien  Revealed')).toBe(nameKey('lorien revealed'));
   expect(nameKey('Summon: Shiva')).toBe(nameKey('summon shiva'));
   expect(nameKey('Urza’s Saga')).toBe(nameKey("Urza's Saga"));
+  expect(nameKey('urzas saga')).toBe(nameKey("Urza's Saga"));
+  expect(nameKey('jace the mind sculptor')).toBe(nameKey('Jace, the Mind Sculptor'));
   expect(nameKey('Wear/Tear')).toBe(nameKey('Wear // Tear'));
   expect(nameKey('wear tear')).toBe(nameKey('Wear // Tear'));
 });

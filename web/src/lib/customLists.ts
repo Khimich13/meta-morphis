@@ -122,18 +122,19 @@ export function nameInLine(line: string): { count: string; name: string } | null
 }
 
 /**
- * A name as it is compared: without case, accents, curly apostrophes,
+ * A name as it is compared: without case, accents, commas, apostrophes,
  * colons, slashes or extra spaces - so "lorien revealed" finds Lórien
- * Revealed, "summon shiva" Summon: Shiva, and "Wear/Tear" or "wear tear"
- * Wear // Tear: on a phone, the slash is on the keyboard's second page.
- * No two cards' names are the same without them, but Summon: Leviathan's
- * other name (see rowsByName).
+ * Revealed, "jace the mind sculptor" Jace, the Mind Sculptor, "urzas
+ * saga" Urza's Saga, "summon shiva" Summon: Shiva, and "Wear/Tear" or
+ * "wear tear" Wear // Tear: on a phone, all of them but the colon are on
+ * the keyboard's second page. No two cards' names are the same without
+ * them, but Summon: Leviathan's other name (see rowsByName).
  */
 export function nameKey(name: string): string {
   return name
     .normalize('NFD')
     .replace(/[̀-ͯ]/g, '')
-    .replace(/[‘’]/g, "'")
+    .replace(/[,'‘’]/g, '')
     .replace(/[:/]/g, ' ')
     .replace(/\s+/g, ' ')
     .trim()
