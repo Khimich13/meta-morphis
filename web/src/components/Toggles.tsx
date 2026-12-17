@@ -6,6 +6,7 @@
 import { type ReactNode } from 'react';
 
 import {
+  capitalized,
   type ColorChoice,
   colorLeftOutWord,
   COLOR_NAMES,
@@ -175,9 +176,4 @@ function LeaveOut<T extends string>({
       )}
     </Dropdown>
   );
-}
-
-/** "creature" as its row shows it: "Creature" */
-function capitalized(words: string): string {
-  return words.charAt(0).toUpperCase() + words.slice(1);
 }

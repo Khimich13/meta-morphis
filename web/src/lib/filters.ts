@@ -140,7 +140,7 @@ export function formatsSummary({ formats, formatsLeftOut }: FormatChoice): strin
   const words = [joinOr(formats.map(formatLabel)), ...formatsLeftOut.map(formatLeftOutWords)]
     .filter((part) => part !== '')
     .join(', ');
-  return words.charAt(0).toUpperCase() + words.slice(1);
+  return capitalized(words);
 }
 
 /**
@@ -500,17 +500,19 @@ function nameOf(filters: Filters, manaValue: string): string {
   } else if (name === 'cards' && formatsLeftOut.length === 0) name = 'every card';
   if (formatsLeftOut.length > 0) name += ` not legal in ${joinOr(formatsLeftOut.map(formatLabel))}`;
   if (manaValues.length > 0) name += `, ${manaValue} ${joinOr(manaValues.map(manaValueLabel))}`;
-  return name.charAt(0).toUpperCase() + name.slice(1);
+  return capitalized(name);
 }
 
 /**
  * What a list's cards are, as its name says it: "blue or red creatures",
  * "noncreature artifacts", "nonblue, nonland cards", "colorless
- * noncreature, nonland cards", "green Legendary Elf creatures", "Elf
+ * noncreature, nonland cards", "green Legendary Elf Creatures", "Elf
  * or Goblin Warrior cards", or just "cards". The colors and types left
  * out are written as Magic's rules text writes them, and the type lines
  * as it writes them before "cards" (see typeLineWords): "Elf", never
- * "Elves". A meta list has no type lines.
+ * "Elves". After type line words the types take a capital too, as on
+ * the card, so the name doesn't read "Legendary Aura enchantments".
+ * A meta list has no type lines.
  */
 export function cardWords({
   colors,
@@ -519,13 +521,16 @@ export function cardWords({
   typesLeftOut,
   typeLines = [],
 }: ColorChoice & TypeChoice & Partial<TypeLineChoice>): string {
+  const lines = joinOr(typeLines.filter((line) => line.length > 0).map(typeLineWords));
+  const plural = (type: CardType) =>
+    lines === '' ? TYPE_PLURALS[type] : capitalized(TYPE_PLURALS[type]);
   return [
     joinOr(colors.map((color) => COLOR_NAMES[color])),
     [...colorsLeftOut.map(colorLeftOutWord), ...typesLeftOut.map((type) => `non${type}`)].join(
       ', ',
     ),
-    joinOr(typeLines.filter((line) => line.length > 0).map(typeLineWords)),
-    types.length === 0 ? 'cards' : joinOr(types.map((type) => TYPE_PLURALS[type])),
+    lines,
+    types.length === 0 ? 'cards' : joinOr(types.map(plural)),
   ]
     .filter((part) => part !== '')
     .join(' ');
@@ -543,7 +548,7 @@ export function colorsSummary({ colors, colorsLeftOut }: ColorChoice): string {
   ]
     .filter((part) => part !== '')
     .join(', ');
-  return words.charAt(0).toUpperCase() + words.slice(1);
+  return capitalized(words);
 }
 
 /**
@@ -553,7 +558,7 @@ export function colorsSummary({ colors, colorsLeftOut }: ColorChoice): string {
 export function typesSummary({ types, typesLeftOut }: TypeChoice): string {
   if (types.length === 0 && typesLeftOut.length === 0) return 'Any';
   const words = cardWords({ colors: [], colorsLeftOut: [], types, typesLeftOut });
-  return words.charAt(0).toUpperCase() + words.slice(1);
+  return capitalized(words);
 }
 
 /**
@@ -567,6 +572,11 @@ export function manaValuesSummary(manaValues: readonly number[]): string {
 /** A mana value as the player reads it: the last is "7+" */
 export function manaValueLabel(value: number): string {
   return value === MOST ? `${MOST}+` : String(value);
+}
+
+/** Words with a capital first: "Blue or red", "Creatures" */
+export function capitalized(words: string): string {
+  return words.charAt(0).toUpperCase() + words.slice(1);
 }
 
 /** "0, 1 or 2" */

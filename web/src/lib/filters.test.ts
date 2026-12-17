@@ -459,7 +459,7 @@ test('tapping a word puts it in or takes it out, as a type line has them', () =>
 
 test('a list is named after its type lines, and keeps them longest', () => {
   expect(describe({ ...newFilters('pauper'), typeLines: lines('Elf'), types: ['creature'] })).toBe(
-    'Pauper-legal Elf creatures',
+    'Pauper-legal Elf Creatures',
   );
   expect(describe(only({ colors: ['G'], typeLines: lines('Legendary Elf', 'Goblin') }))).toBe(
     'Green Legendary Elf or Goblin cards',
@@ -467,10 +467,17 @@ test('a list is named after its type lines, and keeps them longest', () => {
   expect(describe(only({ typeLines: lines('Elf Warrior', 'Goblin', 'Snow') }))).toBe(
     'Elf Warrior, Goblin or Snow cards',
   );
+  // The types after type line words with a capital, as the card writes them
+  expect(describe(only({ typeLines: lines('Legendary Aura'), types: ['enchantment'] }))).toBe(
+    'Legendary Aura Enchantments',
+  );
+  expect(describe(only({ typeLines: lines('Elf', 'Goblin'), types: ['kindred'] }))).toBe(
+    'Elf or Goblin Kindred cards',
+  );
   // An empty field says nothing
   expect(describe(only({ typeLines: [...lines('Elf'), []] }))).toBe('Elf cards');
   expect(describe(only({ typeLines: lines('Equipment'), types: ['artifact'] }))).toBe(
-    'Equipment artifacts',
+    'Equipment Artifacts',
   );
   expect(describe(only({ typesLeftOut: ['creature'], typeLines: lines('Elf') }))).toBe(
     'Noncreature Elf cards',
@@ -481,8 +488,8 @@ test('a list is named after its type lines, and keeps them longest', () => {
     typeLines: lines('Legendary Goblin'),
     types: ['creature' as const],
   };
-  expect(describe(goblins, 30)).toBe('Red Legendary Goblin creatures');
-  expect(describe(goblins, 26)).toBe('Legendary Goblin creatures');
+  expect(describe(goblins, 30)).toBe('Red Legendary Goblin Creatures');
+  expect(describe(goblins, 26)).toBe('Legendary Goblin Creatures');
   expect(describe(goblins, 22)).toBe('Legendary Goblin cards');
   expect(describe(goblins, 20)).toBe('Every card');
 });
