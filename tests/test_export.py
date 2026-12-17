@@ -17,6 +17,7 @@ from meta_morphis.export import (
     _decks_are_old,
     build_every_card,
     build_export,
+    buttons_by_guess,
     export_all,
     export_every_card,
     export_format,
@@ -224,9 +225,13 @@ def test_every_card_reports_the_upright_ones_without_an_art_box(
         # Sideways: its buttons go by the sideways art box
         *_every(
             ("Invasion of Ergamon", "02-i"),
-            layout="battle",
+            layout="transform",
             type_line="Battle — Siege",
             image_status="highres_scan",
+            card_faces=[
+                {"name": "Invasion of Ergamon", "type_line": "Battle — Siege"},
+                {"name": "Truga Cliffcharger", "type_line": "Creature — Rhino"},
+            ],
         ),
     ]
     files = build_every_card(cards)
@@ -234,6 +239,47 @@ def test_every_card_reports_the_upright_ones_without_an_art_box(
     assert "No art box on 1 card shown upright (#90):" in caplog.text
     assert "- 1: normal, 2015 frame, showcase (Amarant Coral)" in caplog.text
     assert "Invasion of Ergamon" not in caplog.text
+
+
+# A battle's front is printed sideways: its upright back places its
+# buttons by its own box
+def test_a_battle_places_its_buttons_by_its_backs_box() -> None:
+    [built] = build_every_card(
+        [
+            Card.from_raw(
+                {
+                    **_raw("Invasion of Ergamon // Truga Cliffcharger", "02-i"),
+                    "image_uris": None,
+                    "layout": "transform",
+                    "type_line": "Battle — Siege // Creature — Rhino",
+                    "card_faces": [
+                        {
+                            "name": "Invasion of Ergamon",
+                            "type_line": "Battle — Siege",
+                            "image_uris": {
+                                "grid": "front/id-Invasion of Ergamon // Truga Cliffcharger.webp",
+                                "art": "art/front/id-Invasion of Ergamon // Truga Cliffcharger.webp",
+                            },
+                        },
+                        {
+                            "name": "Truga Cliffcharger",
+                            "type_line": "Creature — Rhino",
+                            "image_uris": {
+                                "grid": "back/id-Invasion of Ergamon // Truga Cliffcharger.webp",
+                                "art": "art/back/id-Invasion of Ergamon // Truga Cliffcharger.webp",
+                            },
+                        },
+                    ],
+                }
+            )
+        ]
+    ).values()
+    battle = built[0]
+    assert battle["horizontal"] == [True, False]
+    assert battle["art_box"] is None
+    assert battle["back"] is not None
+    assert not buttons_by_guess(battle)
+    assert buttons_by_guess({**battle, "back": {**battle["back"], "art_box": None}})
 
 
 def test_cards_without_an_art_box_are_counted_by_kind() -> None:

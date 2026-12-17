@@ -231,9 +231,9 @@ def planeswalker_art_box(
 
 
 # Double-faced layouts whose back has its frame's usual art box, or a
-# saga's or a planeswalker's, as art_box knows them. A battle's back
-# isn't measured.
-BACK_ART_LAYOUTS = {"transform", "modal_dfc"}
+# saga's or a planeswalker's, as art_box knows them: a battle's back
+# too, upright in the usual frame, looked at on 2026-12-17.
+BACK_ART_LAYOUTS = {"transform", "modal_dfc", "battle"}
 
 
 # Where to read on a card's picture, as shares of its width and height:

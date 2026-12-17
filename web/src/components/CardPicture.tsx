@@ -143,7 +143,8 @@ const MODERN_ART_BOX = [0.079, 0.114, 0.84, 0.44];
  * meta_morphis/card_layout.py). Artwork on the left half of the card (classes
  * and cases) gets them in its top left corner instead, at the card's
  * edge rather than in its middle. Both sides of a double-faced card use
- * the front's box, so the buttons stay put when it turns. A side printed
+ * the front's box, so the buttons stay put when it turns, but a battle,
+ * whose back goes by its own as its front is printed sideways. A side printed
  * sideways gets them in the corner that is the artwork's top right when
  * turned to read. A card without a box goes by MODERN_ART_BOX.
  */
@@ -158,7 +159,10 @@ export function buttonCorner(card: Card, showingBack: boolean): CSSProperties {
       '--button-right': 'auto',
     } as Record<string, string> as CSSProperties;
   }
-  const [left, top, width] = card.art_box ?? MODERN_ART_BOX;
+  // A battle's back is upright, its front printed sideways: the back
+  // goes by its own box
+  const backBox = showingBack && card.horizontal[0] ? card.back?.art_box : null;
+  const [left, top, width] = backBox ?? card.art_box ?? MODERN_ART_BOX;
   const corner: Record<string, string> = { '--button-top': `${(top + 0.015) * 100}%` };
   if (left + width < 0.6) {
     corner['--button-left'] = `${(left + 0.02) * 100}%`;

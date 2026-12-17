@@ -162,6 +162,24 @@ def test_transform_card_has_an_image_side_per_face() -> None:
     assert all(s.artist == "Joseph Meehan" for s in sides)
 
 
+# Scryfall gives a battle the layout of any card that turns over
+def test_a_battle_has_a_layout_of_its_own() -> None:
+    def card(layout: str, front_type: str) -> Card:
+        faces = [
+            {"name": "Front", "type_line": front_type},
+            {"name": "Back", "type_line": "Legendary Creature — Phyrexian"},
+        ]
+        return Card.from_raw(
+            {"id": "x", "name": "Front // Back", "layout": layout, "card_faces": faces}
+        )
+
+    assert card("transform", "Battle — Siege").layout == "battle"
+    assert card("battle", "Battle — Siege").layout == "battle"
+    assert card("transform", "Enchantment — Saga").layout == "transform"
+    # A creature type naming a battle isn't one
+    assert card("transform", "Creature — Battle Golem").layout == "transform"
+
+
 def test_split_card_has_one_image_side_and_face_colors_fall_back() -> None:
     raw: dict[str, Any] = {
         "id": "room",

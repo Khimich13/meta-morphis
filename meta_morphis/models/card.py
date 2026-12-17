@@ -5,6 +5,21 @@ from meta_morphis.models.card_face import CardFace
 from meta_morphis.scryfall.meld import MeldBack
 
 
+def layout_of(raw: dict[str, Any]) -> str:
+    """The card's layout as Scryfall gives it, but "battle" for a battle:
+    Scryfall gave battles a layout of their own, and by 2026-12-17 gives
+    them "transform", like any card that turns over. A battle's front is
+    printed sideways, its name down its side, so it can't be measured
+    like a transform card's (see card_layout.horizontal_sides)."""
+    layout = raw.get("layout") or "normal"
+    faces = raw.get("card_faces") or []
+    if layout == "transform" and faces:
+        front_types = (faces[0].get("type_line") or "").split(" — ")[0]
+        if "Battle" in front_types.split():
+            return "battle"
+    return layout
+
+
 def oracle_id_of(raw: Any) -> str | None:
     """The oracle_id in a card's Scryfall JSON: None when it has none."""
     # JSON that isn't an object (`null`, a list), or a face that isn't
@@ -96,7 +111,7 @@ class Card:
             faces=faces,
             raw=raw,
             oracle_id=oracle_id_of(raw),
-            layout=raw.get("layout") or "normal",
+            layout=layout_of(raw),
             frame=raw.get("frame"),
             cmc=cmc,
             color_identity=raw.get("color_identity") or [],

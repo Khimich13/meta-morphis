@@ -331,6 +331,19 @@ def without_art_box(cards: list[Card]) -> list[str]:
     return lines
 
 
+def buttons_by_guess(built: ExportCard) -> bool:
+    """Whether a side of the card shown upright has no art box to place
+    its buttons by, as the app's CardPicture places them: the front's
+    box on both sides, but a battle's back by its own, its front being
+    printed sideways"""
+    horizontal = built["horizontal"]
+    if not horizontal[0]:
+        return built["art_box"] is None
+    back = built["back"]
+    back_upright = len(horizontal) > 1 and not horizontal[1]
+    return back_upright and (back is None or back["art_box"] is None)
+
+
 def printing_kind(card: Card) -> str:
     """The card's layout and its printing's frame, with what sets the
     printing apart from a plain one, and a kind its layout doesn't name:
@@ -386,8 +399,7 @@ def build_every_card(
             unusable.append(card.name)
             continue
         by_name.setdefault(normalize_name(built["name"]), []).append(built)
-        # A side shown upright places its buttons by the front's art box
-        if built["art_box"] is None and not all(built["horizontal"]):
+        if buttons_by_guess(built):
             no_art_box.append(card)
     if unusable:
         log.warning(

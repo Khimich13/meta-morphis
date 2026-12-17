@@ -347,7 +347,7 @@ def test_horizontal_sides() -> None:
         {
             **_raw("Invasion of Gobakhan"),
             "image_uris": None,
-            "layout": "battle",
+            "layout": "transform",
             "card_faces": [
                 {
                     "name": "Invasion of Gobakhan",

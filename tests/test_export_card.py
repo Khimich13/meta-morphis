@@ -258,6 +258,14 @@ def _double_faced(layout: str, back: dict[str, Any], **extra: Any) -> Card:
     )
 
 
+def _battle(**extra: Any) -> Card:
+    """A battle as Scryfall gives it: a card that turns over, its front a
+    Battle"""
+    card = _double_faced("transform", {}, **extra)
+    card.raw["card_faces"][0]["type_line"] = "Battle — Siege"
+    return Card.from_raw(card.raw)
+
+
 def test_the_back_side_has_its_own_artwork_artist_and_art_box() -> None:
     back = back_side(
         _double_faced("transform", {}, lang="en", released_at="2021-09-24")
@@ -469,9 +477,10 @@ def test_summon_esper_maduin_is_named_without_summon() -> None:
     assert shown_name("Summon: Bahamut") == "Summon: Bahamut"
 
 
-def test_no_art_box_on_a_battles_back() -> None:
-    back = back_side(_double_faced("battle", {}))
-    assert back and back["art_box"] is None
+# Its back is upright in the usual frame
+def test_a_battles_back_has_the_usual_art_box() -> None:
+    back = back_side(_battle())
+    assert back and back["art_box"] == [0.079, 0.114, 0.840, 0.440]
 
 
 def test_no_back_side_without_its_artwork_or_artist_or_of_another_printing() -> None:
@@ -822,7 +831,7 @@ def test_a_modal_double_faced_cards_sides_are_read_for_their_own_names() -> None
 
 
 def test_a_battles_back_is_never_asked_by_its_picture() -> None:
-    battle = _double_faced("battle", {}, lang="en")
+    battle = _battle(lang="en")
     assert name_boxes(battle, side=1) == (None, [])
 
 
