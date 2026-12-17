@@ -305,6 +305,36 @@ def test_the_back_side_has_its_own_artwork_artist_and_art_box() -> None:
     assert modal["type"] == "land"
 
 
+def test_a_borderless_back_keeps_its_art_box_as_the_front_does() -> None:
+    # Welcome to . . . // Jurassic Park: asked by its artwork only, as a
+    # borderless printing, but both sides' artwork sits where a box says
+    welcome = _double_faced(
+        "transform",
+        {
+            "name": "Jurassic Park",
+            "type_line": "Legendary Land",
+            "image_uris": {
+                "grid": "back/id-Front // Back.webp",
+                "large": "large/back/id-Front // Back.jpg",
+                "art": "art/back/id-Front // Back.webp",
+            },
+        },
+        border_color="borderless",
+    )
+    welcome.raw["card_faces"][0]["type_line"] = "Enchantment — Saga"
+    built = build_card(Card.from_raw(welcome.raw))
+    assert built is not None and built["back"] is not None
+    assert built["art_box"] == [0.502, 0.113, 0.418, 0.724]
+    # The back's artwork runs out to the card's sides, past Scryfall's cut
+    assert built["back"]["art_box"] == [0.0, 0.114, 1.0, 0.439]
+    assert built["back"]["art_from"] == {
+        "picture": "large/back/id-Front // Back.jpg",
+        "box": [0.0, 0.114, 1.0, 0.439],
+    }
+    # Nothing else is placed on it
+    assert built["back"]["name_box"] is None
+
+
 def test_summon_esper_maduin_is_cut_from_its_large_picture() -> None:
     # Scryfall's artwork of it has text above and below
     esper = _double_faced(

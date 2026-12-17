@@ -104,10 +104,11 @@
 
 /* The round, see-through buttons over a card: say the name, and flip.
    In the top right corner of the artwork, or the top left one for artwork
-   on the card's left half (--button-top, --button-right and --button-left,
+   on the card's left half (--button-top, --button-left and --button-shift,
    set from the card's art box by buttonCorner in CardPicture.tsx, or the
    modern frame's for a card without one), far from the artist name and
-   copyright at the bottom.
+   copyright at the bottom. In a right corner, --button-left is the
+   buttons' right edge, and the shift moves them back by their width.
    They grow and shrink with the card: about a sixth of its width (cqw is
    a hundredth of it), the same look on a small card and a large one.
    They stop at 32px on a small card, still easy to see and tap, and at
@@ -116,8 +117,8 @@
   --size: clamp(32px, 16cqw, 64px);
   position: absolute;
   top: var(--button-top);
-  right: var(--button-right);
-  left: var(--button-left, auto);
+  left: var(--button-left);
+  translate: var(--button-shift) 0;
   display: flex;
   justify-content: center;
   align-items: center;
@@ -131,10 +132,17 @@
   color: rgb(255 255 255 / 55%);
   font-size: calc(var(--size) * 0.55);
   line-height: 1;
-  /* Back to see-through after a tap: a moment's wait, then a slow fade */
+  /* Back to see-through after a tap: a moment's wait, then a slow fade.
+     Moved as the card turns, to the corner of the other side's artwork
+     (buttonCorner in CardPicture.tsx): in the time the card takes. All
+     three are shares, of the card or of a button, so they change only as
+     the card turns, never as it grows. */
   transition:
     background 0.6s ease-out 0.4s,
-    color 0.6s ease-out 0.4s;
+    color 0.6s ease-out 0.4s,
+    top 0.4s ease-in-out,
+    left 0.4s ease-in-out,
+    translate 0.4s ease-in-out;
 }
 
 /* A finger needs about 44px to hit a button reliably: a smaller button
@@ -181,6 +189,11 @@
   .two-sided .card-sides {
     transition: none;
   }
+
+  /* The buttons move at once too, keeping their fade after a tap */
+  .card-button {
+    transition-property: background, color;
+  }
 }
 
 /* The small picture is a button that opens the large view. It drops the
@@ -198,9 +211,11 @@
 
 /* The speaker takes the corner wherever it shows, so it is always in
    the same place; the flip button of a double-faced card goes right
-   below it, a gap of a sixth of a button between them */
+   below it, a gap of a sixth of a button between them. Moved down by
+   its margin, which doesn't slide: its top stays a share of the card,
+   so it slides only when the card turns, not as the card grows. */
 .card-picture:has(.say-on-card) .flip {
-  top: calc(var(--button-top) + var(--size) * 7 / 6);
+  margin-top: calc(var(--size) * 7 / 6);
 }
 
 .say-on-card svg {

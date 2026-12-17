@@ -627,14 +627,18 @@ def shown_name(name: str) -> str:
 
 
 def back_side(
-    card: Card, read_text: ReadText = never_read, measured: bool = True
+    card: Card,
+    read_text: ReadText = never_read,
+    measured: bool = True,
+    has_art_box: bool = True,
 ) -> BackSide | None:
     """A double-faced card's back, for questions about its artwork, and
     a transform or modal double-faced card's about its full picture
     too; None for a card with
     one side, or a back without artwork or artist, or whose artwork is
     of another printing. Nothing is placed on a picture that isn't
-    `measured` (see build_card): then only its artwork is asked."""
+    `measured` (see build_card): then only its artwork is asked, and the
+    back keeps its art box only with `has_art_box`, as the front does."""
     sides = card.image_sides()
     if len(sides) < 2:
         return None
@@ -643,13 +647,15 @@ def back_side(
     if not art or not back.artist or card.id not in art:
         return None
     face = face_of(card, 1)
-    box = art_box(face) if measured and card.layout in BACK_ART_LAYOUTS else None
+    box = art_box(face) if has_art_box and card.layout in BACK_ART_LAYOUTS else None
     title, in_text = name_boxes(card, read_text, side=1) if measured else (None, [])
     return {
         "art": art,
         "artist": back.artist,
         "art_box": box,
-        "art_from": art_from(back, box, face.name in OWN_CROPS),
+        # A borderless back's artwork runs out past Scryfall's cut, as a
+        # borderless front's does (Jurassic Park, the back of Welcome to . . .)
+        "art_from": art_from(back, box, face.name in OWN_CROPS or art_past_crop(face)),
         "name_box": title,
         "name_text_boxes": in_text,
         "type": main_type(face.type_line),
@@ -749,7 +755,7 @@ def build_card(
         "melded_from": melded_from(card),
         "melds_into": melds_into(card),
         "meld_half": meld.half if meld else None,
-        "back": back_side(card, read_text, measured),
+        "back": back_side(card, read_text, measured, has_art_box),
         "spell": spell_part(card, read_text, measured),
         "halves": split_halves(card, art, measured, has_art_box),
         "type": front_type(card),

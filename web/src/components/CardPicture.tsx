@@ -142,35 +142,37 @@ const MODERN_ART_BOX = [0.079, 0.114, 0.84, 0.44];
  * a little inside it, from the card's art box (see art_box in
  * meta_morphis/card_layout.py). Artwork on the left half of the card (classes
  * and cases) gets them in its top left corner instead, at the card's
- * edge rather than in its middle. Both sides of a double-faced card use
- * the front's box, so the buttons stay put when it turns, but a battle,
- * whose back goes by its own as its front is printed sideways. A side printed
- * sideways gets them in the corner that is the artwork's top right when
- * turned to read. A card without a box goes by MODERN_ART_BOX.
+ * edge rather than in its middle. The back of a double-faced card goes by
+ * its own box, as its artwork can sit elsewhere: Jurassic Park's runs out
+ * to the card's edges behind Welcome to . . ., a saga with its artwork on
+ * the right half, and a battle's back is upright, its front sideways. A
+ * back without a box goes by the front's. The buttons slide with the card
+ * as it turns (CardPicture.css). A side printed sideways gets them in the
+ * corner that is the artwork's top right when turned to read. A card
+ * without a box goes by MODERN_ART_BOX.
  */
 export function buttonCorner(card: Card, showingBack: boolean): CSSProperties {
-  // CSS variables, which React's style types don't list
+  // The buttons' left edge, for one in a left corner, or their right
+  // edge, for one in a right corner, moved back by a button's width
+  // (CardPicture.css): both from the card's left, so they slide from one
+  // corner to the other as the card turns, a battle's too
+  let top: number, edge: number, inRightCorner: boolean;
   if (isHorizontal(card, showingBack)) {
     // The box's top left corner: the artwork's top right one, turned
-    const [left, top] = SIDEWAYS_ART_BOX;
-    return {
-      '--button-top': `${(top + 0.015) * 100}%`,
-      '--button-left': `${(left + 0.02) * 100}%`,
-      '--button-right': 'auto',
-    } as Record<string, string> as CSSProperties;
-  }
-  // A battle's back is upright, its front printed sideways: the back
-  // goes by its own box
-  const backBox = showingBack && card.horizontal[0] ? card.back?.art_box : null;
-  const [left, top, width] = backBox ?? card.art_box ?? MODERN_ART_BOX;
-  const corner: Record<string, string> = { '--button-top': `${(top + 0.015) * 100}%` };
-  if (left + width < 0.6) {
-    corner['--button-left'] = `${(left + 0.02) * 100}%`;
-    corner['--button-right'] = 'auto';
+    const [left, boxTop] = SIDEWAYS_ART_BOX;
+    [top, edge, inRightCorner] = [boxTop, left + 0.02, false];
   } else {
-    corner['--button-right'] = `${(1 - left - width + 0.02) * 100}%`;
+    const backBox = showingBack ? card.back?.art_box : null;
+    const [left, boxTop, width] = backBox ?? card.art_box ?? MODERN_ART_BOX;
+    inRightCorner = left + width >= 0.6;
+    [top, edge] = [boxTop, inRightCorner ? left + width - 0.02 : left + 0.02];
   }
-  return corner as CSSProperties;
+  // CSS variables, which React's style types don't list
+  return {
+    '--button-top': `${(top + 0.015) * 100}%`,
+    '--button-left': `${edge * 100}%`,
+    '--button-shift': inRightCorner ? '-100%' : '0%',
+  } as Record<string, string> as CSSProperties;
 }
 
 /** The card's sides stacked, turned to the one showing */
