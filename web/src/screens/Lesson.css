@@ -519,12 +519,13 @@
   pointer-events: none;
 }
 
-/* A card printed sideways shows its art turned a quarter to the left,
-   while the artwork asked about is the right way up. The landing box is
-   the art area's shape the right way up - its width and height swapped,
-   around the same middle - turned the same way, so the artwork turns as
-   it flies. */
-.art-target.sideways {
+/* Artwork printed turned a quarter on the card (see artTurn in
+   cards.ts): a card printed sideways shows its art turned to the left,
+   an aftermath card its second half's to the right, while the artwork
+   asked about is the right way up. The landing box is the art area's
+   shape the right way up - its width and height swapped, around the
+   same middle - turned the same way, so the artwork turns as it flies. */
+.art-target.turned {
   --box-w: calc(var(--width) * var(--box-width));
   --box-h: calc(var(--height) * var(--box-height));
   left: calc(
@@ -533,7 +534,14 @@
   top: calc(var(--height) * var(--box-top) + (var(--box-h) - var(--box-w)) / 2);
   width: var(--box-h);
   height: var(--box-w);
+}
+
+.art-target.counterclockwise {
   rotate: -90deg;
+}
+
+.art-target.clockwise {
+  rotate: 90deg;
 }
 
 /* The animation, after a right answer or a wrong one (which then also

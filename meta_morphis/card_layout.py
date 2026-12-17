@@ -45,12 +45,27 @@ OLD_PLANESWALKER_ART_BOX = (0.079, 0.101, 0.841, 0.471)
 MELD_RESULT_ART_BOX = (0.050, 0.114, 0.912, 0.439)
 MELD_PLANESWALKER_ART_BOX = (0.050, 0.095, 0.912, 0.382)
 # An aftermath card's first half, upright on the card's top half: the
-# usual artwork's top, half as tall. Scryfall crops both halves'
-# artwork side by side, the second half's turned upright, so the app
-# cuts this one from the large picture (export_card.art_from). Measured
-# on 2026-12-16 on the 27 shown, the same on all but for a pixel or two
-# of width.
+# usual artwork's top, half as tall. Measured on 2026-12-16 on the 27
+# shown, the same on all but for a pixel or two of width.
 AFTERMATH_ART_BOX = (0.079, 0.114, 0.842, 0.222)
+# Its second half's, on the card's bottom half as the picture is stored:
+# printed turned a quarter clockwise, so this box is the artwork's shape
+# turned. Measured on 2026-12-16 on the 27 shown, within 2 thousandths.
+AFTERMATH_SECOND_ART_BOX = (0.552, 0.565, 0.283, 0.346)
+# Each half's artwork on a split card printed sideways, as the picture is
+# stored (upright, the writing running up the side): the first half's is
+# the lower one. Measured on Wear // Tear, whose two artworks have a gap
+# between them, on 2026-11-16.
+SIDEWAYS_HALF_ART_BOXES = ((0.145, 0.5, 0.39, 0.4), (0.145, 0.05, 0.39, 0.4))
+# Where each half's artwork sits in Scryfall's art crop of a split card,
+# which holds both side by side, each the right way up, the first half's
+# on the left: as left, top, width, height shares of the crop. A split
+# card printed sideways has two of the same shape. An aftermath card's
+# first is wider: its second starts at 61.2-61.5% of the crop's width
+# on all 27 shown, measured on 2026-12-16, with no gap. Each cut stops
+# a few pixels short of that line, so no sliver of the other shows.
+SPLIT_HALF_CROPS = ((0.0, 0.0, 0.5, 1.0), (0.5, 0.0, 0.5, 1.0))
+AFTERMATH_HALF_CROPS = ((0.0, 0.0, 0.611, 1.0), (0.615, 0.0, 0.385, 1.0))
 # Sagas have tall art on the right half; classes and cases on the left
 SAGA_ART_BOX = (0.502, 0.113, 0.418, 0.724)
 CLASS_ART_BOX = (0.076, 0.113, 0.418, 0.724)

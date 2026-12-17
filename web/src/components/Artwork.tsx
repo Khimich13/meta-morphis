@@ -33,7 +33,7 @@ export function ArtTarget({ part }: { part: CardPart }) {
   const [left, top, width, height] = part.artBox ?? [0.3, 0.3, 0.4, 0.4];
   return (
     <div
-      className={part.sideways ? 'art-target sideways' : 'art-target'}
+      className={part.artTurn ? `art-target turned ${part.artTurn}` : 'art-target'}
       aria-hidden="true"
       style={
         {

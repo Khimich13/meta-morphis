@@ -3,7 +3,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 
-import { type Card, type Part, partOf } from '../lib/cards';
+import { type Card, isHorizontal, type Part, partOf } from '../lib/cards';
 import { useLargeView } from '../lib/largeView';
 import { paintCover } from '../lib/pictureCanvas';
 import type { Cover } from '../lib/questionKinds';
@@ -39,7 +39,8 @@ export default function CoveredCard({
   part: Part;
   hides: Cover;
 }) {
-  const { back, picture: src, sideways } = partOf(card, part);
+  const { back, picture: src } = partOf(card, part);
+  const sideways = isHorizontal(card, back);
   const boxes = hides.boxes(card, part);
   const picture = useRef<HTMLImageElement>(null);
   const cardBox = useRef<HTMLDivElement>(null);

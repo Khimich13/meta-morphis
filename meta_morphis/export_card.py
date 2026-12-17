@@ -12,6 +12,9 @@ from typing import NamedTuple, TypedDict
 
 from meta_morphis import config
 from meta_morphis.card_layout import (
+    AFTERMATH_ART_BOX,
+    AFTERMATH_HALF_CROPS,
+    AFTERMATH_SECOND_ART_BOX,
     BACK_ART_LAYOUTS,
     BACK_ICON_RIGHT_LEFT,
     COST_AREAS,
@@ -22,7 +25,9 @@ from meta_morphis.card_layout import (
     ONE_NAME_LAYOUTS,
     PART_COLUMNS,
     POWER_TOUGHNESS_BOXES,
+    SIDEWAYS_HALF_ART_BOXES,
     SPELL_NAME_AREAS,
+    SPLIT_HALF_CROPS,
     SYMBOL_GAP,
     TRANSFORM_NAME_LEFT,
     art_box,
@@ -47,8 +52,10 @@ from meta_morphis.utils.text import normalize
 
 
 class ArtFrom(TypedDict):
-    # A side's large picture, and where its artwork sits on it, as
-    # [left, top, width, height]: the app cuts the artwork from it
+    # A picture of a side, and where the artwork sits on it, as [left,
+    # top, width, height] shares: the app cuts the artwork from it. The
+    # side's large picture, or for a split card's half, Scryfall's crop
+    # of both halves' artwork.
     picture: str
     box: list[float]
 
@@ -121,12 +128,20 @@ class SplitHalf(TypedDict):
     # with the halves' writing running up the side - as [left, top,
     # width, height], for the question about this half alone, with the
     # other half's name left in sight. None when it isn't measured, or
-    # may be printed in a text box too: then the half is asked about by
-    # its artwork only.
+    # may be printed in a text box too, and always on an aftermath card:
+    # then the half is asked about by its artwork only.
     name_box: list[float] | None
     # Its own type, as ExportCard's type: "instant" on Wear, "Room" on a
     # Room's door
     type: str
+    # Where the app cuts its artwork from: its part of the card's `art`,
+    # which holds both halves' (see card_layout.SPLIT_HALF_CROPS)
+    art_from: ArtFrom
+    # Where its artwork sits on the card's picture as stored, where the
+    # artwork lands after an answer, as ExportCard's art_box: on a card
+    # printed sideways and an aftermath card's second half, the artwork's
+    # shape turned. None on a special or joke printing (see build_card).
+    art_box: list[float] | None
 
 
 class Played(NamedTuple):
@@ -174,10 +189,9 @@ class ExportCard(TypedDict):
     art: str
     artist: str
     # Where the app cuts the front's artwork from instead, for a side
-    # whose `art` catches text around it (see OWN_CROPS), an aftermath
-    # card's, whose `art` holds both halves' artwork, or a melded card's,
-    # whose `art` leaves off the artwork's sides. The app shows `art` when
-    # it can't. None for every other card.
+    # whose `art` catches text around it (see OWN_CROPS), or a melded
+    # card's, whose `art` leaves off the artwork's sides. The app shows
+    # `art` when it can't. None for every other card.
     art_from: ArtFrom | None
     # For each picture in `images`: whether that side is printed sideways,
     # to be read with the card turned a quarter clockwise. The app turns
@@ -187,7 +201,7 @@ class ExportCard(TypedDict):
     # printed on the card's bottom half turned a quarter the other way
     # from a split card's, to be read with the card turned a quarter
     # counterclockwise. The large view turns it that way, in landscape.
-    # Questions ask about its upright first half.
+    # Questions ask about either half (see halves).
     aftermath: bool
     # A card melded from two others (Brisela, Voice of Nightmares): those
     # two, as Scryfall lists them. Nothing on its picture names them, and
@@ -219,11 +233,12 @@ class ExportCard(TypedDict):
     # None for every other card.
     spell: SpellPart | None
     # The two halves of a split card printed sideways (Wear // Tear, the
-    # Rooms), first half first, in the modern frame. A question asks
-    # about one half: by its half of `art` - the first half's on the
-    # left - or by the full picture with its name covered. Then name_box
-    # is None: the card has no one name to cover. None for every other
-    # card, which is asked about whole.
+    # Rooms) or of an aftermath card (Commit // Memory), first half
+    # first, in the modern frame. A question asks about one half: by its
+    # part of `art` - the first half's on the left - or by the full
+    # picture with its name covered. Then name_box is None: the card has
+    # no one name to cover. None for every other card, which is asked
+    # about whole.
     halves: list[SplitHalf] | None
     # The type of what the question about the full picture asks for (see
     # main_type): the front's on a double-faced card, the main part's on
@@ -401,20 +416,33 @@ def spell_part(
     }
 
 
-def split_halves(card: Card, measured: bool = True) -> list[SplitHalf] | None:
-    """A split card's two halves printed sideways, each asked about by
-    itself (see ExportCard's halves), in the modern frame; None for
-    every other card. Their names aren't placed on a picture that isn't
-    `measured` (see build_card)."""
+def split_halves(
+    card: Card, art: str, measured: bool = True, has_art_box: bool = True
+) -> list[SplitHalf] | None:
+    """A split card's two halves, printed sideways or an aftermath
+    card's, each asked about by itself (see ExportCard's halves), in the
+    modern frame; None for every other card. Each half's artwork is cut
+    from `art`, the card's crop of both. Their names aren't placed on a
+    picture that isn't `measured`, nor their artwork without
+    `has_art_box` (see build_card)."""
     faces = card.raw.get("card_faces") or []
-    if not all(horizontal_sides(card)) or len(faces) != 2 or card.frame != "2015":
+    aftermath = is_aftermath(card)
+    sideways = all(horizontal_sides(card))
+    if not (sideways or aftermath) or len(faces) != 2 or card.frame != "2015":
         return None
+    crops = AFTERMATH_HALF_CROPS if aftermath else SPLIT_HALF_CROPS
+    art_boxes = (
+        (AFTERMATH_ART_BOX, AFTERMATH_SECOND_ART_BOX)
+        if aftermath
+        else SIDEWAYS_HALF_ART_BOXES
+    )
     halves: list[SplitHalf] = []
     for index in (0, 1):
         half = part_of(card, index)
         other = faces[1 - index].get("oracle_text") or ""
         in_text = may_show_name_in_text(half) or half.name.lower() in other.lower()
-        area = sideways_name_area(card)
+        # An aftermath half's name isn't measured: asked by its artwork only
+        area = None if aftermath else sideways_name_area(card)
         box = None
         if (
             measured
@@ -428,6 +456,8 @@ def split_halves(card: Card, measured: bool = True) -> list[SplitHalf] | None:
                 "name": shown_name(half.name),
                 "name_box": box,
                 "type": main_type(half.type_line),
+                "art_from": {"picture": art, "box": list(crops[index])},
+                "art_box": list(art_boxes[index]) if has_art_box else None,
             }
         )
     return halves
@@ -545,20 +575,11 @@ OWN_CROPS = {"Summon: Esper Maduin"}
 
 def art_from(side: ImageSide, box: list[float] | None, cut: bool) -> ArtFrom | None:
     """Where the app cuts this side's artwork from, for one to `cut`: in
-    OWN_CROPS, an aftermath card's first half or a melded card (see
-    card_layout.AFTERMATH_ART_BOX and MELD_RESULT_ART_BOX)"""
+    OWN_CROPS, or a melded card (see card_layout.MELD_RESULT_ART_BOX)"""
     picture = side.image_uris.get("large")
     if not cut or box is None or picture is None:
         return None
     return {"picture": picture, "box": box}
-
-
-def cut_by_app(card: Card) -> bool:
-    """A card whose artwork from Scryfall isn't all the question should
-    show, cut by the app from the large picture at its art box: an
-    aftermath card, whose artwork from Scryfall holds both halves', and
-    a melded card, whose artwork runs out past Scryfall's cut"""
-    return is_aftermath(card) or is_meld_result(card)
 
 
 def meld_names(card: Card, component: str) -> list[str]:
@@ -716,8 +737,9 @@ def build_card(
         "name_text_boxes": in_text,
         "art": art,
         "artist": front.artist,
+        # A melded card's artwork runs out past Scryfall's cut
         "art_from": art_from(
-            front, front_box, front_name in OWN_CROPS or cut_by_app(card)
+            front, front_box, front_name in OWN_CROPS or is_meld_result(card)
         ),
         "horizontal": horizontal,
         "aftermath": is_aftermath(card),
@@ -726,7 +748,7 @@ def build_card(
         "meld_half": meld.half if meld else None,
         "back": back_side(card, read_text, measured),
         "spell": spell_part(card, read_text, measured),
-        "halves": split_halves(card, measured),
+        "halves": split_halves(card, art, measured, has_art_box),
         "type": front_type(card),
         "cost": cost_part(card) if measured else None,
         "power_toughness": power_toughness(card) if measured else None,

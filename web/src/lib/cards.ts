@@ -5,8 +5,9 @@
 
 /**
  * Where the app cuts a side's artwork from, when the artwork from
- * Scryfall catches text around it: the side's large picture, and the
- * artwork's place on it as [left, top, width, height] shares
+ * Scryfall isn't all a question should show: the side's large picture,
+ * or a split card's crop of both halves' artwork, and the artwork's
+ * place on it as [left, top, width, height] shares
  */
 export interface ArtFrom {
   picture: string;
@@ -57,20 +58,31 @@ export interface SpellPart {
 }
 
 /**
- * One half of a split card printed sideways: Wear on Wear // Tear, or a
- * Room's door. A question asks about one half at a time, with the other
- * half's name left in sight.
+ * One half of a split card printed sideways or of an aftermath card: Wear
+ * on Wear // Tear, a Room's door, or Memory on Commit // Memory. A
+ * question asks about one half at a time, with the other half's name
+ * left in sight.
  */
 export interface SplitHalf {
   name: string;
   /**
    * Where its name sits on the card's picture as stored - upright, the
    * name running up the side - like Card's name_box. Null when it can't
-   * be covered: then the half is asked about by its artwork only.
+   * be covered, and always on an aftermath card: then the half is asked
+   * about by its artwork only.
    */
   name_box: [number, number, number, number] | null;
   /** Its own type, as Card's type: "instant" on Wear, "Room" on a door */
   type: string;
+  /** Where its artwork is cut from: its part of Card's `art`, which holds both halves' */
+  art_from: ArtFrom;
+  /**
+   * Where its artwork sits on the card's picture as stored, like Card's
+   * art_box: on a card printed sideways and an aftermath card's second
+   * half, the artwork's shape turned (see CardPart's artTurn). Null on a
+   * special or joke printing.
+   */
+  art_box: [number, number, number, number] | null;
 }
 
 /** A card's mana cost, for the question about it */
@@ -201,10 +213,10 @@ export interface Card {
    */
   spell: SpellPart | null;
   /**
-   * A split card's two halves, first half first, each asked about by
-   * itself: by its half of `art` (see halfArt), or by the full picture
-   * with its name covered. Null for every other card, which is asked
-   * about whole.
+   * A split card's two halves, printed sideways or an aftermath card's,
+   * first half first, each asked about by itself: by its part of `art`
+   * (see halfArt), or by the full picture with its name covered. Null
+   * for every other card, which is asked about whole.
    */
   halves: [SplitHalf, SplitHalf] | null;
   /**
@@ -394,16 +406,6 @@ export const CARD_RATIO = 488 / 680;
  */
 export const SIDEWAYS_ART_BOX = [0.145, 0.05, 0.39, 0.85];
 
-/**
- * The same for each half of a split card (see Card's halves): the first
- * half's artwork is the lower one, as stored. Measured on Wear // Tear,
- * whose two artworks have a gap between them, on 2026-11-16.
- */
-const SIDEWAYS_HALF_ART_BOXES = [
-  [0.145, 0.5, 0.39, 0.4],
-  [0.145, 0.05, 0.39, 0.4],
-];
-
 /** A side's artwork, as a question shows it by itself */
 export interface ArtSide {
   art: string;
@@ -416,16 +418,17 @@ const halfArts = new WeakMap<Card, ArtSide[]>();
 /**
  * One half of a split card's artwork: Scryfall's crops both, side by
  * side as the card is read, the first half's on the left. Cut by the app
- * from that picture (see Card's art_from); the same object each time for
- * the same card and half, so the cut isn't made again on every render.
+ * from that picture where the half says (see SplitHalf's art_from); the
+ * same object each time for the same card and half, so the cut isn't
+ * made again on every render.
  */
 export function halfArt(card: Card, half: number): ArtSide {
   let sides = halfArts.get(card);
   if (!sides) {
-    sides = [0, 0.5].map((left): ArtSide => ({
+    sides = (card.halves ?? []).map((each): ArtSide => ({
       art: card.art,
       artist: card.artist,
-      art_from: { picture: card.art, box: [left, 0, 0.5, 1] },
+      art_from: each.art_from,
     }));
     halfArts.set(card, sides);
   }
@@ -501,32 +504,44 @@ export interface CardPart {
    * known.
    */
   artBox: number[] | null;
+  /**
+   * The quarter turn its artwork is printed at on its picture as stored,
+   * which the artwork takes as it lands: counterclockwise on a side
+   * printed sideways (see Card's horizontal), clockwise on an aftermath
+   * card's second half. Null for artwork printed upright.
+   */
+  artTurn: ReadingTurn;
   /** Whether it is on a double-faced card's back, the second of `images` */
   back: boolean;
   /** The picture of the side it is on */
   picture: string;
-  /** Whether that side is printed sideways (see Card's horizontal) */
-  sideways: boolean;
 }
 
 /**
  * What a question shows and names for this part of the card (see
  * CardPart). A spell shares the main part's picture and artwork; a split
- * card's halves share the one picture, each with its half of the
+ * card's halves share the one picture, each with its part of the
  * artwork (see halfArt).
  */
 export function partOf(card: Card, part: Part): CardPart {
   const back = part === 'back' ? card.back : null;
   const side = back ? 1 : 0;
   const sideways = card.horizontal[side];
+  const onSide = {
+    back: back !== null,
+    picture: card.images[side],
+    artBox: sideways ? SIDEWAYS_ART_BOX : (back ?? card).art_box,
+    artTurn: sideways ? ('counterclockwise' as const) : null,
+  };
   const half = part === 'first' ? 0 : part === 'second' ? 1 : null;
-  let artBox: number[] | null = (back ?? card).art_box;
-  if (sideways) artBox = half === null ? SIDEWAYS_ART_BOX : SIDEWAYS_HALF_ART_BOXES[half];
-  const onSide = { back: back !== null, picture: card.images[side], sideways, artBox };
   if (half !== null && card.halves) {
-    const { name, type, name_box } = card.halves[half];
+    const { name, type, name_box, art_box } = card.halves[half];
+    // An aftermath card's second half is printed turned the other way
+    const turnedBack = card.aftermath && half === 1;
     return {
       ...onSide,
+      artBox: art_box,
+      artTurn: turnedBack ? 'clockwise' : onSide.artTurn,
       name,
       type,
       nameBox: name_box,

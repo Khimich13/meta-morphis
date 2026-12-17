@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest';
 
-import type { Card } from './cards';
+import type { Card, SplitHalf } from './cards';
 import { EMPTY_PROGRESS, type Progress, recordAnswer } from './progress';
 import {
   afterAnswer,
@@ -461,11 +461,17 @@ function split(n: number, firstBox: Card['name_box'] = [0.077, 0.59, 0.052, 0.31
     name_box: null,
     horizontal: [true],
     halves: [
-      { name: `Left ${n}`, name_box: firstBox, type: 'card' },
-      { name: `Right ${n}`, name_box: [0.077, 0.09, 0.052, 0.35], type: 'card' },
+      { ...HALF_ART[0], name: `Left ${n}`, name_box: firstBox, type: 'card' },
+      { ...HALF_ART[1], name: `Right ${n}`, name_box: [0.077, 0.09, 0.052, 0.35], type: 'card' },
     ],
   };
 }
+
+/** Where each half's artwork is cut from and lands, as the export gives it */
+const HALF_ART = [
+  { art_from: { picture: 'art.webp', box: [0, 0, 0.5, 1] }, art_box: [0.145, 0.5, 0.39, 0.4] },
+  { art_from: { picture: 'art.webp', box: [0.5, 0, 0.5, 1] }, art_box: [0.145, 0.05, 0.39, 0.4] },
+] as const satisfies Pick<SplitHalf, 'art_from' | 'art_box'>[];
 
 test('a split card is asked by either half, named by the half asked', () => {
   const card = split(0);
@@ -488,6 +494,25 @@ test("a split card's half whose name can't be hidden is asked by its artwork", (
   const first = asked.filter((question) => question.part === 'first');
   expect(first.length).toBeGreaterThan(0);
   for (const question of first) expect(question.kind).toBe('artwork');
+});
+
+test('an aftermath card is asked by either half, by its artwork only', () => {
+  const card: Card = {
+    ...split(0, null),
+    horizontal: [false],
+    aftermath: true,
+    halves: [
+      { ...HALF_ART[0], name: 'Left 0', name_box: null, type: 'card' },
+      { ...HALF_ART[1], name: 'Right 0', name_box: null, type: 'card' },
+    ],
+  };
+  const asked = SEEDS.map((seed) => makeQuestion(card, CARDS, seeded(seed)));
+  expect(new Set(asked.map((question) => question.part))).toEqual(new Set(['first', 'second']));
+  for (const question of asked) {
+    expect(question.kind).toBe('artwork');
+    const right = question.options.find((option) => option.card === card);
+    expect(right?.name).toBe(question.part === 'second' ? 'Right 0' : 'Left 0');
+  }
 });
 
 test('a split wrong answer is named by either half', () => {

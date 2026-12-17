@@ -10,6 +10,7 @@ import {
   partsOf,
   readingTurn,
   shortDay,
+  type SplitHalf,
   visibleName,
 } from './cards';
 
@@ -133,8 +134,32 @@ test("a meld card's back reads turned counterclockwise, named as the melded card
   expect(visibleName(bruna, true)).toBe('Brisela, Voice of Nightmares');
 });
 
-test("halfArt cuts either half of a split card's artwork, the same each time", () => {
-  const split = card('Wear // Tear', 1);
+/**
+ * A half of a split card printed sideways, as the export gives it: the
+ * first or second of two artworks side by side in art.webp, the first
+ * lower on the card as stored
+ */
+function half(
+  name: string,
+  type: string,
+  index: number,
+  nameBox: SplitHalf['name_box'] = null,
+): SplitHalf {
+  return {
+    name,
+    name_box: nameBox,
+    type,
+    art_from: { picture: 'art.webp', box: [index * 0.5, 0, 0.5, 1] },
+    art_box: index === 0 ? [0.145, 0.5, 0.39, 0.4] : [0.145, 0.05, 0.39, 0.4],
+  };
+}
+
+test("halfArt cuts either half of a split card's artwork where the half says, the same each time", () => {
+  const split: Card = {
+    ...card('Wear // Tear', 1),
+    halves: [half('Wear', 'instant', 0), half('Tear', 'instant', 1)],
+  };
+  expect(halfArt(split, 0)).toMatchObject({ art: 'art.webp', artist: 'Some Artist' });
   expect(halfArt(split, 0).art_from).toEqual({ picture: 'art.webp', box: [0, 0, 0.5, 1] });
   expect(halfArt(split, 1).art_from).toEqual({ picture: 'art.webp', box: [0.5, 0, 0.5, 1] });
   expect(halfArt(split, 1)).toBe(halfArt(split, 1));
@@ -143,10 +168,7 @@ test("halfArt cuts either half of a split card's artwork, the same each time", (
 test('partOf names a split card by the half asked', () => {
   const split: Card = {
     ...card('Wear // Tear', 1),
-    halves: [
-      { name: 'Wear', name_box: null, type: 'instant' },
-      { name: 'Tear', name_box: null, type: 'instant' },
-    ],
+    halves: [half('Wear', 'instant', 0), half('Tear', 'instant', 1)],
   };
   expect(partOf(split, 'first').name).toBe('Wear');
   expect(partOf(split, 'second').name).toBe('Tear');
@@ -184,10 +206,7 @@ test('partOf gives the type of the part asked about', () => {
   const room: Card = {
     ...card('Unholy Annex // Ritual Chamber', 1),
     type: 'enchantment',
-    halves: [
-      { name: 'Unholy Annex', name_box: null, type: 'Room' },
-      { name: 'Ritual Chamber', name_box: null, type: 'Room' },
-    ],
+    halves: [half('Unholy Annex', 'Room', 0), half('Ritual Chamber', 'Room', 1)],
   };
   expect(partOf(delver, 'back').type).toBe('creature');
   expect(partOf(azcanta, 'main').type).toBe('enchantment');
@@ -209,7 +228,7 @@ test("partOf finds the part's name, picture and artwork on the side it is on", (
   expect(partOf(battle, 'main')).toMatchObject({
     back: false,
     picture: '0.webp',
-    sideways: true,
+    artTurn: 'counterclockwise',
     artBox: [0.145, 0.05, 0.39, 0.85],
     nameBox: [0.1, 0.05, 0.6, 0.05],
     artwork: battle,
@@ -217,7 +236,7 @@ test("partOf finds the part's name, picture and artwork on the side it is on", (
   expect(partOf(battle, 'back')).toMatchObject({
     back: true,
     picture: '1.webp',
-    sideways: false,
+    artTurn: null,
     artBox: [0.08, 0.11, 0.84, 0.44],
     nameBox: null,
     artwork: battle.back,
@@ -227,20 +246,42 @@ test("partOf finds the part's name, picture and artwork on the side it is on", (
   const split: Card = {
     ...card('Wear // Tear', 1),
     horizontal: [true],
-    halves: [
-      { name: 'Wear', name_box: [0.8, 0.5, 0.05, 0.2], type: 'instant' },
-      { name: 'Tear', name_box: null, type: 'instant' },
-    ],
+    halves: [half('Wear', 'instant', 0, [0.8, 0.5, 0.05, 0.2]), half('Tear', 'instant', 1)],
   };
   expect(partOf(split, 'first')).toMatchObject({
     picture: '0.webp',
-    sideways: true,
+    artTurn: 'counterclockwise',
     artBox: [0.145, 0.5, 0.39, 0.4],
     nameBox: [0.8, 0.5, 0.05, 0.2],
     nameTextBoxes: [],
     artwork: halfArt(split, 0),
   });
   expect(partOf(split, 'second').artBox).toEqual([0.145, 0.05, 0.39, 0.4]);
+
+  // An aftermath card's halves: upright, but for the second half's
+  // artwork, printed turned a quarter clockwise on the bottom half
+  const commit: Card = {
+    ...card('Commit // Memory', 1),
+    art_box: [0.079, 0.114, 0.842, 0.222],
+    aftermath: true,
+    halves: [
+      { ...half('Commit', 'instant', 0), art_box: [0.079, 0.114, 0.842, 0.222] },
+      { ...half('Memory', 'sorcery', 1), art_box: [0.552, 0.565, 0.283, 0.346] },
+    ],
+  };
+  expect(partOf(commit, 'first')).toMatchObject({
+    name: 'Commit',
+    artTurn: null,
+    artBox: [0.079, 0.114, 0.842, 0.222],
+    nameBox: null,
+  });
+  expect(partOf(commit, 'second')).toMatchObject({
+    name: 'Memory',
+    type: 'sorcery',
+    artTurn: 'clockwise',
+    artBox: [0.552, 0.565, 0.283, 0.346],
+    artwork: halfArt(commit, 1),
+  });
 
   // A spell: its own name's boxes, on the main part's picture, with the main part's artwork
   const borrower: Card = {
@@ -265,7 +306,7 @@ test("partOf finds the part's name, picture and artwork on the side it is on", (
 test('partsOf lists the parts a question can ask about', () => {
   const back = backSide('creature');
   const spell = { name: 'Petty Theft', name_text_boxes: [], type: 'instant' };
-  const half = { name: 'Wear', name_box: null, type: 'instant' };
+  const wear = half('Wear', 'instant', 0);
   expect(partsOf(card('Lightning Bolt', 1))).toEqual(['main']);
   expect(partsOf({ ...card('Delver', 2), back })).toEqual(['main', 'back']);
   expect(partsOf({ ...card('Borrower', 1), spell: { ...spell, name_box: [0, 0, 1, 1] } })).toEqual([
@@ -276,7 +317,7 @@ test('partsOf lists the parts a question can ask about', () => {
   expect(partsOf({ ...card('Borrower', 1), spell: { ...spell, name_box: null } })).toEqual([
     'main',
   ]);
-  expect(partsOf({ ...card('Wear // Tear', 1), halves: [half, half] })).toEqual([
+  expect(partsOf({ ...card('Wear // Tear', 1), halves: [wear, wear] })).toEqual([
     'first',
     'second',
   ]);

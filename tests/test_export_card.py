@@ -9,6 +9,7 @@ from meta_morphis.export_card import (
     ExportCard,
     Played,
     PlayedCards,
+    SplitHalf,
     back_side,
     build_card,
     cost_part,
@@ -334,30 +335,44 @@ def test_summon_esper_maduin_is_cut_from_its_large_picture() -> None:
     assert other and other["art_from"] is None
 
 
-def test_an_aftermath_cards_first_half_is_cut_from_its_large_picture() -> None:
-    # Scryfall's artwork of it holds both halves', side by side
+RAGS_RICHES = [("Rags", "{2}{B}{B}", "Sorcery"), ("Riches", "{5}{U}{U}", "Sorcery")]
+
+
+def test_an_aftermath_card_is_asked_by_either_halfs_artwork() -> None:
     rags = _split(
         "Rags // Riches",
-        [("Rags", "{2}{B}{B}", "Sorcery"), ("Riches", "{5}{U}{U}", "Sorcery")],
+        RAGS_RICHES,
         keywords=["Aftermath"],
         type_line="Sorcery // Sorcery",
     )
     built = build_card(rags)
     assert built
+    # Scryfall's artwork of it holds both halves', side by side, the
+    # first one wider; the second lands on the bottom half, turned
+    art = "art/id-Rags // Riches.webp"
+    assert built["halves"] == [
+        {
+            "name": "Rags",
+            "name_box": None,
+            "type": "sorcery",
+            "art_from": {"picture": art, "box": [0.0, 0.0, 0.611, 1.0]},
+            "art_box": [0.079, 0.114, 0.842, 0.222],
+        },
+        {
+            "name": "Riches",
+            "name_box": None,
+            "type": "sorcery",
+            "art_from": {"picture": art, "box": [0.615, 0.0, 0.385, 1.0]},
+            "art_box": [0.552, 0.565, 0.283, 0.346],
+        },
+    ]
+    # Each half is cut from `art`: nothing from the large picture
+    assert built["art_from"] is None
     assert built["art_box"] == [0.079, 0.114, 0.842, 0.222]
-    assert built["art_from"] == {
-        "picture": "large/id-Rags // Riches.jpg",
-        "box": [0.079, 0.114, 0.842, 0.222],
-    }
-    assert built["art"] == "art/id-Rags // Riches.webp"
 
 
 def test_an_aftermath_card_is_upright_but_marked_to_read_its_second_half() -> None:
-    rags = _split(
-        "Rags // Riches",
-        [("Rags", "{2}{B}{B}", "Sorcery"), ("Riches", "{5}{U}{U}", "Sorcery")],
-        keywords=["Aftermath"],
-    )
+    rags = _split("Rags // Riches", RAGS_RICHES, keywords=["Aftermath"])
     wear_tear = _split("Wear // Tear", WEAR_TEAR, keywords=["Fuse"])
     built = build_card(rags)
     assert built and built["horizontal"] == [False] and built["aftermath"]
@@ -1133,7 +1148,7 @@ def test_nothing_is_placed_on_its_back_spell_or_halves(
         return [
             back and (back["art_box"], back["name_box"]),
             spell and spell["name_box"],
-            halves and [half["name_box"] for half in halves],
+            halves and [(half["name_box"], half["art_box"]) for half in halves],
         ]
 
     def cards(**extra: Any) -> list[Card]:
@@ -1146,11 +1161,11 @@ def test_nothing_is_placed_on_its_back_spell_or_halves(
     transform, adventure, fused = (placed(card) for card in cards())
     assert transform[0] is not None and None not in transform[0]
     assert adventure[1] is not None
-    assert fused[2] is not None and None not in fused[2]
+    assert fused[2] and all(None not in half for half in fused[2])
     transform, adventure, fused = (placed(card) for card in cards(**printing))
     assert transform[0] == (None, None)
     assert adventure[1] is None
-    assert fused[2] == [None, None]
+    assert fused[2] == [(None, None), (None, None)]
 
 
 def _two_part(layout: str, **extra: Any) -> Card:
@@ -1300,6 +1315,16 @@ def _split(name: str, faces: list[tuple[str, str, str]], **extra: Any) -> Card:
 
 
 WEAR_TEAR = [("Wear", "{1}{R}", "Instant"), ("Tear", "{W}", "Instant")]
+# The card's artwork, which split_halves cuts each half's from
+ART = "art.webp"
+
+
+def _named(halves: list[SplitHalf] | None) -> list[dict[str, Any]]:
+    """Each half's name, name box and type, without its artwork"""
+    return [
+        {"name": half["name"], "name_box": half["name_box"], "type": half["type"]}
+        for half in halves or []
+    ]
 
 
 ROOM = [
@@ -1314,11 +1339,11 @@ def test_each_half_of_a_split_card_has_its_own_name_box() -> None:
         "Unholy Annex // Ritual Chamber", ROOM, type_line="Enchantment — Room"
     )
     # The first half's bar is the lower one, each name's box below its cost
-    assert split_halves(fused) == [
+    assert _named(split_halves(fused, ART)) == [
         {"name": "Wear", "name_box": [0.077, 0.5911, 0.052, 0.3089], "type": "instant"},
         {"name": "Tear", "name_box": [0.077, 0.0945, 0.052, 0.3455], "type": "instant"},
     ]
-    assert split_halves(room) == [
+    assert _named(split_halves(room, ART)) == [
         {
             "name": "Unholy Annex",
             "name_box": [0.058, 0.5899, 0.0555, 0.3051],
@@ -1360,28 +1385,37 @@ def test_a_split_half_is_asked_by_its_artwork_only_where_its_name_isnt_measured(
             },
         ],
     )
-    assert [half["name_box"] for half in split_halves(plain) or []] == [None, None]
-    assert [half["name_box"] for half in split_halves(french) or []] == [None, None]
-    assert [half["name_box"] for half in split_halves(named) or []] == [
+    assert [half["name_box"] for half in split_halves(plain, ART) or []] == [None, None]
+    assert [half["name_box"] for half in split_halves(french, ART) or []] == [
+        None,
+        None,
+    ]
+    assert [half["name_box"] for half in split_halves(named, ART) or []] == [
         None,
         [0.077, 0.0945, 0.052, 0.3455],
     ]
 
 
-def test_no_halves_but_of_a_split_card_printed_sideways_in_the_modern_frame() -> None:
-    aftermath = _split("Wear // Tear", WEAR_TEAR, keywords=["Aftermath"])
+def test_each_half_of_a_split_card_printed_sideways_is_cut_from_its_artwork() -> None:
+    fused = _split("Wear // Tear", WEAR_TEAR, keywords=["Fuse"])
+    assert [
+        (half["art_from"], half["art_box"]) for half in split_halves(fused, ART) or []
+    ] == [
+        # Side by side in the artwork, the first half's on the left and
+        # lower on the card as stored
+        ({"picture": ART, "box": [0.0, 0.0, 0.5, 1.0]}, [0.145, 0.5, 0.39, 0.4]),
+        ({"picture": ART, "box": [0.5, 0.0, 0.5, 1.0]}, [0.145, 0.05, 0.39, 0.4]),
+    ]
+
+
+def test_no_halves_but_of_a_split_card_in_the_modern_frame() -> None:
     old = _split("Wear // Tear", WEAR_TEAR, keywords=["Fuse"], frame="2003")
-    assert split_halves(aftermath) is None
-    # Asked about whole, by both halves' type
-    aftermath_card = _split(
-        "Wear // Tear",
-        WEAR_TEAR,
-        keywords=["Aftermath"],
-        type_line="Instant // Instant",
+    old_aftermath = _split(
+        "Rags // Riches", RAGS_RICHES, keywords=["Aftermath"], frame="2003"
     )
-    assert build_card(aftermath_card)["type"] == "instant"  # type: ignore[index]
-    assert split_halves(old) is None
-    assert split_halves(Card.from_raw(_raw("Counterspell"))) is None
+    assert split_halves(old, ART) is None
+    assert split_halves(old_aftermath, ART) is None
+    assert split_halves(Card.from_raw(_raw("Counterspell")), ART) is None
 
 
 @pytest.mark.parametrize(
