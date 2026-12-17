@@ -18,8 +18,8 @@ export interface NameIndex {
   names: string[];
   /** Each name as nameKey compares it, in the same order */
   keys: string[];
-  /** Every name a card is entered by, full or half, as nameKey gives it */
-  known: ReadonlySet<string>;
+  /** Every card's full name, as nameKey gives it */
+  whole: ReadonlySet<string>;
 }
 
 /** Made once, as the search file comes in */
@@ -29,11 +29,7 @@ export function nameIndex(rows: readonly SearchRow[]): NameIndex {
   const ranked = [...rows].sort((a, b) => (a[7] ?? Infinity) - (b[7] ?? Infinity));
   const names = ranked.map((row) => row[1]);
   const keys = names.map(nameKey);
-  const known = new Set(keys);
-  for (const name of names) {
-    if (name.includes(' // ')) for (const half of name.split(' // ')) known.add(nameKey(half));
-  }
-  return { names, keys, known };
+  return { names, keys, whole: new Set(keys) };
 }
 
 /**
@@ -42,11 +38,13 @@ export function nameIndex(rows: readonly SearchRow[]): NameIndex {
  * of its words: "light" finds Lightning Bolt and Chain Lightning,
  * "bolt" finds Lightning Bolt, "petty" Brazen Borrower // Petty Theft.
  * None for a name already whole, so a pasted decklist, or a name just
- * picked, shows nothing.
+ * picked, shows nothing. Half a two-part card's name isn't whole: "rags"
+ * still finds Rags // Riches, and "claim" Claim // Fame with Claim Jumper
+ * and the rest, so the player sees the card it means and can pick it.
  */
 export function suggestNames(index: NameIndex, typed: string): string[] {
   const key = nameKey(typed);
-  if ([...key].length < FEWEST_LETTERS || index.known.has(key)) return [];
+  if ([...key].length < FEWEST_LETTERS || index.whole.has(key)) return [];
   const found: string[] = [];
   const wordStart = ` ${key}`;
   for (let i = 0; i < index.keys.length && found.length < MOST_SUGGESTED; i++) {

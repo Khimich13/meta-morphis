@@ -12,6 +12,8 @@ function row(name: string, rank: number | null): SearchRow {
 const index = nameIndex([
   row('Brazen Borrower // Petty Theft', 300),
   row('Chain Lightning', 400),
+  row('Claim // Fame', 4000),
+  row('Claim the Firstborn', 3000),
   row('Lightning Axe', 7000),
   row('Lightning Bolt', 160),
   row('Lightning Helix', 500),
@@ -39,7 +41,13 @@ test('nothing for one letter, or for a name already whole', () => {
   expect(suggestNames(index, 'l')).toEqual([]);
   expect(suggestNames(index, 'lightning bolt')).toEqual([]);
   expect(suggestNames(index, 'Shock')).toEqual([]);
-  expect(suggestNames(index, 'petty theft')).toEqual([]);
+  expect(suggestNames(index, 'claim // fame')).toEqual([]);
+});
+
+test("half a two-part card's name finds the card, and others that start with it", () => {
+  expect(suggestNames(index, 'Claim')).toEqual(['Claim the Firstborn', 'Claim // Fame']);
+  expect(suggestNames(index, 'fame')).toEqual(['Claim // Fame']);
+  expect(suggestNames(index, 'petty theft')).toEqual(['Brazen Borrower // Petty Theft']);
 });
 
 test('a card with no rank comes after those with one', () => {
