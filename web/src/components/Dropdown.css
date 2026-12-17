@@ -11,6 +11,20 @@
   min-width: 0;
 }
 
+/* The name, and a button at the end of its line (a type line's + Or
+   or Remove), as small as the name's words so the line keeps its height */
+.dropdown-name {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.dropdown-name button {
+  min-height: 0;
+  margin: -6px 0;
+  padding: 6px 4px;
+}
+
 /* The field looks like a form screen's text field (see .form-screen
    input in App.css): the meta list's tab isn't a form screen, so it is
    set here */

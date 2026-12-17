@@ -1,0 +1,20 @@
+/* The box that narrows the type line's words, at the top of the
+   dropdown's rows, inset from the list's frame. It stays there while
+   the rows scroll under it, on the list's own color so they don't show
+   through. A form screen's text field otherwise (see .form-screen input
+   in App.css). */
+.find-type-line-word {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  padding: 8px;
+  background: color-mix(in srgb, var(--page) 50%, Canvas);
+}
+
+/* How many cards a word would leave, at the end of its row, fainter
+   than the word; "no cards" on a word dimmed as it can't be added */
+.dropdown-list .word-count {
+  margin-left: auto;
+  font-size: 0.9rem;
+  opacity: 0.6;
+}

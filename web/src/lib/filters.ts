@@ -144,42 +144,45 @@ export function formatsSummary({ formats, formatsLeftOut }: FormatChoice): strin
 }
 
 /**
- * The words of the type line a list takes, besides the card types the
- * Types filter has: supertypes, the words before the dash (Legendary,
- * Snow), and subtypes, the words after it (Elf, Equipment, Aura,
- * Forest, Adventure, Jace). A card shows when it has every supertype
- * chosen, and any subtype chosen, or every one of them when
- * `everySubtype`: "Legendary Elf or Goblin" takes legendary Elves and
- * legendary Goblins, "Elf Warrior" the cards that are both. With none
- * chosen, every card. Chosen only, never left out. Only as the type line
- * has them, on any face, as on Scryfall: a changeling, which has every
- * creature type, isn't an Elf unless its type line says so.
+ * A word of a type line, besides the card types the Types filter has:
+ * a supertype, before the dash (Legendary, Snow), or a subtype, after
+ * it (Elf, Equipment, Aura, Forest, Adventure, Jace)
  */
-export interface TypeLineChoice {
-  /** A to Z, as the type line writes them: "Legendary" */
-  supertypes: string[];
-  /** A to Z: "Elf", "Time Lord" */
-  subtypes: string[];
-  /** The subtypes joined by "and" rather than "or" */
-  everySubtype: boolean;
-}
-
-/** A word of the type line, as the dropdown offers it */
 export interface TypeLineWord {
   word: string;
-  /** Before the dash: a card must have every supertype chosen */
+  /** Before the dash, so written before the subtypes */
   supertype: boolean;
 }
 
-/** The choice after the player taps a word: put in, or taken out if it was chosen */
+/**
+ * The type lines a list takes, each the words chosen in one Type line
+ * field: a card shows when it has every word of any one of them -
+ * ["Legendary Elf"] or ["Goblin Warrior"] - or none has a word. Chosen
+ * only, never left out. Only as the type line has them, on any face, as
+ * on Scryfall: a changeling, which has every creature type, isn't an
+ * Elf unless its type line says so.
+ */
+export interface TypeLineChoice {
+  /** Each one's words in the order a type line has them (see toggleTypeLineWord); the first field's is always there, empty or not */
+  typeLines: TypeLineWord[][];
+}
+
+/**
+ * A type line's words after the player taps one: put in, or taken out
+ * if it was there. Kept as a type line writes them, the supertypes
+ * first, so "Legendary Elf Warrior" is named the same however it was
+ * tapped.
+ */
 export function toggleTypeLineWord(
-  choice: TypeLineChoice,
-  { word, supertype }: TypeLineWord,
-): TypeLineChoice {
-  const key = supertype ? 'supertypes' : 'subtypes';
-  const chosen = choice[key];
-  const after = chosen.includes(word) ? chosen.filter((each) => each !== word) : [...chosen, word];
-  return { ...choice, [key]: after.sort((a, b) => a.localeCompare(b)) };
+  line: readonly TypeLineWord[],
+  tapped: TypeLineWord,
+): TypeLineWord[] {
+  const after = line.some(({ word }) => word === tapped.word)
+    ? line.filter(({ word }) => word !== tapped.word)
+    : [...line, tapped];
+  return after.sort(
+    (a, b) => Number(b.supertype) - Number(a.supertype) || a.word.localeCompare(b.word),
+  );
 }
 
 /**
@@ -258,42 +261,77 @@ export function findTypeLineWords(all: readonly TypeLineWord[], typed: string): 
 }
 
 /**
- * Whether a card of this type line has every supertype chosen and any
- * subtype chosen (every one with `everySubtype`), on any of its faces: a
- * Kindred Instant — Elf, or a card whose back is an Elf, is an Elf an
- * opponent may show
+ * Whether a card of this type line has every word of any of the type
+ * lines chosen, on any of its faces - a Kindred Instant — Elf, or a card
+ * whose back is an Elf, is an Elf an opponent may show - or none has a
+ * word
  */
-export function hasTypeLineWords(
-  typeLine: string,
-  { supertypes, subtypes, everySubtype }: TypeLineChoice,
-): boolean {
-  if (supertypes.length === 0 && subtypes.length === 0) return true;
-  const card = typeLineParts(typeLine);
-  const has = (word: string) => card.subtypes.includes(word);
-  return (
-    supertypes.every((word) => card.before.includes(word)) &&
-    (subtypes.length === 0 || (everySubtype ? subtypes.every(has) : subtypes.some(has)))
-  );
+export function hasTypeLine(typeLine: string, typeLines: readonly TypeLineWord[][]): boolean {
+  const chosen = typeLines.filter((line) => line.length > 0);
+  if (chosen.length === 0) return true;
+  const card = wordsOf(typeLine);
+  return chosen.some((line) => line.every(({ word }) => card.has(word)));
 }
 
 /**
- * The words chosen, as the dropdown's summary and a list's name have
- * them: "Legendary Snow Elf or Goblin", "Elf Warrior" (as a type line
- * writes both). Each word as the type line and the dropdown's rows
- * write it, capital and all: "Legendary Snow", never "Legendary snow".
+ * Each type line's words, every face's, the card types with them: read
+ * once and kept while the app is open, as a Type line field's list
+ * counts its words through every card at each tap (see
+ * typeLineWordCounts). Some 10,000 type lines, many cards sharing one.
  */
-function typeLineWords({ supertypes, subtypes, everySubtype }: TypeLineChoice): string {
-  return [...supertypes, everySubtype ? subtypes.join(' ') : joinOr(subtypes)]
-    .filter((part) => part !== '')
-    .join(' ');
+const typeLinesRead = new Map<string, ReadonlySet<string>>();
+
+/** A type line's words, from typeLinesRead */
+function wordsOf(typeLine: string): ReadonlySet<string> {
+  let words = typeLinesRead.get(typeLine);
+  if (words === undefined) {
+    const { before, subtypes } = typeLineParts(typeLine);
+    words = new Set([...before, ...subtypes]);
+    typeLinesRead.set(typeLine, words);
+  }
+  return words;
+}
+
+/** What one Type line field's list offers (see typeLineWordCounts) */
+export interface WordCounts {
+  /** How many cards have all the field's words and pass the other filters */
+  cards: number;
+  /** Each word on those cards, and how many of them have it: what each would leave if added */
+  counts: ReadonlyMap<string, number>;
 }
 
 /**
- * The words chosen, as their dropdown shows them: "Legendary Elf or
- * Goblin", "Elf Warrior", or "Any" when there are none
+ * The words a Type line field can still add, and how many cards each
+ * would leave: those on the cards that pass the other filters and
+ * have every word the field has. The other type lines don't count:
+ * they are other cards a list may take ("or"), not this field's.
  */
-export function typeLineSummary(choice: TypeLineChoice): string {
-  return typeLineWords(choice) || 'Any';
+export function typeLineWordCounts(
+  rows: readonly SearchRow[],
+  filters: Filters,
+  field: number,
+): WordCounts {
+  const others = { ...filters, typeLines: [[]] };
+  const line = filters.typeLines[field] ?? [];
+  let cards = 0;
+  const counts = new Map<string, number>();
+  for (const row of rows) {
+    if (!matches(row, others)) continue;
+    const words = wordsOf(row[4]);
+    if (!line.every(({ word }) => words.has(word))) continue;
+    cards++;
+    for (const word of words) counts.set(word, (counts.get(word) ?? 0) + 1);
+  }
+  return { cards, counts };
+}
+
+/**
+ * One type line's words, as its field and a list's name show them:
+ * "Legendary Elf Warrior", each word as the type line writes it,
+ * capital and all
+ */
+export function typeLineWords(line: readonly TypeLineWord[]): string {
+  return line.map(({ word }) => word).join(' ');
 }
 
 /** The mana values to choose from: the last stands for itself or more */
@@ -304,7 +342,8 @@ const MOST = MANA_VALUES[MANA_VALUES.length - 1];
  * What filters pick. For formats, colors, types and mana values, a card
  * shows when it has any of those chosen; none chosen lets every card
  * through. A card with a format, color or type left out never shows.
- * The type line's words have rules of their own (see TypeLineChoice).
+ * A card fits the type lines when it has every word of any one (see
+ * TypeLineChoice).
  */
 export interface Filters extends FormatChoice, ColorChoice, TypeChoice, TypeLineChoice {
   /** MOST is that or more */
@@ -320,9 +359,7 @@ export function newFilters(format: string | null): Filters {
     colorsLeftOut: [],
     types: [],
     typesLeftOut: [],
-    supertypes: [],
-    subtypes: [],
-    everySubtype: false,
+    typeLines: [[]],
     manaValues: [],
   };
 }
@@ -336,7 +373,7 @@ export function matches(row: SearchRow, filters: Filters): boolean {
     !filters.formatsLeftOut.some(legal) &&
     hasColors(colors, filters.colors, filters.colorsLeftOut) &&
     hasTypes(typeLine, filters.types, filters.typesLeftOut) &&
-    hasTypeLineWords(typeLine, filters) &&
+    hasTypeLine(typeLine, filters.typeLines) &&
     anyOf(filters.manaValues, (value) => value === Math.min(manaValue, MOST))
   );
 }
@@ -410,8 +447,8 @@ const TYPE_PLURALS: Record<CardType, string> = {
  * one more of those that matter least: which formats the cards aren't
  * legal in, their mana values, the colors and types left out ("nonblue,
  * noncreature"), the formats they are legal in, their colors, their
- * types, and last the type line's words, the closest to what a list of
- * legendary Elves is about: its supertypes, then its subtypes
+ * types, and last the type lines, the closest to what a list of
+ * legendary Elves is about
  */
 const LESS_DETAIL: ((filters: Filters) => Filters)[] = [
   (filters) => ({ ...filters, formatsLeftOut: [] }),
@@ -420,8 +457,7 @@ const LESS_DETAIL: ((filters: Filters) => Filters)[] = [
   (filters) => ({ ...filters, formats: [] }),
   (filters) => ({ ...filters, colors: [] }),
   (filters) => ({ ...filters, types: [] }),
-  (filters) => ({ ...filters, supertypes: [] }),
-  (filters) => ({ ...filters, subtypes: [] }),
+  (filters) => ({ ...filters, typeLines: [[]] }),
 ];
 
 /**
@@ -471,26 +507,24 @@ function nameOf(filters: Filters, manaValue: string): string {
  * What a list's cards are, as its name says it: "blue or red creatures",
  * "noncreature artifacts", "nonblue, nonland cards", "colorless
  * noncreature, nonland cards", "green Legendary Elf creatures", "Elf
- * Warrior cards", or just "cards". The colors and types left out are
- * written as Magic's rules text writes them, and the type line's words
+ * or Goblin Warrior cards", or just "cards". The colors and types left
+ * out are written as Magic's rules text writes them, and the type lines
  * as it writes them before "cards" (see typeLineWords): "Elf", never
- * "Elves". A meta list has no type line's words.
+ * "Elves". A meta list has no type lines.
  */
 export function cardWords({
   colors,
   colorsLeftOut,
   types,
   typesLeftOut,
-  supertypes = [],
-  subtypes = [],
-  everySubtype = false,
+  typeLines = [],
 }: ColorChoice & TypeChoice & Partial<TypeLineChoice>): string {
   return [
     joinOr(colors.map((color) => COLOR_NAMES[color])),
     [...colorsLeftOut.map(colorLeftOutWord), ...typesLeftOut.map((type) => `non${type}`)].join(
       ', ',
     ),
-    typeLineWords({ supertypes, subtypes, everySubtype }),
+    joinOr(typeLines.filter((line) => line.length > 0).map(typeLineWords)),
     types.length === 0 ? 'cards' : joinOr(types.map((type) => TYPE_PLURALS[type])),
   ]
     .filter((part) => part !== '')

@@ -8,9 +8,10 @@ import {
   manaValueLabel,
   manaValuesSummary,
 } from '../lib/filters';
+import { type SearchRow } from '../lib/search';
 import { PickSome } from './Dropdown';
 import { ColorToggles, FormatToggles, TypeToggles } from './Toggles';
-import TypeLineField from './TypeLineField';
+import TypeLineFields from './TypeLineFields';
 import './FilterFields.css';
 
 /** How many cards Add would add, as the player changes the names or the filters */
@@ -26,6 +27,8 @@ interface FilterFieldsProps {
   formats: string[];
   /** Every word of the type lines but the card types, the most cards first; null while the search file loads */
   typeLineWords: TypeLineWord[] | null;
+  /** The search file's rows, where the type line fields count their words; null while it loads */
+  rows: SearchRow[] | null;
   filters: Filters;
   onChange: (filters: Filters) => void;
   count: MatchCount;
@@ -34,6 +37,7 @@ interface FilterFieldsProps {
 export default function FilterFields({
   formats,
   typeLineWords,
+  rows,
   filters,
   onChange,
   count,
@@ -50,10 +54,11 @@ export default function FilterFields({
 
       <TypeToggles choice={filters} onChange={(types) => onChange({ ...filters, ...types })} />
 
-      <TypeLineField
+      <TypeLineFields
         all={typeLineWords}
-        choice={filters}
-        onChange={(words) => onChange({ ...filters, ...words })}
+        rows={rows}
+        filters={filters}
+        onChange={(typeLines) => onChange({ ...filters, typeLines })}
       />
 
       <PickSome

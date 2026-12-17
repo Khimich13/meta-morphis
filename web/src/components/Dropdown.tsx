@@ -2,7 +2,7 @@
 // choose from: the meta list's format and size (PickOne), the mana values
 // (PickSome), the formats, colors and types filters choose or leave
 // out (FormatToggles, ColorToggles, TypeToggles), and the type line's
-// words (TypeLineField). Not the phone's own
+// words (TypeLineFields). Not the phone's own
 // picker: on an iPhone it rolls up from the screen's bottom, far from
 // the field, and can't leave a type out, so the filters would be chosen
 // in different ways.
@@ -23,6 +23,7 @@ export function Dropdown({
   name,
   summary,
   dim = false,
+  action,
   children,
 }: {
   name: string;
@@ -30,6 +31,8 @@ export function Dropdown({
   summary: string;
   /** The summary says nothing is chosen yet: dimmed */
   dim?: boolean;
+  /** A button at the end of the name's line, if any: a type line's + Or or Remove */
+  action?: ReactNode;
   /** The list's rows, given a way to close it */
   children: (close: () => void) => ReactNode;
 }) {
@@ -48,7 +51,7 @@ export function Dropdown({
   // they don't all fit. Then it unrolls down from the field.
   // The bottom is that of the part of the screen still seen
   // (visualViewport): above the phone's keyboard while it is up for the
-  // type line's box (see TypeLineField), worked out again as it
+  // type line's box (see TypeLineFields), worked out again as it
   // comes and goes, and as the phone scrolls the page to show the box.
   // With no keyboard, the screen's bottom.
   useLayoutEffect(() => {
@@ -88,7 +91,14 @@ export function Dropdown({
   const summaryClass = dim ? 'dropdown-summary unchosen' : 'dropdown-summary';
   return (
     <div className="dropdown" ref={dropdown}>
-      <span id={`${id}-name`}>{name}</span>
+      {action === undefined ? (
+        <span id={`${id}-name`}>{name}</span>
+      ) : (
+        <div className="dropdown-name">
+          <span id={`${id}-name`}>{name}</span>
+          {action}
+        </div>
+      )}
       <div className="dropdown-anchor" ref={anchor}>
         <button
           className="dropdown-field"

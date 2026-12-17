@@ -269,6 +269,7 @@ export default function EditList({
       <FilterFields
         formats={formats}
         typeLineWords={typeLineWords}
+        rows={search.rows}
         filters={filters}
         onChange={setFilters}
         count={{ found: picked?.ids.length ?? null, failed: search.failed }}
