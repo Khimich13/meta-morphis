@@ -7,7 +7,7 @@
 
 import { type Card } from './cards';
 import { type Filters, matches, matchingIds } from './filters';
-import { type SearchRow } from './search';
+import { namesOf, type SearchRow } from './search';
 import { type CardSort, FIRST_OWN_SORT, OWN_SORTS, readSort } from './sortCards';
 
 export interface CustomList {
@@ -122,17 +122,19 @@ export function nameInLine(line: string): { count: string; name: string } | null
 }
 
 /**
- * A name as it is compared: without case, accents, curly apostrophes
- * or extra spaces, and with any slash between a split card's halves
- * written " // " - so "lorien revealed" finds Lórien Revealed and
- * "Wear/Tear" finds Wear // Tear
+ * A name as it is compared: without case, accents, curly apostrophes,
+ * colons, slashes or extra spaces - so "lorien revealed" finds Lórien
+ * Revealed, "summon shiva" Summon: Shiva, and "Wear/Tear" or "wear tear"
+ * Wear // Tear: on a phone, the slash is on the keyboard's second page.
+ * No two cards' names are the same without them, but Summon: Leviathan's
+ * other name (see rowsByName).
  */
 export function nameKey(name: string): string {
   return name
     .normalize('NFD')
     .replace(/[̀-ͯ]/g, '')
     .replace(/[‘’]/g, "'")
-    .replace(/\s*\/+\s*/g, ' // ')
+    .replace(/[:/]/g, ' ')
     .replace(/\s+/g, ' ')
     .trim()
     .toLowerCase();
@@ -140,16 +142,20 @@ export function nameKey(name: string): string {
 
 /**
  * The search file's rows by every name a card can be entered by: the
- * full name, and each half of a split, double-faced or adventure card,
- * which the full name writes "Brazen Borrower // Petty Theft". A full
- * name wins over another card's half of the same name.
+ * full name, its other names (namesOf), and each half of a split,
+ * double-faced or adventure card, which the full name writes "Brazen
+ * Borrower // Petty Theft". A card's name in the app wins over another
+ * card's other name or half of the same name: Leviathan is the card of
+ * that name, not Summon: Leviathan.
  */
 export function rowsByName(rows: readonly SearchRow[]): Map<string, SearchRow> {
   const byName = new Map<string, SearchRow>();
   for (const row of rows) byName.set(nameKey(row[1]), row);
   for (const row of rows) {
-    for (const half of row[1].split(' // ')) {
-      if (!byName.has(nameKey(half))) byName.set(nameKey(half), row);
+    for (const name of namesOf(row)) {
+      for (const each of [name, ...name.split(' // ')]) {
+        if (!byName.has(nameKey(each))) byName.set(nameKey(each), row);
+      }
     }
   }
   return byName;

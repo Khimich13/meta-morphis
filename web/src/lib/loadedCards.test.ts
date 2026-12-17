@@ -76,7 +76,7 @@ test("a format's cards are at hand without loading", () => {
 /** A search file with these cards' rows, all named by their ids, and how often it was loaded */
 function searchFile(rowIds: string[]) {
   const loads = { count: 0 };
-  const rows: SearchRow[] = rowIds.map((id) => [id, id, 'R', 1, 'Instant', [], null, null, {}]);
+  const rows: SearchRow[] = rowIds.map((id) => [id, id, 'R', 1, 'Instant', [], null, null, {}, []]);
   const load = (): Promise<SearchFile> => {
     loads.count++;
     return Promise.resolve({ cards: rows });

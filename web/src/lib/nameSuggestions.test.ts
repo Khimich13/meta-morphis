@@ -1,26 +1,39 @@
 import { expect, test } from 'vitest';
 
-import { lineAt, MOST_SUGGESTED, nameIndex, suggestNames, withName } from './nameSuggestions';
+import { rowsByName } from './customLists';
+import {
+  lineAt,
+  MOST_SUGGESTED,
+  nameIndex,
+  suggestNames,
+  takenIds,
+  withName,
+} from './nameSuggestions';
 import { type SearchRow } from './search';
 
 /** A row of the search file with a name and an EDHREC rank, null for none */
-function row(name: string, rank: number | null): SearchRow {
-  return [name, name, '', 1, 'Instant', ['modern'], null, rank, {}];
+function row(name: string, rank: number | null, alsoNamed: string[] = []): SearchRow {
+  return [name, name, '', 1, 'Instant', ['modern'], null, rank, {}, alsoNamed];
 }
 
 // In name order, as the search file has them
-const index = nameIndex([
+const rows = [
   row('Brazen Borrower // Petty Theft', 300),
   row('Chain Lightning', 400),
   row('Claim // Fame', 4000),
   row('Claim the Firstborn', 3000),
+  row('Esper Origins // Esper Maduin', 5000, ['Esper Origins // Summon: Esper Maduin']),
+  row('Leviathan', 20000),
+  row('Leviathan Slayer', 600),
   row('Lightning Axe', 7000),
   row('Lightning Bolt', 160),
   row('Lightning Helix', 500),
   row('Lórien Revealed', 2000),
   row('Shock', 900),
   row('Shockwave', null),
-]);
+  row('Summon: Leviathan', 9000, ['Leviathan']),
+];
+const index = nameIndex(rows);
 
 test('names with a word that starts with what is typed, the most played first', () => {
   expect(suggestNames(index, 'light')).toEqual([
@@ -42,12 +55,49 @@ test('nothing for one letter, or for a name already whole', () => {
   expect(suggestNames(index, 'lightning bolt')).toEqual([]);
   expect(suggestNames(index, 'Shock')).toEqual([]);
   expect(suggestNames(index, 'claim // fame')).toEqual([]);
+  expect(suggestNames(index, 'claim fame')).toEqual([]);
 });
 
-test("half a two-part card's name finds the card, and others that start with it", () => {
-  expect(suggestNames(index, 'Claim')).toEqual(['Claim the Firstborn', 'Claim // Fame']);
+test("half a two-part card's name finds the card first, then others that start with it", () => {
+  expect(suggestNames(index, 'Claim')).toEqual(['Claim // Fame', 'Claim the Firstborn']);
   expect(suggestNames(index, 'fame')).toEqual(['Claim // Fame']);
   expect(suggestNames(index, 'petty theft')).toEqual(['Brazen Borrower // Petty Theft']);
+  expect(suggestNames(index, 'borrower pet')).toEqual(['Brazen Borrower // Petty Theft']);
+});
+
+test('a card is found by a word of its other names, and is whole by them', () => {
+  expect(suggestNames(index, 'summon esp')).toEqual(['Esper Origins // Esper Maduin']);
+  expect(suggestNames(index, 'Summon: Esper Maduin')).toEqual(['Esper Origins // Esper Maduin']);
+  expect(suggestNames(index, 'esper origins // summon esper maduin')).toEqual([]);
+});
+
+test('a name two cards go by finds both, before the cards it is only a word of', () => {
+  expect(suggestNames(index, 'Leviathan')).toEqual([
+    'Summon: Leviathan',
+    'Leviathan',
+    'Leviathan Slayer',
+  ]);
+  expect(suggestNames(index, 'summon leviathan')).toEqual([]);
+});
+
+test('a card entered already, on another line or in the list, is not suggested', () => {
+  const text = 'Lightning Bolt\nligh\npetty theft';
+  const line = lineAt(text, text.indexOf('ligh') + 4);
+  if (line === null) throw new Error('no line');
+  const taken = takenIds(text, line, rowsByName(rows), ['Lightning Helix']);
+  expect([...taken].sort()).toEqual([
+    'Brazen Borrower // Petty Theft',
+    'Lightning Bolt',
+    'Lightning Helix',
+  ]);
+  expect(suggestNames(index, line.name, taken)).toEqual(['Chain Lightning', 'Lightning Axe']);
+});
+
+test('a name two cards go by finds the one not taken', () => {
+  expect(suggestNames(index, 'leviathan', new Set(['Leviathan']))).toEqual([
+    'Summon: Leviathan',
+    'Leviathan Slayer',
+  ]);
 });
 
 test('a card with no rank comes after those with one', () => {

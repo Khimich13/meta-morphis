@@ -26,6 +26,10 @@ export type SearchRow = [
   first_printed: string | null,
   edhrec_rank: number | null,
   played: Record<string, Played>,
+  /** The other full names a player may enter the card by: Scryfall's
+   * "Esper Origins // Summon: Esper Maduin" for the app's Esper Origins //
+   * Esper Maduin, "Bahamut" for Summon: Bahamut. Empty for almost every card. */
+  also_named: string[],
 ];
 
 export interface SearchFile {
@@ -40,6 +44,11 @@ export interface SearchFile {
  */
 export function loadSearchFile(): Promise<SearchFile> {
   return loadDataFile('search');
+}
+
+/** Every full name a card may be entered by, its name in the app first */
+export function namesOf(row: SearchRow): string[] {
+  return [row[1], ...row[9]];
 }
 
 /** What the card list sorts a card by, from its row */

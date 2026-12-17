@@ -20,8 +20,8 @@ import { newFilters } from './filters';
 import { type SearchRow } from './search';
 
 /** A row of the search file whose oracle id is its name, an instant legal in Modern */
-function row(name: string, legalIn = ['modern']): SearchRow {
-  return [name, name, '', 1, 'Instant', legalIn, null, null, {}];
+function row(name: string, legalIn = ['modern'], alsoNamed: string[] = []): SearchRow {
+  return [name, name, '', 1, 'Instant', legalIn, null, null, {}, alsoNamed];
 }
 
 test('a single name is one card', () => {
@@ -45,10 +45,12 @@ test('a name entered twice is kept once', () => {
   expect(cardNamesFrom('4 Counterspell\n2 counterspell')).toEqual(['Counterspell']);
 });
 
-test('names compare without case, accents, curly apostrophes or spacing', () => {
+test('names compare without case, accents, curly apostrophes, colons, slashes or spacing', () => {
   expect(nameKey('Lórien  Revealed')).toBe(nameKey('lorien revealed'));
+  expect(nameKey('Summon: Shiva')).toBe(nameKey('summon shiva'));
   expect(nameKey('Urza’s Saga')).toBe(nameKey("Urza's Saga"));
   expect(nameKey('Wear/Tear')).toBe(nameKey('Wear // Tear'));
+  expect(nameKey('wear tear')).toBe(nameKey('Wear // Tear'));
 });
 
 test('a card is found by its full name or by either half', () => {
@@ -67,6 +69,28 @@ test("a card's full name wins over another card's half", () => {
   const byName = rowsByName([split, fire]);
   expect(byName.get(nameKey('Fire'))).toBe(fire);
   expect(byName.get(nameKey('Ice'))).toBe(split);
+});
+
+test('a card is found by its other names and their halves', () => {
+  const maduin = row(
+    'Esper Origins // Esper Maduin',
+    ['modern'],
+    ['Esper Origins // Summon: Esper Maduin'],
+  );
+  const byName = rowsByName([maduin]);
+  expect(byName.get(nameKey('Esper Origins // Esper Maduin'))).toBe(maduin);
+  expect(byName.get(nameKey('esper origins // summon esper maduin'))).toBe(maduin);
+  expect(byName.get(nameKey('esper origins summon esper maduin'))).toBe(maduin);
+  expect(byName.get(nameKey('Summon: Esper Maduin'))).toBe(maduin);
+  expect(byName.get(nameKey('Esper Maduin'))).toBe(maduin);
+});
+
+test("a card's name wins over another card's other name", () => {
+  const leviathan = row('Leviathan');
+  const summon = row('Summon: Leviathan', ['modern'], ['Leviathan']);
+  const byName = rowsByName([leviathan, summon]);
+  expect(byName.get(nameKey('Leviathan'))).toBe(leviathan);
+  expect(byName.get(nameKey('Summon: Leviathan'))).toBe(summon);
 });
 
 test('with no names, every card the filters pass is picked', () => {

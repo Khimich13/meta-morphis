@@ -43,7 +43,7 @@ function row(
     legalIn?: string[];
   } = {},
 ): SearchRow {
-  return [name, name, colors, manaValue, typeLine, legalIn, null, null, {}];
+  return [name, name, colors, manaValue, typeLine, legalIn, null, null, {}, []];
 }
 
 /** Every card, with the filters given and none of the others */

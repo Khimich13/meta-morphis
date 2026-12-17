@@ -4,17 +4,24 @@
 
 import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 
-import { lineAt, type NameIndex, suggestNames, withName } from '../lib/nameSuggestions';
+import { lineAt, type NameIndex, suggestNames, takenIds, withName } from '../lib/nameSuggestions';
+import { type SearchRow } from '../lib/search';
 import './CardsField.css';
 
 export default function CardsField({
   text,
   names,
+  byName,
+  inList,
   onChange,
 }: {
   text: string;
   /** Every card's name; null until the search file has come in */
   names: NameIndex | null;
+  /** The search file's rows by name (rowsByName), for the cards on other lines */
+  byName: ReadonlyMap<string, SearchRow> | null;
+  /** The oracle ids of the list's own cards, never suggested */
+  inList: readonly string[];
   onChange: (text: string) => void;
 }) {
   const field = useRef<HTMLDivElement>(null);
@@ -32,7 +39,11 @@ export default function CardsField({
 
   const line = caret === null ? null : lineAt(text, caret);
   // Looked for again each time the box changes: about a millisecond
-  const suggested = names === null || line === null ? [] : suggestNames(names, line.name);
+  // Cards entered already, on another line or in the list, aren't suggested
+  const suggested =
+    names === null || byName === null || line === null
+      ? []
+      : suggestNames(names, line.name, takenIds(text, line, byName, inList));
   const shown = suggested.length > 0;
 
   /** Follows the caret as the player types, taps or moves it */

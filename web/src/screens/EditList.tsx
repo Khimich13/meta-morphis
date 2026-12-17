@@ -264,7 +264,7 @@ export default function EditList({
         </p>
       )}
 
-      <CardsField text={text} names={suggestFrom} onChange={setText} />
+      <CardsField text={text} names={suggestFrom} byName={byName} inList={ids} onChange={setText} />
 
       <FilterFields
         formats={formats}
