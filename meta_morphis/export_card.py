@@ -31,6 +31,7 @@ from meta_morphis.card_layout import (
     SYMBOL_GAP,
     TRANSFORM_NAME_LEFT,
     art_box,
+    art_past_crop,
     box_before_cost,
     cost_left,
     face_of,
@@ -46,7 +47,7 @@ from meta_morphis.card_layout import (
 from meta_morphis.models.card import Card, ImageSide
 from meta_morphis.models.card_face import CardFace
 from meta_morphis.name_in_text import ReadText, may_show_name_in_text, never_read
-from meta_morphis.scryfall.artwork import by_artwork_only, joke_in_plain_frame
+from meta_morphis.scryfall.artwork import by_artwork_only, keeps_art_box
 from meta_morphis.set_symbols import SetSymbols, symbol_set
 from meta_morphis.utils.text import normalize
 
@@ -189,8 +190,8 @@ class ExportCard(TypedDict):
     art: str
     artist: str
     # Where the app cuts the front's artwork from instead, for a side
-    # whose `art` catches text around it (see OWN_CROPS), or a melded
-    # card's, whose `art` leaves off the artwork's sides. The app shows
+    # whose `art` catches text around it (see OWN_CROPS), or a melded or
+    # borderless card's, whose `art` leaves off the artwork's sides. The app shows
     # `art` when it can't. None for every other card.
     art_from: ArtFrom | None
     # For each picture in `images`: whether that side is printed sideways,
@@ -575,7 +576,7 @@ OWN_CROPS = {"Summon: Esper Maduin"}
 
 def art_from(side: ImageSide, box: list[float] | None, cut: bool) -> ArtFrom | None:
     """Where the app cuts this side's artwork from, for one to `cut`: in
-    OWN_CROPS, or a melded card (see card_layout.MELD_RESULT_ART_BOX)"""
+    OWN_CROPS, or a melded or borderless card (see card_layout.art_past_crop)"""
     picture = side.image_uris.get("large")
     if not cut or box is None or picture is None:
         return None
@@ -701,11 +702,12 @@ def build_card(
     # A card shown in a special or joke printing, whose frame changes
     # from set to set (see by_artwork_only), has nothing placed on its
     # picture: it is asked about by its artwork only, the art box left
-    # out too, so a right answer doesn't fly the artwork to a wrong place.
-    # A joke printing in the plain modern frame keeps its art box.
+    # out too, so a right answer doesn't fly the artwork to a wrong place,
+    # but for the kinds whose artwork is still where a box says
+    # (keeps_art_box): borderless, the "future" frame, Unfinity's plain one.
     measured = not by_artwork_only(card.raw)
     title, in_text = name_boxes(card, read_text) if measured else (None, [])
-    has_art_box = measured or joke_in_plain_frame(card.raw)
+    has_art_box = measured or keeps_art_box(card.raw)
     front_box = art_box(card) if has_art_box else None
     faces = card.gameplay_faces()
     front_name = faces[0].name if len(sides) > 1 and faces else card.name
@@ -737,9 +739,9 @@ def build_card(
         "name_text_boxes": in_text,
         "art": art,
         "artist": front.artist,
-        # A melded card's artwork runs out past Scryfall's cut
+        # A melded or borderless card's artwork runs out past Scryfall's cut
         "art_from": art_from(
-            front, front_box, front_name in OWN_CROPS or is_meld_result(card)
+            front, front_box, front_name in OWN_CROPS or art_past_crop(card)
         ),
         "horizontal": horizontal,
         "aftermath": is_aftermath(card),

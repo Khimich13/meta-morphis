@@ -1054,10 +1054,10 @@ def test_build_card_with_pictures_of_different_printings_is_left_out() -> None:
     assert build_card(mixed) is None
 
 
-# A borderless printing, as a card with no regular one is shown in, and
-# a silver-bordered one of a joke set: their frames aren't measured
+# An extended-art printing, as a card with no regular one is shown in,
+# and a silver-bordered one of a joke set: their frames aren't measured
 NOT_MEASURED: list[dict[str, Any]] = [
-    {"border_color": "borderless"},
+    {"border_color": "black", "frame_effects": ["extendedart"]},
     {"set": "unf", "set_type": "funny", "border_color": "silver"},
 ]
 
@@ -1105,8 +1105,8 @@ def test_a_special_or_joke_printing_is_asked_by_its_artwork_only(
     )
 
 
-def test_a_joke_printing_in_the_plain_frame_keeps_only_its_art_box() -> None:
-    rocketship = Card.from_raw(
+def _rocketship(**printing: Any) -> Card:
+    return Card.from_raw(
         _raw(
             "_____ _____ Rocketship",
             lang="en",
@@ -1114,15 +1114,34 @@ def test_a_joke_printing_in_the_plain_frame_keeps_only_its_art_box() -> None:
             mana_cost="{4}",
             power="2",
             toughness="3",
-            set="unf",
-            set_type="funny",
-            border_color="black",
+            **printing,
         )
     )
-    built = build_card(rocketship, _ReadAs([]), {**SYMBOLS, "unf": 0.87})
+
+
+# A joke printing in the plain frame: its artwork is cut at the usual box
+# (keeps_art_box)
+def test_a_joke_printing_in_the_plain_frame_keeps_only_its_art_box() -> None:
+    card = _rocketship(set="unf", set_type="funny", border_color="black")
+    built = build_card(card, _ReadAs([]), {**SYMBOLS, "unf": 0.87})
     assert built is not None
     assert built["art_box"] == [0.079, 0.114, 0.840, 0.440]
+    assert built["art_from"] is None
     # Everything else is still left out: it is asked by its artwork only
+    assert [built["name_box"], built["cost"], built["power_toughness"]] == [None] * 3
+
+
+# A borderless printing's artwork runs to the card's edges: a box as wide
+# as the card, cut by the app from the large picture
+def test_a_borderless_printing_keeps_an_art_box_as_wide_as_the_card() -> None:
+    built = build_card(_rocketship(set="sld", border_color="borderless"), _ReadAs([]))
+    assert built is not None
+    wide = [0.0, 0.114, 1.0, 0.439]
+    assert built["art_box"] == wide
+    assert built["art_from"] == {
+        "picture": "large/id-_____ _____ Rocketship.jpg",
+        "box": wide,
+    }
     assert [built["name_box"], built["cost"], built["power_toughness"]] == [None] * 3
 
 

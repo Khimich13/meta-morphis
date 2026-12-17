@@ -1,7 +1,15 @@
+from typing import Any
+
 import pytest
 
 from meta_morphis import card_layout, name_in_text
-from meta_morphis.card_layout import art_box, face_of, horizontal_sides, title_name_box
+from meta_morphis.card_layout import (
+    art_box,
+    art_past_crop,
+    face_of,
+    horizontal_sides,
+    title_name_box,
+)
 from meta_morphis.models.card import Card
 from tests.cards import TITLE, _card, _english, _raw, _transform, _walker, _with_spell
 
@@ -152,11 +160,45 @@ def test_art_box_of_an_aftermath_card_is_its_first_halfs() -> None:
     assert art_box(rags) == [0.079, 0.114, 0.842, 0.222]
 
 
+def test_art_box_of_the_future_frame_follows_where_it_comes_from() -> None:
+    def future(**extra: Any) -> Card:
+        return Card.from_raw(
+            _raw("Future Card", frame="future", type_line="Creature", **extra)
+        )
+
+    future_sight = [0.215, 0.123, 0.724, 0.431]
+    assert art_box(future(set="fut", collector_number="48")) == future_sight
+    assert art_box(future(set="plst", collector_number="FUT-87")) == future_sight
+    full_art = future(set="fut", collector_number="49", full_art=True)
+    assert art_box(full_art) == [0.148, 0.125, 0.769, 0.692]
+    # Mystery Booster 2's are cut where the modern frame's are
+    modern = future(set="mb2", collector_number="144")
+    assert art_box(modern) == [0.079, 0.114, 0.840, 0.440]
+
+
+def test_art_box_of_a_borderless_card_runs_to_its_sides() -> None:
+    def borderless(type_line: str, layout: str = "normal") -> Card:
+        return Card.from_raw(
+            _raw("Card", border_color="borderless", layout=layout, type_line=type_line)
+        )
+
+    assert art_box(borderless("Creature")) == [0.0, 0.114, 1.0, 0.439]
+    assert art_past_crop(borderless("Creature"))
+    # A saga keeps its own box, Scryfall's cut
+    saga = borderless("Enchantment — Saga", layout="saga")
+    assert art_box(saga) == [0.502, 0.113, 0.418, 0.724]
+    assert not art_past_crop(saga)
+    assert not art_past_crop(Card.from_raw(_raw("Card", type_line="Creature")))
+
+
 def test_no_art_box_without_a_single_measured_one() -> None:
     split = Card.from_raw(
         _raw("Wear // Tear", layout="split", type_line="Instant // Instant")
     )
-    future = Card.from_raw(_raw("Future Card", frame="future", type_line="Creature"))
+    # The "future" frame in a set not measured
+    future = Card.from_raw(
+        _raw("Future Card", frame="future", set="mbc", type_line="Creature")
+    )
     old_walker = Card.from_raw(
         _raw("Old Walker", frame="1993", type_line="Planeswalker — Someone")
     )

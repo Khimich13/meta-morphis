@@ -138,19 +138,32 @@ def by_artwork_only(printing: dict[str, Any]) -> bool:
     return is_special_version(printing) or printing.get("set_type") == FUNNY_SET_TYPE
 
 
-def joke_in_plain_frame(printing: dict[str, Any]) -> bool:
-    """A joke set's printing in the plain, black-bordered modern frame:
-    most of Unfinity's cards. Its artwork is where the frame's art box
-    says (matched on Balls of Fire and Rocketship on 2026-12-15), so the
-    card keeps that box, though it is still asked by its artwork only.
-    Not an Attraction, whose artwork fills the card's top half, nor a
-    showcase version, whose frame is its own."""
+def keeps_art_box(printing: dict[str, Any]) -> bool:
+    """A printing asked by its artwork only (by_artwork_only) whose
+    artwork Scryfall still cuts where card_layout.py's art boxes say, so
+    the card keeps its box: a right answer flies the artwork into place
+    and the card's buttons go in its corner (#90). Matched on every card
+    shown of each kind, on 2026-12-15 and 2026-12-16:
+    - a joke set's printing in the plain, black-bordered modern frame:
+      most of Unfinity's cards, Attractions too, whose artwork fills the
+      card's top half but is cut at the usual box. Not a showcase
+      version, whose frame is its own.
+    - the "future" frame, whose own boxes art_box knows.
+    - a borderless printing, from twenty sets: the usual box, or its
+      layout's (a saga's). Not a planeswalker, cut as wide as the card
+      on Quintorius, History Chaser.
+    Extended-art and promo printings are left out: their frames change
+    from set to set."""
+    if printing.get("frame") == "future":
+        return True
+    is_walker = "Planeswalker" in (printing.get("type_line") or "")
+    if printing.get("border_color") == "borderless":
+        return not is_walker
     return (
         printing.get("set_type") == FUNNY_SET_TYPE
         and printing.get("frame") == "2015"
         and printing.get("border_color") == "black"
         and not is_special_version(printing)
-        and "Attraction" not in (printing.get("type_line") or "")
     )
 
 

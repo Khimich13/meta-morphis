@@ -44,6 +44,13 @@ OLD_PLANESWALKER_ART_BOX = (0.079, 0.101, 0.841, 0.471)
 # has its artwork's top and height where Scryfall cuts them.
 MELD_RESULT_ART_BOX = (0.050, 0.114, 0.912, 0.439)
 MELD_PLANESWALKER_ART_BOX = (0.050, 0.095, 0.912, 0.382)
+# A borderless card's artwork runs out to the card's own edges, past
+# Scryfall's art crop at the usual box: this box keeps the usual top and
+# height and spans the card, so its buttons sit as near the card's edge
+# as other cards' sit to their artwork's, and the app cuts the artwork
+# from the large picture. Its outer columns are artwork on all 246 shown,
+# even the darkest, looked at on 2026-12-16.
+BORDERLESS_ART_BOX = (0.0, 0.114, 1.0, 0.439)
 # An aftermath card's first half, upright on the card's top half: the
 # usual artwork's top, half as tall. Measured on 2026-12-16 on the 27
 # shown, the same on all but for a pixel or two of width.
@@ -79,6 +86,21 @@ SAGA_CREATURE_ART_BOX = (0.502, 0.208, 0.419, 0.548)
 # artwork sits in the middle. Measured on 2026-12-15 on Erayo, Soratami
 # Ascendant and Initiate of Blood, the same in both to a thousandth.
 FLIP_ART_BOX = (0.085, 0.314, 0.827, 0.344)
+# Future Sight's "future" frame: its artwork runs left under the mana
+# symbols and is cut by the frame's curves, and Scryfall's art crop is
+# the part right of the symbols. The same box on all 29 of its cards
+# shown, measured on 2026-12-16; its full-art cards (Blind Phantasm,
+# Fomori Nomad) have a tall one, the same on both. Its printings are
+# Future Sight's own and their reprints on The List, numbered "FUT-".
+FUTURE_SIGHT_ART_BOX = (0.215, 0.123, 0.724, 0.431)
+FUTURE_SIGHT_FULL_ART_BOX = (0.148, 0.125, 0.769, 0.692)
+FUTURE_SIGHT_SET = "fut"
+FUTURE_SIGHT_ON_THE_LIST = "FUT-"
+# Mystery Booster 2 brought the frame back in 2024, with Scryfall's art
+# crop cut where the modern frame's is: matched on Goblin Gang Leader
+# and Velukan Dragon, the two shown, on 2026-12-16. The frame's later
+# printings (promos, Mystery Booster sets) aren't measured yet.
+MODERN_CUT_FUTURE_SETS = {"mb2"}
 # Layouts whose front has its frame's usual art box. Mutate, prototype,
 # leveler and meld cards print their difference in the text box only:
 # every one shown (34, 19, 25, and the 14 meld parts) matched the usual
@@ -127,17 +149,45 @@ def art_box(card: Card) -> list[float] | None:
         box = MELD_PLANESWALKER_ART_BOX if walker else MELD_RESULT_ART_BOX
     elif card.layout not in USUAL_ART_LAYOUTS:
         return None
+    elif card.frame == "future":
+        found = future_art_box(card)
+        if found is None:
+            return None
+        box = found
     elif "Planeswalker" in type_line:
         found = planeswalker_art_box(card, front.oracle_text if front else "")
         if found is None:
             return None
         box = found
+    elif card.frame == "2015" and card.raw.get("border_color") == "borderless":
+        box = BORDERLESS_ART_BOX
     else:
         found = ART_BOXES.get(card.frame or "")
         if found is None:
             return None
         box = found
     return list(box)
+
+
+def art_past_crop(card: Card) -> bool:
+    """Whether the card's art box runs out past Scryfall's art crop, so
+    the app cuts its artwork from the large picture: a melded card's, or
+    a borderless card's in the usual layout"""
+    return is_meld_result(card) or art_box(card) == list(BORDERLESS_ART_BOX)
+
+
+def future_art_box(card: Card) -> tuple[float, float, float, float] | None:
+    """A card in the "future" frame's art box by where its picture comes
+    from, None for a printing not measured"""
+    raw = card.raw
+    if raw.get("set") in MODERN_CUT_FUTURE_SETS:
+        return ART_BOXES["2015"]
+    from_future_sight = raw.get("set") == FUTURE_SIGHT_SET or str(
+        raw.get("collector_number", "")
+    ).startswith(FUTURE_SIGHT_ON_THE_LIST)
+    if not from_future_sight:
+        return None
+    return FUTURE_SIGHT_FULL_ART_BOX if raw.get("full_art") else FUTURE_SIGHT_ART_BOX
 
 
 def planeswalker_art_box(

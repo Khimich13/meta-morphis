@@ -7,7 +7,7 @@ from meta_morphis.scryfall.artwork import (
     choose_printing,
     is_special_version,
     is_table_printing,
-    joke_in_plain_frame,
+    keeps_art_box,
 )
 
 
@@ -174,8 +174,8 @@ def test_special_versions_and_joke_sets_are_asked_by_artwork_only() -> None:
     assert by_artwork_only({**regular, "set": "unf", "set_type": "funny"})
 
 
-def test_a_joke_printing_in_the_plain_modern_frame() -> None:
-    plain = _printing(
+def test_special_printings_whose_artwork_is_cut_at_a_box_keep_it() -> None:
+    plain_joke = _printing(
         "unf",
         "2022-10-07",
         "rocketship",
@@ -184,13 +184,24 @@ def test_a_joke_printing_in_the_plain_modern_frame() -> None:
         border_color="black",
         type_line="Artifact — Vehicle",
     )
-    assert joke_in_plain_frame(plain)
-    assert joke_in_plain_frame({**plain, "frame_effects": ["legendary"]})
-    assert not joke_in_plain_frame({**plain, "set_type": "expansion"})
-    assert not joke_in_plain_frame({**plain, "border_color": "silver"})
-    assert not joke_in_plain_frame({**plain, "frame": "2003"})
-    assert not joke_in_plain_frame({**plain, "frame_effects": ["showcase"]})
-    assert not joke_in_plain_frame({**plain, "type_line": "Artifact — Attraction"})
+    assert keeps_art_box(plain_joke)
+    assert keeps_art_box({**plain_joke, "frame_effects": ["legendary"]})
+    assert keeps_art_box({**plain_joke, "type_line": "Artifact — Attraction"})
+    assert not keeps_art_box({**plain_joke, "set_type": "expansion"})
+    assert not keeps_art_box({**plain_joke, "border_color": "silver"})
+    assert not keeps_art_box({**plain_joke, "frame": "2003"})
+    assert not keeps_art_box({**plain_joke, "frame_effects": ["showcase"]})
+
+    regular = _printing("sld", "2024-01-01", "art", frame="2015", type_line="Creature")
+    borderless = {**regular, "border_color": "borderless"}
+    assert keeps_art_box(borderless)
+    assert keeps_art_box({**borderless, "promo": True})
+    walker = {**borderless, "type_line": "Legendary Planeswalker — Quintorius"}
+    assert not keeps_art_box(walker)
+    assert keeps_art_box({**regular, "frame": "future", "border_color": "black"})
+    extended = {**regular, "border_color": "black", "frame_effects": ["extendedart"]}
+    assert not keeps_art_box(extended)
+    assert not keeps_art_box({**regular, "border_color": "black", "promo": True})
 
 
 # Scryfall can silently drop filters from a long query, so special
