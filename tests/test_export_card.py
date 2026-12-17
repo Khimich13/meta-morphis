@@ -1054,10 +1054,10 @@ def test_build_card_with_pictures_of_different_printings_is_left_out() -> None:
     assert build_card(mixed) is None
 
 
-# An extended-art printing, as a card with no regular one is shown in,
-# and a silver-bordered one of a joke set: their frames aren't measured
+# A showcase printing, as a card with no regular one is shown in, and a
+# silver-bordered one of a joke set: their frames aren't measured
 NOT_MEASURED: list[dict[str, Any]] = [
-    {"border_color": "black", "frame_effects": ["extendedart"]},
+    {"border_color": "black", "frame_effects": ["showcase"]},
     {"set": "unf", "set_type": "funny", "border_color": "silver"},
 ]
 
@@ -1143,6 +1143,26 @@ def test_a_borderless_printing_keeps_an_art_box_as_wide_as_the_card() -> None:
         "box": wide,
     }
     assert [built["name_box"], built["cost"], built["power_toughness"]] == [None] * 3
+
+
+# An extended-art printing's artwork runs to the card's sides like a
+# borderless one's; a promo set apart only by its stamp is cut at its
+# frame's box
+def test_extended_art_and_stamped_promos_keep_their_art_box() -> None:
+    extended = _rocketship(
+        set="hoc", border_color="black", frame_effects=["extendedart"]
+    )
+    built = build_card(extended, _ReadAs([]))
+    assert built is not None
+    assert built["art_box"] == [0.0, 0.114, 1.0, 0.439]
+    assert built["art_from"] is not None
+    promo = build_card(
+        _rocketship(set="moc", border_color="black", promo=True), _ReadAs([])
+    )
+    assert promo is not None
+    assert promo["art_box"] == [0.079, 0.114, 0.840, 0.440]
+    assert promo["art_from"] is None
+    assert [promo["name_box"], promo["cost"], promo["power_toughness"]] == [None] * 3
 
 
 def test_its_text_box_is_never_read() -> None:

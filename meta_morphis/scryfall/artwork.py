@@ -144,26 +144,33 @@ def keeps_art_box(printing: dict[str, Any]) -> bool:
     the card keeps its box: a right answer flies the artwork into place
     and the card's buttons go in its corner (#90). Matched on every card
     shown of each kind, on 2026-12-15 and 2026-12-16:
-    - a joke set's printing in the plain, black-bordered modern frame:
-      most of Unfinity's cards, Attractions too, whose artwork fills the
-      card's top half but is cut at the usual box. Not a showcase
-      version, whose frame is its own.
+    - a joke set's printing in the black-bordered modern frame: Unfinity's
+      cards, Attractions too, whose artwork fills the card's top half but
+      is cut at the usual box, and its four showcase ones.
     - the "future" frame, whose own boxes art_box knows.
-    - a borderless printing, from twenty sets: the usual box, or its
-      layout's (a saga's). Not a planeswalker, cut as wide as the card
-      on Quintorius, History Chaser.
-    Extended-art and promo printings are left out: their frames change
-    from set to set."""
+    - a borderless printing, from twenty sets, or an extended-art one,
+      from three: art_box gives them a box as wide as the card
+      (card_layout.art_runs_to_sides), or a saga's.
+    - a promo set apart only by its stamp, in its frame and at its box:
+      March of the Machine Commander's and Murders at Karlov Manor's
+      prerelease cards, a Grand Prix one, the 1993 frame's three, a
+      Buy-a-Box planeswalker.
+    Left out, as none is shown to measure: a promo, showcase or full-art
+    printing in a frame of its own, and a silver-bordered joke card.
+    Checked on 2026-12-17: every printing shown has its box."""
+    effects = printing.get("frame_effects") or []
     if printing.get("frame") == "future":
         return True
-    is_walker = "Planeswalker" in (printing.get("type_line") or "")
-    if printing.get("border_color") == "borderless":
-        return not is_walker
+    if printing.get("border_color") == "borderless" or "extendedart" in effects:
+        return True
+    if printing.get("set_type") == FUNNY_SET_TYPE:
+        return (
+            printing.get("frame") == "2015" and printing.get("border_color") == "black"
+        )
     return (
-        printing.get("set_type") == FUNNY_SET_TYPE
-        and printing.get("frame") == "2015"
-        and printing.get("border_color") == "black"
-        and not is_special_version(printing)
+        bool(printing.get("promo"))
+        and not printing.get("full_art")
+        and "showcase" not in effects
     )
 
 

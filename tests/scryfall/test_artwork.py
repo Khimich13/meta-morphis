@@ -190,18 +190,27 @@ def test_special_printings_whose_artwork_is_cut_at_a_box_keep_it() -> None:
     assert not keeps_art_box({**plain_joke, "set_type": "expansion"})
     assert not keeps_art_box({**plain_joke, "border_color": "silver"})
     assert not keeps_art_box({**plain_joke, "frame": "2003"})
-    assert not keeps_art_box({**plain_joke, "frame_effects": ["showcase"]})
+    assert keeps_art_box({**plain_joke, "frame_effects": ["showcase"]})
 
     regular = _printing("sld", "2024-01-01", "art", frame="2015", type_line="Creature")
     borderless = {**regular, "border_color": "borderless"}
     assert keeps_art_box(borderless)
     assert keeps_art_box({**borderless, "promo": True})
     walker = {**borderless, "type_line": "Legendary Planeswalker — Quintorius"}
-    assert not keeps_art_box(walker)
+    assert keeps_art_box(walker)
     assert keeps_art_box({**regular, "frame": "future", "border_color": "black"})
     extended = {**regular, "border_color": "black", "frame_effects": ["extendedart"]}
-    assert not keeps_art_box(extended)
-    assert not keeps_art_box({**regular, "border_color": "black", "promo": True})
+    assert keeps_art_box(extended)
+    assert keeps_art_box({**extended, "promo": True})
+
+    # A promo set apart only by its stamp, in any frame
+    promo = {**regular, "border_color": "black", "promo": True}
+    assert keeps_art_box(promo)
+    assert keeps_art_box({**promo, "frame": "1993"})
+    # but not one in a frame of its own
+    assert not keeps_art_box({**promo, "frame_effects": ["showcase"]})
+    assert not keeps_art_box({**promo, "full_art": True})
+    assert not keeps_art_box({**regular, "border_color": "black", "full_art": True})
 
 
 # Scryfall can silently drop filters from a long query, so special

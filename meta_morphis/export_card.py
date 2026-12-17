@@ -704,7 +704,8 @@ def build_card(
     # picture: it is asked about by its artwork only, the art box left
     # out too, so a right answer doesn't fly the artwork to a wrong place,
     # but for the kinds whose artwork is still where a box says
-    # (keeps_art_box): borderless, the "future" frame, Unfinity's plain one.
+    # (keeps_art_box): borderless and extended art, the "future" frame,
+    # Unfinity's, a promo set apart only by its stamp.
     measured = not by_artwork_only(card.raw)
     title, in_text = name_boxes(card, read_text) if measured else (None, [])
     has_art_box = measured or keeps_art_box(card.raw)

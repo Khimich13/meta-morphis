@@ -191,6 +191,35 @@ def test_art_box_of_a_borderless_card_runs_to_its_sides() -> None:
     assert not art_past_crop(Card.from_raw(_raw("Card", type_line="Creature")))
 
 
+def test_art_box_of_an_extended_art_card_runs_to_its_sides() -> None:
+    extended = Card.from_raw(
+        _raw(
+            "Card",
+            border_color="black",
+            frame_effects=["legendary", "extendedart"],
+            type_line="Legendary Creature",
+        )
+    )
+    assert art_box(extended) == [0.0, 0.114, 1.0, 0.439]
+    assert art_past_crop(extended)
+
+
+def test_art_box_of_a_borderless_planeswalker_spans_the_card() -> None:
+    def walker(abilities: int) -> Card:
+        return Card.from_raw(
+            _raw(
+                "Walker",
+                border_color="borderless",
+                type_line="Legendary Planeswalker — Walker",
+                oracle_text="\n".join(["+1: Draw a card."] * abilities),
+            )
+        )
+
+    assert art_box(walker(3)) == [0.0, 0.101, 1.0, 0.451]
+    assert art_box(walker(4)) == [0.0, 0.101, 1.0, 0.382]
+    assert art_past_crop(walker(4))
+
+
 def test_no_art_box_without_a_single_measured_one() -> None:
     split = Card.from_raw(
         _raw("Wear // Tear", layout="split", type_line="Instant // Instant")

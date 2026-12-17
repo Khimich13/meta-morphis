@@ -218,7 +218,7 @@ def test_every_card_reports_the_upright_ones_without_an_art_box(
         *_every(("Counterspell", "00-c"), type_line="Instant"),
         *_every(
             ("Amarant Coral", "01-a"),
-            frame_effects=["extendedart"],
+            frame_effects=["showcase"],
             type_line="Creature",
         ),
         # Sideways: its buttons go by the sideways art box
@@ -232,7 +232,7 @@ def test_every_card_reports_the_upright_ones_without_an_art_box(
     files = build_every_card(cards)
     assert files["00"][0]["art_box"] is not None
     assert "No art box on 1 card shown upright (#90):" in caplog.text
-    assert "- 1: normal, 2015 frame, extendedart (Amarant Coral)" in caplog.text
+    assert "- 1: normal, 2015 frame, showcase (Amarant Coral)" in caplog.text
     assert "Invasion of Ergamon" not in caplog.text
 
 

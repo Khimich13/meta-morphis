@@ -49,7 +49,12 @@ MELD_PLANESWALKER_ART_BOX = (0.050, 0.095, 0.912, 0.382)
 # height and spans the card, so its buttons sit as near the card's edge
 # as other cards' sit to their artwork's, and the app cuts the artwork
 # from the large picture. Its outer columns are artwork on all 246 shown,
-# even the darkest, looked at on 2026-12-16.
+# even the darkest, looked at on 2026-12-16. An extended-art printing's
+# artwork runs to the card's sides too, under a black border: Scryfall
+# cuts it at the usual box on The Hobbit Eternal's eight, as wide as the
+# card on Flubs, the Fool and Mesmeric Sliver, all looked at on
+# 2026-12-17. A planeswalker's box spans the card in the same way at its
+# own top and height (art_box_across).
 BORDERLESS_ART_BOX = (0.0, 0.114, 1.0, 0.439)
 # An aftermath card's first half, upright on the card's top half: the
 # usual artwork's top, half as tall. Measured on 2026-12-16 on the 27
@@ -158,8 +163,8 @@ def art_box(card: Card) -> list[float] | None:
         found = planeswalker_art_box(card, front.oracle_text if front else "")
         if found is None:
             return None
-        box = found
-    elif card.frame == "2015" and card.raw.get("border_color") == "borderless":
+        box = art_box_across(found) if art_runs_to_sides(card) else found
+    elif art_runs_to_sides(card):
         box = BORDERLESS_ART_BOX
     else:
         found = ART_BOXES.get(card.frame or "")
@@ -169,11 +174,30 @@ def art_box(card: Card) -> list[float] | None:
     return list(box)
 
 
+def art_runs_to_sides(card: Card) -> bool:
+    """A printing in the modern frame whose artwork runs out to the card's
+    sides: a borderless or extended-art one"""
+    effects = card.raw.get("frame_effects") or []
+    return card.frame == "2015" and (
+        card.raw.get("border_color") == "borderless" or "extendedart" in effects
+    )
+
+
+def art_box_across(
+    box: tuple[float, float, float, float],
+) -> tuple[float, float, float, float]:
+    """An art box's top and height, as wide as the card"""
+    _, top, _, height = box
+    return (0.0, top, 1.0, height)
+
+
 def art_past_crop(card: Card) -> bool:
     """Whether the card's art box runs out past Scryfall's art crop, so
     the app cuts its artwork from the large picture: a melded card's, or
-    a borderless card's in the usual layout"""
-    return is_meld_result(card) or art_box(card) == list(BORDERLESS_ART_BOX)
+    one as wide as the card (art_runs_to_sides) but a saga's"""
+    box = art_box(card)
+    across = box is not None and box[0] == 0.0 and box[2] == 1.0
+    return is_meld_result(card) or across
 
 
 def future_art_box(card: Card) -> tuple[float, float, float, float] | None:
