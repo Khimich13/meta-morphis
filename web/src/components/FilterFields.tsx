@@ -1,9 +1,16 @@
 // The filters a list's edit screen adds cards by, and how many cards Add would add.
 
 import { cardCount } from '../lib/cards';
-import { type Filters, MANA_VALUES, manaValueLabel, manaValuesSummary } from '../lib/filters';
+import {
+  type Filters,
+  MANA_VALUES,
+  type TypeLineWord,
+  manaValueLabel,
+  manaValuesSummary,
+} from '../lib/filters';
 import { PickSome } from './Dropdown';
 import { ColorToggles, FormatToggles, TypeToggles } from './Toggles';
+import TypeLineField from './TypeLineField';
 import './FilterFields.css';
 
 /** How many cards Add would add, as the player changes the names or the filters */
@@ -17,12 +24,20 @@ export interface MatchCount {
 interface FilterFieldsProps {
   /** The formats filters can take cards from */
   formats: string[];
+  /** Every word of the type lines but the card types, the most cards first; null while the search file loads */
+  typeLineWords: TypeLineWord[] | null;
   filters: Filters;
   onChange: (filters: Filters) => void;
   count: MatchCount;
 }
 
-export default function FilterFields({ formats, filters, onChange, count }: FilterFieldsProps) {
+export default function FilterFields({
+  formats,
+  typeLineWords,
+  filters,
+  onChange,
+  count,
+}: FilterFieldsProps) {
   return (
     <>
       <FormatToggles
@@ -34,6 +49,12 @@ export default function FilterFields({ formats, filters, onChange, count }: Filt
       <ColorToggles choice={filters} onChange={(colors) => onChange({ ...filters, ...colors })} />
 
       <TypeToggles choice={filters} onChange={(types) => onChange({ ...filters, ...types })} />
+
+      <TypeLineField
+        all={typeLineWords}
+        choice={filters}
+        onChange={(words) => onChange({ ...filters, ...words })}
+      />
 
       <PickSome
         name="Mana value"

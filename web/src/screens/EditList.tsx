@@ -19,7 +19,7 @@ import {
   removeCard,
   rowsByName,
 } from '../lib/customLists';
-import { describe, newFilters } from '../lib/filters';
+import { describe, newFilters, typeLineWordsOf } from '../lib/filters';
 import { CARD_LIST_PAGE, type LoadedCards, useCards } from '../lib/loadedCards';
 import { nameIndex } from '../lib/nameSuggestions';
 import { type Progress } from '../lib/progress';
@@ -116,6 +116,11 @@ export default function EditList({
   // The full names suggested as a name is typed in the Cards box
   const suggestFrom = useMemo(
     () => (search.rows === null ? null : nameIndex(search.rows)),
+    [search.rows],
+  );
+  // The type line's words to choose from, found in the cards' type lines
+  const typeLineWords = useMemo(
+    () => (search.rows === null ? null : typeLineWordsOf(search.rows)),
     [search.rows],
   );
   const names = useMemo(() => cardNamesFrom(text), [text]);
@@ -263,6 +268,7 @@ export default function EditList({
 
       <FilterFields
         formats={formats}
+        typeLineWords={typeLineWords}
         filters={filters}
         onChange={setFilters}
         count={{ found: picked?.ids.length ?? null, failed: search.failed }}

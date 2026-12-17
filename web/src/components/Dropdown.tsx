@@ -1,7 +1,8 @@
 // A field that shows what is chosen and opens a list over the screen to
 // choose from: the meta list's format and size (PickOne), the mana values
-// (PickSome), and the formats, colors and types filters choose or leave
-// out (FormatToggles, ColorToggles, TypeToggles). Not the phone's own
+// (PickSome), the formats, colors and types filters choose or leave
+// out (FormatToggles, ColorToggles, TypeToggles), and the type line's
+// words (TypeLineField). Not the phone's own
 // picker: on an iPhone it rolls up from the screen's bottom, far from
 // the field, and can't leave a type out, so the filters would be chosen
 // in different ways.
@@ -45,20 +46,41 @@ export function Dropdown({
   // passing the screen's bottom (and the room kept clear there, see
   // App.css), so the page never scrolls; the rows scroll inside it when
   // they don't all fit. Then it unrolls down from the field.
+  // The bottom is that of the part of the screen still seen
+  // (visualViewport): above the phone's keyboard while it is up for the
+  // type line's box (see TypeLineField), worked out again as it
+  // comes and goes, and as the phone scrolls the page to show the box.
+  // With no keyboard, the screen's bottom.
   useLayoutEffect(() => {
     const shown = list.current;
     const field = anchor.current;
+    const seen = window.visualViewport;
     if (!open || !shown || !field) return;
-    const room = innerHeight - bottomRoom() - field.getBoundingClientRect().top;
-    shown.style.maxHeight = `${room}px`;
-    if (prefersLessMotion()) return;
-    shown.animate(
-      [
-        { clipPath: 'inset(0 0 100% 0 round 12px)', opacity: 0.6 },
-        { clipPath: 'inset(0 0 0 0 round 12px)', opacity: 1 },
-      ],
-      { duration: 180, easing: 'ease-out' },
-    );
+    const fit = () => {
+      const bottom = seen === null ? innerHeight : seen.offsetTop + seen.height;
+      const room = bottom - bottomRoom() - field.getBoundingClientRect().top;
+      // The first row and two more at least, even under the keyboard:
+      // the page can scroll to them
+      shown.style.maxHeight = `${Math.max(room, 140)}px`;
+    };
+    fit();
+    seen?.addEventListener('resize', fit);
+    seen?.addEventListener('scroll', fit);
+    window.addEventListener('scroll', fit);
+    if (!prefersLessMotion()) {
+      shown.animate(
+        [
+          { clipPath: 'inset(0 0 100% 0 round 12px)', opacity: 0.6 },
+          { clipPath: 'inset(0 0 0 0 round 12px)', opacity: 1 },
+        ],
+        { duration: 180, easing: 'ease-out' },
+      );
+    }
+    return () => {
+      seen?.removeEventListener('resize', fit);
+      seen?.removeEventListener('scroll', fit);
+      window.removeEventListener('scroll', fit);
+    };
   }, [open]);
 
   // One line, cut off with "…" when it runs out of room, so a long

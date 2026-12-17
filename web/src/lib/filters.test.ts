@@ -10,6 +10,7 @@ import {
   cycleType,
   describe,
   type Filters,
+  findTypeLineWords,
   formatsSummary,
   manaValuesSummary,
   matchCount,
@@ -17,6 +18,10 @@ import {
   matchingIds,
   newFilters,
   toggle,
+  toggleTypeLineWord,
+  type TypeLineChoice,
+  typeLineSummary,
+  typeLineWordsOf,
   TYPES,
   typesSummary,
 } from './filters';
@@ -234,6 +239,9 @@ test('a list is named after its filters', () => {
       colorsLeftOut: [],
       types: ['creature', 'sorcery'],
       typesLeftOut: [],
+      supertypes: [],
+      subtypes: [],
+      everySubtype: false,
       manaValues: [],
     }),
   ).toBe('Pioneer-legal white, blue or black creatures or sorceries');
@@ -290,6 +298,9 @@ test('a name too long for its room leaves out the details that matter least', ()
     colorsLeftOut: ['R'] as Color[],
     types: ['creature', 'sorcery'] as CardType[],
     typesLeftOut: ['land'] as CardType[],
+    supertypes: [],
+    subtypes: [],
+    everySubtype: false,
     manaValues: [],
   };
   expect(describe(many, 80)).toBe(
@@ -299,6 +310,175 @@ test('a name too long for its room leaves out the details that matter least', ()
   expect(describe(many, 40)).toBe('Creatures or sorceries');
   // At least "Every card", which leaves nothing out
   expect(describe({ ...many, types: [...TYPES] }, 10)).toBe('Every card');
+});
+
+test('a card shows when it has any subtype chosen, on any face', () => {
+  const elves = only({ subtypes: ['Elf'] });
+  const llanowar = row('Llanowar Elves', { typeLine: 'Creature — Elf Druid' });
+  expect(matches(llanowar, elves)).toBe(true);
+  expect(matches(llanowar, only({ subtypes: ['Goblin'] }))).toBe(false);
+  expect(matches(llanowar, only({ subtypes: ['Elf', 'Goblin'] }))).toBe(true);
+  expect(matches(row('Elvish Promenade', { typeLine: 'Kindred Sorcery — Elf' }), elves)).toBe(true);
+  // Any kind of card's subtypes, and a back face's
+  expect(
+    matches(
+      row('Bonesplitter', { typeLine: 'Artifact — Equipment' }),
+      only({ subtypes: ['Equipment'] }),
+    ),
+  ).toBe(true);
+  const adventure = row('Bonecrusher Giant', {
+    typeLine: 'Creature — Giant // Instant — Adventure',
+  });
+  expect(matches(adventure, only({ subtypes: ['Adventure'] }))).toBe(true);
+  const turned = row('Delver of Secrets', {
+    typeLine: 'Creature — Human Wizard // Creature — Human Insect',
+  });
+  expect(matches(turned, only({ subtypes: ['Insect'] }))).toBe(true);
+  expect(matches(row('Opt'), elves)).toBe(false);
+  // Only as the type line has it: a changeling isn't counted an Elf
+  expect(matches(row('Changeling Outcast', { typeLine: 'Creature — Shapeshifter' }), elves)).toBe(
+    false,
+  );
+  // Time Lord is one subtype of two words
+  const doctor = row('The Tenth Doctor', { typeLine: 'Legendary Creature — Time Lord Doctor' });
+  expect(matches(doctor, only({ subtypes: ['Time Lord'] }))).toBe(true);
+  expect(matches(doctor, only({ subtypes: ['Doctor'] }))).toBe(true);
+});
+
+test('with "and", a card shows only when it has every subtype chosen', () => {
+  const elfWarriors = only({ subtypes: ['Elf', 'Warrior'], everySubtype: true });
+  expect(matches(row('Elvish Warrior', { typeLine: 'Creature — Elf Warrior' }), elfWarriors)).toBe(
+    true,
+  );
+  expect(matches(row('Llanowar Elves', { typeLine: 'Creature — Elf Druid' }), elfWarriors)).toBe(
+    false,
+  );
+});
+
+test('a card shows only when it has every supertype chosen, and any subtype', () => {
+  const ezuri = row('Ezuri, Renegade Leader', { typeLine: 'Legendary Creature — Elf Warrior' });
+  const krenko = row('Krenko, Mob Boss', { typeLine: 'Legendary Creature — Goblin Warrior' });
+  const narfi = row('Narfi', { typeLine: 'Legendary Snow Creature — Zombie Wizard' });
+  const llanowar = row('Llanowar Elves', { typeLine: 'Creature — Elf Druid' });
+  expect(matches(ezuri, only({ supertypes: ['Legendary'] }))).toBe(true);
+  expect(matches(llanowar, only({ supertypes: ['Legendary'] }))).toBe(false);
+  expect(matches(ezuri, only({ supertypes: ['Legendary', 'Snow'] }))).toBe(false);
+  expect(matches(narfi, only({ supertypes: ['Legendary', 'Snow'] }))).toBe(true);
+  // Legendary Elves or Goblins
+  const legendary = only({ supertypes: ['Legendary'], subtypes: ['Elf', 'Goblin'] });
+  expect(matches(ezuri, legendary)).toBe(true);
+  expect(matches(krenko, legendary)).toBe(true);
+  expect(matches(llanowar, legendary)).toBe(false);
+  expect(matches(row('Karn', { typeLine: 'Legendary Planeswalker — Karn' }), legendary)).toBe(
+    false,
+  );
+});
+
+test('Kindred is a card type', () => {
+  const promenade = row('Elvish Promenade', { typeLine: 'Kindred Sorcery — Elf' });
+  expect(matches(promenade, only({ types: ['kindred'] }))).toBe(true);
+  expect(matches(promenade, only({ typesLeftOut: ['kindred'] }))).toBe(false);
+  expect(typesSummary({ types: ['kindred'], typesLeftOut: [] })).toBe('Kindred cards');
+});
+
+test('the words offered are every type line word but the card types, the most cards first', () => {
+  const rows = [
+    row('Llanowar Elves', { typeLine: 'Creature — Elf Druid' }),
+    row('Ezuri, Renegade Leader', { typeLine: 'Legendary Creature — Elf Warrior' }),
+    // Kindred is a card type, in the Types filter
+    row('Elvish Promenade', { typeLine: 'Kindred Sorcery — Elf' }),
+    row('Snow-Covered Forest', { typeLine: 'Basic Snow Land — Forest' }),
+    row('Bonecrusher Giant', { typeLine: 'Creature — Giant // Instant — Adventure' }),
+    row('The Tenth Doctor', { typeLine: 'Legendary Creature — Time Lord Doctor' }),
+    // Counted once though both faces have it
+    row('Huntmaster', { typeLine: 'Creature — Human Werewolf // Creature — Werewolf' }),
+  ];
+  const sub = (word: string) => ({ word, supertype: false });
+  const sup = (word: string) => ({ word, supertype: true });
+  expect(typeLineWordsOf(rows)).toEqual([
+    sub('Elf'),
+    sup('Legendary'),
+    sub('Adventure'),
+    sup('Basic'),
+    sub('Doctor'),
+    sub('Druid'),
+    sub('Forest'),
+    sub('Giant'),
+    sub('Human'),
+    sup('Snow'),
+    sub('Time Lord'),
+    sub('Warrior'),
+    sub('Werewolf'),
+  ]);
+});
+
+test('the type line box finds the words with a part that starts with what is typed', () => {
+  const all = ['Human', 'Goblin', 'Time Lord', 'Hamster', 'Legendary'].map((word) => ({
+    word,
+    supertype: word === 'Legendary',
+  }));
+  const found = (typed: string) => findTypeLineWords(all, typed).map(({ word }) => word);
+  expect(found('')).toEqual(['Human', 'Goblin', 'Time Lord', 'Hamster', 'Legendary']);
+  expect(found('gob')).toEqual(['Goblin']);
+  expect(found(' H ')).toEqual(['Human', 'Hamster']);
+  expect(found('lord')).toEqual(['Time Lord']);
+  expect(found('leg')).toEqual(['Legendary']);
+  expect(found('man')).toEqual([]);
+});
+
+test('tapping a word puts it in or takes it out, supertypes and subtypes apart, A to Z', () => {
+  const none = { supertypes: [], subtypes: [], everySubtype: false };
+  const goblin = toggleTypeLineWord(none, { word: 'Goblin', supertype: false });
+  expect(goblin).toEqual({ ...none, subtypes: ['Goblin'] });
+  const both = toggleTypeLineWord(goblin, { word: 'Elf', supertype: false });
+  expect(both.subtypes).toEqual(['Elf', 'Goblin']);
+  const legendary = toggleTypeLineWord(both, { word: 'Legendary', supertype: true });
+  expect(legendary).toEqual({ ...none, supertypes: ['Legendary'], subtypes: ['Elf', 'Goblin'] });
+  expect(toggleTypeLineWord(legendary, { word: 'Elf', supertype: false }).subtypes).toEqual([
+    'Goblin',
+  ]);
+});
+
+test('the type line dropdown sums up the words chosen, joined as the switch says', () => {
+  const summary = (choice: Partial<TypeLineChoice>) =>
+    typeLineSummary({ supertypes: [], subtypes: [], everySubtype: false, ...choice });
+  expect(summary({})).toBe('Any');
+  expect(summary({ subtypes: ['Elf', 'Goblin'] })).toBe('Elf or Goblin');
+  expect(summary({ subtypes: ['Elf', 'Warrior'], everySubtype: true })).toBe('Elf Warrior');
+  expect(summary({ supertypes: ['Legendary'], subtypes: ['Elf', 'Goblin'] })).toBe(
+    'Legendary Elf or Goblin',
+  );
+  expect(summary({ supertypes: ['Legendary', 'Snow'] })).toBe('Legendary Snow');
+});
+
+test("a list is named after its type line's words, and keeps them longest", () => {
+  expect(describe({ ...newFilters('pauper'), subtypes: ['Elf'], types: ['creature'] })).toBe(
+    'Pauper-legal Elf creatures',
+  );
+  expect(
+    describe(only({ colors: ['G'], supertypes: ['Legendary'], subtypes: ['Elf', 'Goblin'] })),
+  ).toBe('Green Legendary Elf or Goblin cards');
+  expect(describe(only({ subtypes: ['Elf', 'Warrior'], everySubtype: true }))).toBe(
+    'Elf Warrior cards',
+  );
+  expect(describe(only({ subtypes: ['Equipment'], types: ['artifact'] }))).toBe(
+    'Equipment artifacts',
+  );
+  expect(describe(only({ supertypes: ['Snow'], types: ['land'] }))).toBe('Snow lands');
+  expect(describe(only({ typesLeftOut: ['creature'], subtypes: ['Elf'] }))).toBe(
+    'Noncreature Elf cards',
+  );
+  const goblins = {
+    ...newFilters('pauper'),
+    colors: ['R' as const],
+    supertypes: ['Legendary'],
+    subtypes: ['Goblin'],
+    types: ['creature' as const],
+  };
+  expect(describe(goblins, 30)).toBe('Red Legendary Goblin creatures');
+  expect(describe(goblins, 26)).toBe('Legendary Goblin creatures');
+  expect(describe(goblins, 22)).toBe('Legendary Goblin cards');
+  expect(describe(goblins, 20)).toBe('Goblin cards');
 });
 
 test('tapping a value takes it out or puts it in, in the order of all values', () => {
