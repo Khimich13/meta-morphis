@@ -31,7 +31,13 @@ from meta_morphis.export import (
     sides_to_read,
     without_art_box,
 )
-from meta_morphis.export_card import Played, PlayedCards, build_card, image_urls
+from meta_morphis.export_card import (
+    ExportCard,
+    Played,
+    PlayedCards,
+    build_card,
+    image_urls,
+)
 from meta_morphis.meta.saved_count import SavedCount
 from meta_morphis.models.card import Card
 from meta_morphis.models.meta import MetaEntry
@@ -279,7 +285,10 @@ def test_a_battle_places_its_buttons_by_its_backs_box() -> None:
     assert battle["art_box"] is None
     assert battle["back"] is not None
     assert not buttons_by_guess(battle)
-    assert buttons_by_guess({**battle, "back": {**battle["back"], "art_box": None}})
+    no_back_box: ExportCard = {**battle, "back": {**battle["back"], "art_box": None}}
+    assert buttons_by_guess(no_back_box)
+    # A back without a box of its own goes by the front's
+    assert not buttons_by_guess({**no_back_box, "art_box": [0.079, 0.114, 0.84, 0.44]})
 
 
 def test_cards_without_an_art_box_are_counted_by_kind() -> None:
