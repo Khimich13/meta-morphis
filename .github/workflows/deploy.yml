@@ -159,9 +159,9 @@ jobs:
 
       # Everything that worked is published by now; mark the run as failed
       # if a format couldn't be exported, Scryfall's card data is more
-      # than a week old, or Magic Online's newest decks counted are more
-      # than 4 days old, so GitHub emails about it. The export step's log
-      # says which and why.
+      # than a week old or has values the export doesn't know, or Magic
+      # Online's newest decks counted are more than 4 days old, so GitHub
+      # emails about it. The export step's log says which and why.
       - name: Report a failed export
         if: steps.export.outcome == 'failure'
         run: |

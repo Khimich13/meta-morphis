@@ -1,3 +1,4 @@
+import gzip
 import io
 import json
 import logging
@@ -15,6 +16,7 @@ from meta_morphis import config, name_in_text
 from meta_morphis.export import (
     _bulk_file_is_old,
     _decks_are_old,
+    _scryfall_has_changed,
     build_every_card,
     build_export,
     buttons_by_guess,
@@ -755,6 +757,34 @@ def test_old_card_data_is_reported(
 
 def test_missing_card_data_is_reported_by_the_lists_instead(tmp_path: Path) -> None:
     assert _bulk_file_is_old(tmp_path / "cards.jsonl.gz") is False
+
+
+def test_changed_scryfall_values_are_reported_on_the_run_page(
+    tmp_path: Path, monkeypatch: MonkeyPatch, caplog: pytest.LogCaptureFixture
+) -> None:
+    bulk = tmp_path / "cards.jsonl.gz"
+    printing = {"name": "Some Siege", "games": ["paper"], "layout": "siege"}
+    with gzip.open(bulk, "wt", encoding="utf-8") as file:
+        file.write(json.dumps(printing) + "\nnot JSON\n")
+    page = tmp_path / "summary.md"
+    monkeypatch.setenv("GITHUB_STEP_SUMMARY", str(page))
+
+    assert _scryfall_has_changed(bulk) is True
+    assert "no longer matches the values the export knows" in caplog.text
+    text = page.read_text(encoding="utf-8")
+    assert text.startswith("### Scryfall's data has changed\n")
+    assert '- layout "siege" is new, on 1 card (Some Siege)\n' in text
+
+
+def test_unchanged_or_missing_scryfall_data_is_not_reported(
+    tmp_path: Path, monkeypatch: MonkeyPatch, caplog: pytest.LogCaptureFixture
+) -> None:
+    bulk = tmp_path / "cards.jsonl.gz"
+    assert _scryfall_has_changed(bulk) is False
+    bulk.write_bytes(gzip.compress(b""))
+    monkeypatch.setattr("meta_morphis.export.changed_values", lambda printings: [])
+    assert _scryfall_has_changed(bulk) is False
+    assert caplog.text == ""
 
 
 def _save_decks_to(counts_dir: Path, format_name: str, decks_to: str | None) -> None:

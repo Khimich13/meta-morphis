@@ -65,6 +65,17 @@ what has been done is in the commit history.
   `printed_name`: Peter Parker is "Surris, Spidersilk Innovator"). A
   name two cards share stands for the one some format names, if only one
   does: Pick Your Poison, not its playtest card.
+- **A change in Scryfall's values is reported** (issue #96). Where things
+  are on a card's picture is decided by Scryfall's layout, frame, frame
+  effects and border color, and by some words of the type line. By
+  2026-12-17 battles had changed from the layout "battle" to
+  "transform", and nothing failed: they just showed wrong. So the values
+  known are listed in `known_values.py`, and each export compares them
+  with the paper cards in Scryfall's file. A new value, or a known one no
+  card has any more, marks the run as failed after the app is published,
+  so GitHub reports it, and the run's page lists them. Once a value is
+  handled its list is changed, and the report stops. A value that stays
+  but changes its meaning isn't noticed.
 - **One format failing doesn't stop the others.** It keeps its previous
   file, the other formats are published, and the run is then marked as
   failed, so GitHub reports it. A format whose decks couldn't be counted

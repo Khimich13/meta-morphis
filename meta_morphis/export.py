@@ -48,8 +48,10 @@ from meta_morphis.scryfall.bulk import (
     bulk_file_age,
     read_cards,
     read_every_card,
+    read_every_printing,
     update_bulk_file,
 )
+from meta_morphis.scryfall.known_values import changed_values
 from meta_morphis.set_symbols import SetSymbols, symbol_left, symbol_set
 from meta_morphis.utils.files import write_json
 from meta_morphis.utils.text import card_count, normalize_name
@@ -653,9 +655,11 @@ def report_on_run_page(heading: str, lines: list[str]) -> None:
 
 
 def main() -> int:
-    """Exit code 1 if any format failed, or Scryfall's card data or a
-    format's decks are old. The files that could be written are still
-    there, so the daily run can publish them and then report the failure.
+    """Exit code 1 if any format failed, Scryfall's card data or a
+    format's decks are old, or Scryfall's data has values the export
+    doesn't know, or lacks ones it does. The files that could be written
+    are still there, so the daily run can publish them and then report
+    the failure.
     """
     # Show this package's progress and warnings, one plain line each
     logging.basicConfig(level=logging.INFO, format="%(message)s")
@@ -741,7 +745,9 @@ def main() -> int:
     old_decks = _decks_are_old(config.COUNTS_DIR, config.FORMATS)
     if failed:
         log.error(f"Failed to export: {', '.join(failed)}")
-    return 1 if failed or old_data or old_decks else 0
+    # Last, as it only reports: if it fails, everything else is done
+    changed = _scryfall_has_changed(config.BULK_PATH)
+    return 1 if failed or old_data or old_decks or changed else 0
 
 
 def _bulk_file_is_old(path: Path) -> bool:
@@ -757,6 +763,25 @@ def _bulk_file_is_old(path: Path) -> bool:
         f"Scryfall's card data is {int(age // config.DAY)} days old - downloading "
         "it has failed since. The warnings above say why."
     )
+    return True
+
+
+def _scryfall_has_changed(path: Path) -> bool:
+    """Logs an error, and lists the values on the run's page, if
+    Scryfall's card data has a value the export doesn't know, or no
+    longer has one it does - see known_values.py. A missing file has
+    already failed every format."""
+    if not path.exists():
+        return False
+    lines = changed_values(read_every_printing(path))
+    if not lines:
+        return False
+    log.error(
+        "Scryfall's card data no longer matches the values the export knows, "
+        "so some cards may show wrong. Once each is handled, change its list "
+        "in known_values.py:"
+    )
+    report_on_run_page("Scryfall's data has changed", lines)
     return True
 
 

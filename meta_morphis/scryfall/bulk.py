@@ -300,6 +300,17 @@ def read_every_card(path: Path) -> dict[str, Card]:
     return cards
 
 
+def read_every_printing(path: Path) -> Iterator[dict[str, Any]]:
+    """Each printing in Scryfall's data as it is, one at a time, for
+    known_values.py. An unreadable line is passed over: the readings
+    above log how many there are."""
+    with gzip.open(path, "rt", encoding="utf-8") as file:
+        for line in file:
+            printing = _parse(line)
+            if printing is not None:
+                yield printing
+
+
 def _first_printed(printings: Iterable[dict[str, Any]]) -> str | None:
     """The earliest day of a card's printings, promos and all, or None if
     none has a day. A day is written YYYY-MM-DD, so the least as text is
