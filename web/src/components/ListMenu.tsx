@@ -1,10 +1,12 @@
-// The ⋯ menu beside one of the player's lists' names, with what can be
-// done to it there: in its card list's bar, sorting it, adding and
-// removing cards, renaming it and deleting it; in its row on Your lists, seeing its cards,
-// renaming it and deleting it; on a new list's form, only naming it.
+// The menu of one of the player's lists, with what can be done to it
+// there. Opened by a ⋯ beside its name: in its card list's bar, sorting
+// it, adding and removing cards, renaming it and deleting it; on a new
+// list's form, only naming it. Opened by its whole row on Your lists:
+// learning it, seeing its cards, renaming it and deleting it.
 
-import { useRef, useState } from 'react';
+import { type ReactNode, useEffect, useRef, useState } from 'react';
 
+import { prefersLessMotion } from '../lib/motion';
 import { useCloseOnTapAway } from '../lib/tapAway';
 import './ListMenu.css';
 import { type SortChoice, SortPanel } from './SortMenu';
@@ -12,17 +14,21 @@ import { type SortChoice, SortPanel } from './SortMenu';
 export default function ListMenu({
   name,
   sort = null,
+  onLearn = null,
   onSee = null,
   onAdd = null,
   onRemove = null,
   onRename,
   onDelete = null,
+  children = null,
 }: {
   /** The list's name, for asking before it is deleted */
   name: string;
   /** The orders its cards can be shown in, where they are shown; none for a list with no cards */
   sort?: SortChoice | null;
-  /** Shows its cards, without opening it to learn */
+  /** Learns it, from Home */
+  onLearn?: (() => void) | null;
+  /** Shows its cards, without learning it */
   onSee?: (() => void) | null;
   /** Opens the form that adds cards to it */
   onAdd?: (() => void) | null;
@@ -31,6 +37,8 @@ export default function ListMenu({
   onRename: () => void;
   /** None for a new list not saved yet: there is nothing to delete */
   onDelete?: (() => void) | null;
+  /** What the button that opens it shows, for a list's row; without it, a ⋯ */
+  children?: ReactNode;
 }) {
   const [open, setOpen] = useState(false);
   // Delete was tapped once: asked once more right in the menu, rather
@@ -39,6 +47,7 @@ export default function ListMenu({
   // Sort was tapped: the orders show in the menu's place
   const [sorting, setSorting] = useState(false);
   const menu = useRef<HTMLDivElement>(null);
+  const panel = useRef<HTMLDivElement>(null);
 
   function close() {
     setOpen(false);
@@ -49,9 +58,20 @@ export default function ListMenu({
   // While open, a tap anywhere else or Escape closes it
   useCloseOnTapAway(menu, open, close);
 
+  // A row near the bottom of Your lists opens its menu below the screen's
+  // edge: the page scrolls as little as shows it whole
+  useEffect(() => {
+    if (!open) return;
+    panel.current?.scrollIntoView({
+      block: 'nearest',
+      behavior: prefersLessMotion() ? 'auto' : 'smooth',
+    });
+  }, [open]);
+
   // Those this menu offers, in this order; Sort and Delete,
   // which show something more in the menu, are apart from them
   const choices: [label: string, act: (() => void) | null][] = [
+    ['Learn', onLearn],
     ['See cards', onSee],
     ['Add cards', onAdd],
     ['Remove cards', onRemove],
@@ -61,16 +81,17 @@ export default function ListMenu({
   return (
     <div className="list-menu" ref={menu}>
       <button
-        className="more"
-        aria-label={`${name} options`}
+        className={children === null ? 'more' : 'list-menu-row'}
+        // A row is read out as it shows, the dots by what they open
+        aria-label={children === null ? `${name} options` : undefined}
         aria-expanded={open}
         onClick={() => (open ? close() : setOpen(true))}
       >
-        ⋯
+        {children ?? '⋯'}
       </button>
       {open && sorting && sort !== null && <SortPanel {...sort} onClose={close} />}
       {open && !sorting && (
-        <div className="list-menu-panel" role="group" aria-label={`${name} options`}>
+        <div className="list-menu-panel" role="group" aria-label={`${name} options`} ref={panel}>
           {deleting ? (
             <>
               <p>Delete {name}? What you learned about its cards is kept.</p>

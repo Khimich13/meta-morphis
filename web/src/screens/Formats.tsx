@@ -41,8 +41,8 @@ interface FormatsProps {
   /** The player's own lists, and the one open now, if any */
   lists: CustomList[];
   currentList: string | null;
-  onChooseList: (id: string) => void;
-  /** Shows one of the lists' cards, without opening it */
+  onLearnList: (id: string) => void;
+  /** Shows one of the lists' cards, without learning it */
   onSeeList: (id: string) => void;
   /** Edits one of the lists, or with null makes a new one */
   onNewList: () => void;
@@ -65,7 +65,7 @@ export default function Formats({
   onSee,
   lists,
   currentList,
-  onChooseList,
+  onLearnList,
   onSeeList,
   onNewList,
   onSaveList,
@@ -116,10 +116,12 @@ export default function Formats({
         {renameFailed && <ChangeNotSaved />}
         <ul>
           {lists.map((list) => (
-            // The list to learn, with a ⋯ in its row for what changes it:
-            // kept here rather than on Home, so any list can change
-            // without opening it
-            <li key={list.id} className={`own-list${list.id === currentList ? ' current' : ''}`}>
+            // A tap on the row opens its menu, rather than guessing whether the player wants to learn the list or see it
+            <li
+              key={list.id}
+              className={`own-list${list.id === currentList ? ' current' : ''}`}
+              aria-current={list.id === currentList}
+            >
               {renaming?.id === list.id ? (
                 <NameField
                   value={renaming.typed}
@@ -129,26 +131,20 @@ export default function Formats({
                   onCancel={() => setRenaming(null)}
                 />
               ) : (
-                <>
-                  <button
-                    className={list.id === currentList ? 'primary' : ''}
-                    aria-current={list.id === currentList}
-                    onClick={() => onChooseList(list.id)}
-                  >
-                    <ListName name={list.name} />
-                    <span className="own-list-count">&nbsp;· {cardCount(list.ids.length)}</span>
-                  </button>
-                  <ListMenu
-                    name={list.name}
-                    onSee={() => onSeeList(list.id)}
-                    onRename={() => setRenaming({ id: list.id, typed: list.name })}
-                    onDelete={() => onDeleteList(list.id)}
-                  />
-                </>
+                <ListMenu
+                  name={list.name}
+                  onLearn={() => onLearnList(list.id)}
+                  onSee={() => onSeeList(list.id)}
+                  onRename={() => setRenaming({ id: list.id, typed: list.name })}
+                  onDelete={() => onDeleteList(list.id)}
+                >
+                  <ListName name={list.name} />
+                  <span className="own-list-count">&nbsp;· {cardCount(list.ids.length)}</span>
+                </ListMenu>
               )}
             </li>
           ))}
-          <li>
+          <li className="new-list">
             <button className="link" onClick={onNewList}>
               + New list
             </button>

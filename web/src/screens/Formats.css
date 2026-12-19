@@ -17,30 +17,35 @@
   gap: 8px;
 }
 
-.formats li button {
-  width: 100%;
+/* + New list: only as wide as its words, so a tap beside it does nothing */
+.formats li.new-list {
+  justify-self: center;
 }
 
-/* A list of the player's: one button with its name, the ⋯ of its menu
-   laid over the button's right end, so the row reads as one piece. As
-   wide as the screen, whatever its name's length: the list's grid would
-   otherwise widen to fit a long name on one line (see own-list-name). */
+/* A list of the player's, as wide as the screen whatever its name's
+   length: the list's grid would otherwise widen to fit a long name on one
+   line (see own-list-name) */
 .formats li.own-list {
-  position: relative;
   min-width: 0;
 }
 
-/* As much room on the left as the ⋯ takes on the right, so the name
-   stays centered like the other buttons' words. One line, so every row
-   is as high as the others: a long name gives up its room before the
-   card count does, and slides along what is left of it and back (see
-   useSlideWhenLong in lib/oneLine.ts). */
-.formats li.own-list > button {
+/* Its button, which opens its menu. One line, so every row is as high as
+   the others: a long name gives up its room before the card count does,
+   and slides along what is left of it and back (see useSlideWhenLong in
+   lib/oneLine.ts). */
+.formats li.own-list .list-menu-row {
+  width: 100%;
   display: flex;
   justify-content: center;
   align-items: center;
-  padding-inline: 48px;
   white-space: nowrap;
+}
+
+/* The list being learned, in the green of a main action */
+.formats li.own-list.current .list-menu-row {
+  background: #2e9e5b;
+  border-color: #2e9e5b;
+  color: #fff;
 }
 
 /* min-width lets it shrink below its words' width in the flex row */
@@ -54,25 +59,25 @@
   flex: none;
 }
 
-.formats li.own-list .list-menu {
+/* In the middle under its row, as the whole row opens it. Scrolled into
+   view (see ListMenu.tsx), the menu of a row near the bottom stays clear
+   of the home bar. The page ends where the menu does,
+   so the empty box under it gives the page that much more to scroll. */
+.formats li.own-list .list-menu-panel {
+  left: 0;
+  margin-inline: auto;
+  scroll-margin-bottom: max(16px, var(--bottom-room));
+}
+
+.formats li.own-list .list-menu-panel::after {
+  content: '';
   position: absolute;
-  top: 0;
-  right: 0;
-  bottom: 0;
+  top: 100%;
+  width: 1px;
+  height: max(16px, var(--bottom-room));
 }
 
-.formats li.own-list .more {
-  width: 48px;
-  height: 100%;
-  text-align: center;
-}
-
-/* On the open list's green, white like its name */
-.formats li.own-list.current .more {
-  color: #fff;
-}
-
-/* Renaming: the field in the button's place, the same size and shape
+/* Renaming: the field in the row's place, the same size and shape
    (its box and colors are NameField.css's) */
 .formats li.own-list .name-field {
   width: 100%;

@@ -508,8 +508,10 @@ export default function App() {
         }}
         lists={lists}
         currentList={openList?.id ?? null}
-        onChooseList={(id) => learn({ kind: 'list', id })}
+        onLearnList={(id) => learn({ kind: 'list', id })}
         onSeeList={(id) => {
+          // The cards show from the first, however far the lists were scrolled
+          window.scrollTo(0, 0);
           setSeenId(id);
           setListLength(CARD_LIST_PAGE);
           setScreen('seen');
