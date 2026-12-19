@@ -1,6 +1,8 @@
 // The sort button in the card list's bar, in the corner across from
 // Back, and the orders it offers, in a menu hanging under it: the order
 // shown ticked, a tap on another sorting the list and closing the menu.
+// One of the player's lists has its ⋯ in that corner instead, with Sort
+// in it, which shows the same orders (see ListMenu.tsx).
 
 import { useRef, useState } from 'react';
 
@@ -44,25 +46,45 @@ export default function SortMenu({ chosen, choices, onChoose }: SortChoice) {
         </svg>
       </button>
       {open && (
-        <div className="sort-menu-panel" role="group" aria-label="Sort">
-          {choices.map((sort) => (
-            <button
-              key={sort}
-              aria-pressed={sort === chosen}
-              className={sort === chosen ? 'chosen' : undefined}
-              onClick={() => {
-                setOpen(false);
-                if (sort !== chosen) onChoose(sort);
-              }}
-            >
-              <span className="mark" aria-hidden="true">
-                {sort === chosen ? '✓' : ''}
-              </span>
-              {SORT_NAMES[sort]}
-            </button>
-          ))}
-        </div>
+        <SortPanel
+          chosen={chosen}
+          choices={choices}
+          onChoose={onChoose}
+          onClose={() => setOpen(false)}
+        />
       )}
+    </div>
+  );
+}
+
+/** The orders, hanging under the button that shows them */
+export function SortPanel({
+  chosen,
+  choices,
+  onChoose,
+  onClose,
+}: SortChoice & {
+  /** Any order was tapped, the one shown too */
+  onClose: () => void;
+}) {
+  return (
+    <div className="sort-menu-panel" role="group" aria-label="Sort">
+      {choices.map((sort) => (
+        <button
+          key={sort}
+          aria-pressed={sort === chosen}
+          className={sort === chosen ? 'chosen' : undefined}
+          onClick={() => {
+            onClose();
+            if (sort !== chosen) onChoose(sort);
+          }}
+        >
+          <span className="mark" aria-hidden="true">
+            {sort === chosen ? '✓' : ''}
+          </span>
+          {SORT_NAMES[sort]}
+        </button>
+      ))}
     </div>
   );
 }

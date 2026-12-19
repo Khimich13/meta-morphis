@@ -12,8 +12,9 @@ import {
   nameKey,
   newList,
   newListName,
+  newNameFrom,
   pickCards,
-  removeCard,
+  removeCards,
   rowsByName,
 } from './customLists';
 import { newFilters } from './filters';
@@ -170,10 +171,11 @@ test("a long name is cut at a word's end with an ellipsis", () => {
   );
 });
 
-test('removing a card leaves the others in their order', () => {
-  const list = { ...newList('Burn'), ids: ['A', 'B', 'C'] };
-  expect(removeCard(list, 'B').ids).toEqual(['A', 'C']);
-  expect(list.ids).toEqual(['A', 'B', 'C']);
+test('removing cards leaves the others in their order', () => {
+  const list = { ...newList('Burn'), ids: ['A', 'B', 'C', 'D'] };
+  expect(removeCards(list, new Set(['B'])).ids).toEqual(['A', 'C', 'D']);
+  expect(removeCards(list, new Set(['D', 'A'])).ids).toEqual(['B', 'C']);
+  expect(list.ids).toEqual(['A', 'B', 'C', 'D']);
 });
 
 test("a list saved with its cards' data, before lists kept only ids, is passed over", () => {
@@ -187,6 +189,14 @@ test("a name another list has is taken, capitals or not, but not the renamed lis
   expect(nameTaken(lists, ' burn ')).toBe(true);
   expect(nameTaken(lists, 'Burn 2')).toBe(false);
   expect(nameTaken(lists, 'BURN', 'burn')).toBe(false);
+});
+
+test('a name typed is kept trimmed, and a blank or taken one changes nothing', () => {
+  const lists = [{ ...newList('Burn'), id: 'burn' }, newList('Blue')];
+  expect(newNameFrom('  Red  ', lists, 'burn')).toBe('Red');
+  expect(newNameFrom('BURN', lists, 'burn')).toBe('BURN');
+  expect(newNameFrom('   ', lists, 'burn')).toBeNull();
+  expect(newNameFrom('blue', lists, 'burn')).toBeNull();
 });
 
 test("a new list's name is known before the list is made, as its edit screen shows it", () => {

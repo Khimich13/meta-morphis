@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 
 import CardsField from '../components/CardsField';
+import ChangeNotSaved from '../components/ChangeNotSaved';
 import FilterFields from '../components/FilterFields';
 import ListMenu from '../components/ListMenu';
 import NameField from '../components/NameField';
@@ -11,12 +12,12 @@ import {
   cardNamesFrom,
   type CustomList,
   DEFAULT_LIST_NAME,
-  listName,
   nameTaken,
   newList,
   newListName,
+  newNameFrom,
   pickCards,
-  removeCard,
+  removeCards,
   rowsByName,
 } from '../lib/customLists';
 import { describe, newFilters, typeLineWordsOf } from '../lib/filters';
@@ -169,8 +170,8 @@ export default function EditList({
   /** Ends renaming; a blank name, or one another list has, leaves the list's as it was */
   function rename(typed: string) {
     setRenaming(null);
-    const given = listName(typed);
-    if (given === '' || nameTaken(lists, given, listId)) return;
+    const given = newNameFrom(typed, lists, listId);
+    if (given === null) return;
     if (list === null) setNewName(given);
     else if (given !== list.name) change({ ...list, name: given });
   }
@@ -181,8 +182,8 @@ export default function EditList({
    * field, but Add may act before the screen sees that.
    */
   function addingTo(): CustomList {
-    const typed = renaming === null ? '' : listName(renaming);
-    return list ?? newList(typed !== '' && !nameTaken(lists, typed) ? typed : title, lists);
+    const typed = renaming === null ? null : newNameFrom(renaming, lists);
+    return list ?? newList(typed ?? title, lists);
   }
 
   /** Saves the list the cards were added to, and says what was added */
@@ -258,11 +259,7 @@ export default function EditList({
         />
       </header>
 
-      {changeFailed && (
-        <p role="status">
-          <strong>Couldn't save the change:</strong> this device's storage for the app is full.
-        </p>
-      )}
+      {changeFailed && <ChangeNotSaved />}
 
       <CardsField text={text} names={suggestFrom} byName={byName} inList={ids} onChange={setText} />
 
@@ -455,7 +452,10 @@ function ListCards({
             return (
               <li key={id}>
                 <span>{name}</span>
-                <button aria-label={`Remove ${name}`} onClick={() => onSave(removeCard(list, id))}>
+                <button
+                  aria-label={`Remove ${name}`}
+                  onClick={() => onSave(removeCards(list, new Set([id])))}
+                >
                   Remove
                 </button>
               </li>

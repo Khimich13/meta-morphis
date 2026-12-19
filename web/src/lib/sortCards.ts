@@ -1,5 +1,5 @@
-// The orders the card list can show a list's cards in, chosen with the
-// sort button in its bar. Only how the list is seen: lessons pick their
+// The orders the card list can show a list's cards in, chosen
+// from its bar. Only how the list is seen: lessons pick their
 // cards by progress, whatever the order here. A card that joins the list
 // later takes its place by the order, as the list is sorted each time
 // it is shown.
@@ -25,7 +25,7 @@ export const FIRST_META_SORT: CardSort = 'played';
 export const OWN_SORTS: readonly CardSort[] = ['commander', 'newest', 'name', 'cost', 'color'];
 export const FIRST_OWN_SORT: CardSort = 'name';
 
-/** As the sort button's rows and the line under the list's name say them */
+/** As the sort menu's rows and the line under the list's name say them */
 export const SORT_NAMES: Record<CardSort, string> = {
   played: 'Most played',
   commander: 'Most played in Commander',

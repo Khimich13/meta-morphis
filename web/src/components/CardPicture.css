@@ -212,6 +212,46 @@
   cursor: zoom-in;
 }
 
+/* Cards being chosen from the list, to take them out of it: a tap marks
+   the card. A chosen one gets a ring around it, outside the picture, as
+   the pictures themselves are never dimmed, and thin enough on small
+   cards not to run into the next one's. */
+.enlarge.choosing {
+  cursor: pointer;
+}
+
+.enlarge.choosing[aria-pressed='true'] {
+  outline: clamp(2px, 2.5cqw, 4px) solid var(--chosen);
+}
+
+/* An empty circle on each card that can be chosen, filled with a tick
+   once it is. On the smallest cards too, where the buttons are left out:
+   it only shows, the whole card takes the tap. */
+.card-button.choice {
+  --size: clamp(18px, 16cqw, 64px);
+  display: flex;
+  border: 2px solid rgb(255 255 255 / 85%);
+  box-sizing: border-box;
+  pointer-events: none;
+  transition: none;
+}
+
+.enlarge[aria-pressed='true'] + .choice {
+  background: var(--chosen);
+  color: #fff;
+}
+
+/* The red of Delete (see ListMenu.css): what is chosen goes */
+:root {
+  --chosen: #c8372d;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --chosen: #ef6b61;
+  }
+}
+
 /* The speaker takes the corner wherever it shows, so it is always in
    the same place; the flip button of a double-faced card goes right
    below it, a gap of a sixth of a button between them, or right above

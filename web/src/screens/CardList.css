@@ -39,8 +39,10 @@ html.scroll-cut #app {
   z-index: 1;
   display: grid;
   /* The name's column as wide as the bar leaves it, not as its words on
-     one line (see .card-list-bar h1) */
-  grid-template-columns: 44px minmax(0, 1fr) 44px;
+     one line (see .card-list-bar h1). At either end a button,
+     44px wide, or Cancel and Remove, as wide as their words (see
+     RemoveBar in CardList.tsx); room for one at the end even with none. */
+  grid-template-columns: auto minmax(0, 1fr) minmax(44px, auto);
   align-items: center;
   gap: 8px;
   padding: 4px 16px;
@@ -114,7 +116,13 @@ html:has(.enlarged[open]:not(.closing)) .card-list-bar {
   opacity: 0.7;
 }
 
+/* A change that couldn't be saved, in a row of its own */
+.card-list-bar > p {
+  grid-column: 1 / -1;
+}
+
 .card-list-bar .back {
+  width: 44px;
   min-height: 44px;
   /* The bar only as tall as the name and the arrow, leaving more of the
      screen to the cards; the button's 44px reach past it, above and
@@ -126,6 +134,53 @@ html:has(.enlarged[open]:not(.closing)) .card-list-bar {
   text-align: left;
   border: none;
   font-size: 1.5rem;
+}
+
+/* The ⋯ of one of the player's lists keeps the bar's height, as Back does */
+.card-list-bar .list-menu .more {
+  margin-block: -8px;
+}
+
+/* The menu that hangs under the bar a little apart from it, as Sort's */
+.card-list-bar .list-menu-panel {
+  top: calc(100% + 8px);
+}
+
+/* The list's name in its place while renaming, as big as the name, and
+   as wide as the rest of the bar: the ⋯ is away. The bar keeps its
+   height, so the cards under it stay where they are. */
+.card-list-bar .name-field {
+  grid-column: 2 / -1;
+  min-height: 40px;
+  padding: 2px 8px;
+  font-size: 1.2rem;
+  font-weight: bold;
+}
+
+/* Cancel and Remove, while choosing cards to take out: small enough for
+   the bar to keep its height */
+.card-list-bar :is(.cancel, .danger) {
+  min-height: 40px;
+  padding: 0 12px;
+}
+
+/* With no card chosen yet, dimmed as a form's buttons are */
+.card-list-bar .danger:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.card-list-bar .cancel {
+  padding-left: 0;
+  border: none;
+}
+
+/* A list of the player's with no cards left */
+.card-list-empty {
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  padding-top: 32px;
 }
 
 .card-grid {

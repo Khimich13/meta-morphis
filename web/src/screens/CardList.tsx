@@ -13,10 +13,14 @@ import {
 } from 'react';
 
 import { PlainCardPicture } from '../components/CardPicture';
+import ChangeNotSaved from '../components/ChangeNotSaved';
 import LargeView from '../components/LargeView';
+import ListMenu from '../components/ListMenu';
+import NameField from '../components/NameField';
 import SortMenu, { type SortChoice } from '../components/SortMenu';
 import StandingLabel from '../components/StandingLabel';
 import { type Card, shortDay } from '../lib/cards';
+import { type CustomList, nameTaken, newNameFrom, removeCards } from '../lib/customLists';
 import { isLandscape, useLandscape, useLandscapeAllowed } from '../lib/landscape';
 import { useLargeView } from '../lib/largeView';
 import { prefersLessMotion } from '../lib/motion';
@@ -33,6 +37,18 @@ import './CardList.css';
 // large view opens, so the list starts without it
 const LargeCard = lazy(() => import('../components/LargeCard'));
 
+/** One of the player's lists, for the card list to change */
+export interface OwnList {
+  list: CustomList;
+  /** All of the player's lists, whose names it can't take */
+  lists: readonly CustomList[];
+  /** Saves the list, changed; false when the device couldn't */
+  onSave: (list: CustomList) => Promise<boolean>;
+  /** Opens the form that adds cards to it */
+  onAdd: () => void;
+  onDelete: () => void;
+}
+
 interface CardListProps {
   /** What the list is: "Pauper's 50 most played cards", or the name of the player's own list */
   title: string;
@@ -44,8 +60,10 @@ interface CardListProps {
   total: number;
   /** Asks for more of the list's cards, as its end comes near */
   onMore: () => void;
-  /** The order the cards are shown in, and the others it can be; null: no sort button */
+  /** The order the cards are shown in, and the others it can be; null: no way to sort them */
   sort: SortChoice | null;
+  /** The player's list whose cards these are, to change it here; null for cards that are no list of theirs */
+  own?: OwnList | null;
   progress: Progress;
   onBack: () => void;
 }
@@ -66,6 +84,7 @@ export default function CardList({
   total,
   onMore,
   sort,
+  own = null,
   progress,
   onBack,
 }: CardListProps) {
@@ -89,6 +108,44 @@ export default function CardList({
       return after;
     });
   }, []);
+
+  // The list sorted another way starts again from its top
+  const sortFromTop: SortChoice | null = sort && {
+    ...sort,
+    onChoose: (chosen) => {
+      window.scrollTo(0, 0);
+      sort.onChoose(chosen);
+    },
+  };
+
+  // The name of the player's list as typed while renaming it; null the
+  // rest of the time
+  const [renaming, setRenaming] = useState<string | null>(null);
+  // While choosing cards to take out of the player's list, those chosen,
+  // by oracle_id; null the rest of the time
+  const [chosenCards, setChosenCards] = useState<ReadonlySet<string> | null>(null);
+  const toggleCard = useCallback((card: Card) => {
+    setChosenCards((before) => {
+      const after = new Set(before);
+      if (!after.delete(card.oracle_id)) after.add(card.oracle_id);
+      return after;
+    });
+  }, []);
+  // A rename or cards taken out that the device couldn't save
+  const [changeFailed, setChangeFailed] = useState(false);
+
+  /** Saves the player's list, changed */
+  function change(changed: CustomList) {
+    void own?.onSave(changed).then((saved) => setChangeFailed(!saved));
+  }
+
+  /** Ends renaming; a blank name, or one another list has, leaves the list's as it was */
+  function rename(typed: string) {
+    setRenaming(null);
+    if (own === null) return;
+    const given = newNameFrom(typed, own.lists, own.list.id);
+    if (given !== null && given !== own.list.name) change({ ...own.list, name: given });
+  }
 
   // One large view for the whole list: a sideways row of every card,
   // which the browser scrolls with the finger and settles on one card
@@ -120,7 +177,7 @@ export default function CardList({
   // The name on one line, so the bar hides no more of the cards for a
   // long one: sliding along the bar and back
   const heading = useRef<HTMLHeadingElement>(null);
-  useSlideWhenLong(heading, title);
+  useSlideWhenLong(heading, title, { shown: renaming === null && chosenCards === null });
 
   // Cards per row, chosen by pinching, for upright and for sideways; null:
   // as many as fit
@@ -141,7 +198,10 @@ export default function CardList({
     );
     void saveColumns(count, sideways);
   }, []);
-  usePinchColumns(grid, columns, chooseColumns, open);
+  // Spreading the fingers opens no card while a tap doesn't either
+  usePinchColumns(grid, columns, chooseColumns, (position) => {
+    if (chosenCards === null) open(position);
+  });
 
   const shown = large.isOpen && !large.closing;
   useScrollHeld(grid, shown, index);
@@ -181,27 +241,65 @@ export default function CardList({
   return (
     <main className="card-list">
       <header className="card-list-bar" ref={bar}>
-        <button className="back" onClick={onBack} aria-label="Back">
-          ←
-        </button>
-        <div>
-          <h1 ref={heading}>
-            {/* What slides when the name is too long (see useSlideWhenLong) */}
-            <span>{title}</span>
-          </h1>
-          {under !== '' && <p>{under}</p>}
-        </div>
-        {sort !== null && (
-          <SortMenu
-            {...sort}
-            onChoose={(chosen) => {
-              // The list sorted another way starts again from its top
-              window.scrollTo(0, 0);
-              sort.onChoose(chosen);
+        {own !== null && chosenCards !== null ? (
+          <RemoveBar
+            count={chosenCards.size}
+            onCancel={() => setChosenCards(null)}
+            onRemove={() => {
+              setChosenCards(null);
+              change(removeCards(own.list, chosenCards));
             }}
           />
+        ) : (
+          <>
+            <button className="back" onClick={onBack} aria-label="Back">
+              ←
+            </button>
+            {own !== null && renaming !== null ? (
+              <NameField
+                value={renaming}
+                taken={nameTaken(own.lists, renaming, own.list.id)}
+                onChange={setRenaming}
+                onDone={rename}
+                onCancel={() => setRenaming(null)}
+              />
+            ) : (
+              <>
+                <div>
+                  <h1 ref={heading}>
+                    {/* What slides when the name is too long (see useSlideWhenLong) */}
+                    <span>{title}</span>
+                  </h1>
+                  {under !== '' && <p>{under}</p>}
+                </div>
+                {own !== null ? (
+                  <ListMenu
+                    name={own.list.name}
+                    sort={total > 0 ? sortFromTop : null}
+                    onAdd={own.onAdd}
+                    onRemove={total > 0 ? () => setChosenCards(new Set()) : null}
+                    onRename={() => setRenaming(own.list.name)}
+                    onDelete={own.onDelete}
+                  />
+                ) : (
+                  sortFromTop !== null && <SortMenu {...sortFromTop} />
+                )}
+              </>
+            )}
+          </>
         )}
+        {/* In the bar, to be seen however far the list is scrolled */}
+        {changeFailed && <ChangeNotSaved />}
       </header>
+      {/* The grid stays, empty, as what watches it starts with the screen */}
+      {own !== null && total === 0 && (
+        <div className="card-list-empty">
+          <p>No cards in this list.</p>
+          <button className="primary" onClick={own.onAdd}>
+            Add cards
+          </button>
+        </div>
+      )}
       <CardGrid
         gridRef={grid}
         cards={cards}
@@ -210,6 +308,8 @@ export default function CardList({
         columns={columns}
         onFlip={flip}
         onEnlarge={open}
+        chosen={chosenCards}
+        onToggle={toggleCard}
       />
       {more && <div className="card-list-end" ref={end} />}
       {large.isOpen && (
@@ -255,6 +355,35 @@ export default function CardList({
   );
 }
 
+/** The bar while choosing cards to take out of the list, in the place of its name and buttons */
+function RemoveBar({
+  count,
+  onCancel,
+  onRemove,
+}: {
+  /** How many are chosen */
+  count: number;
+  onCancel: () => void;
+  onRemove: () => void;
+}) {
+  return (
+    <>
+      <button className="cancel" onClick={onCancel}>
+        Cancel
+      </button>
+      <div>
+        <h1>Remove cards</h1>
+        <p aria-live="polite">
+          {count === 0 ? 'Tap to choose' : `${count.toLocaleString()} chosen`}
+        </p>
+      </div>
+      <button className="danger" disabled={count === 0} onClick={onRemove}>
+        Remove
+      </button>
+    </>
+  );
+}
+
 /**
  * The list's grid of small cards. memo skips drawing it again when its
  * props are the same as last time: swiping in the large view changes only
@@ -268,6 +397,8 @@ const CardGrid = memo(function CardGrid({
   columns,
   onFlip,
   onEnlarge,
+  chosen,
+  onToggle,
 }: {
   gridRef: RefObject<HTMLUListElement | null>;
   cards: readonly Card[];
@@ -277,6 +408,9 @@ const CardGrid = memo(function CardGrid({
   columns: number | null;
   onFlip: (card: Card) => void;
   onEnlarge: (position: number) => void;
+  /** Those chosen, by oracle_id, while a tap chooses cards; null while it enlarges them */
+  chosen: ReadonlySet<string> | null;
+  onToggle: (card: Card) => void;
 }) {
   return (
     <ul
@@ -296,6 +430,11 @@ const CardGrid = memo(function CardGrid({
             showingBack={backs.has(card.oracle_id)}
             onFlip={() => onFlip(card)}
             onEnlarge={() => onEnlarge(position)}
+            choosing={
+              chosen === null
+                ? null
+                : { chosen: chosen.has(card.oracle_id), onToggle: () => onToggle(card) }
+            }
           />
         </li>
       ))}

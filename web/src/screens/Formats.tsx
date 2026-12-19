@@ -1,13 +1,14 @@
 import { useRef, useState } from 'react';
 
 import { Restore } from '../components/BackupButtons';
+import ChangeNotSaved from '../components/ChangeNotSaved';
 import ListMenu from '../components/ListMenu';
 import MetaFields, { type MetaPreview } from '../components/MetaFields';
 import NameField from '../components/NameField';
 import ScreenTitle from '../components/ScreenTitle';
 import { TabPanel, Tabs } from '../components/Tabs';
 import { cardCount } from '../lib/cards';
-import { type CustomList, listName, nameTaken } from '../lib/customLists';
+import { type CustomList, nameTaken, newNameFrom } from '../lib/customLists';
 import { type MetaChoice } from '../lib/metaLists';
 import { useSlideWhenLong } from '../lib/oneLine';
 import './Formats.css';
@@ -79,8 +80,8 @@ export default function Formats({
   /** Ends renaming; a blank name, or one another list has, leaves the list's as it was */
   function rename(list: CustomList, typed: string) {
     setRenaming(null);
-    const given = listName(typed);
-    if (given === '' || given === list.name || nameTaken(lists, given, list.id)) return;
+    const given = newNameFrom(typed, lists, list.id);
+    if (given === null || given === list.name) return;
     void onSaveList({ ...list, name: given }).then((saved) => setRenameFailed(!saved));
   }
 
@@ -112,11 +113,7 @@ export default function Formats({
       </TabPanel>
 
       <TabPanel tab="lists" shown={tab}>
-        {renameFailed && (
-          <p role="status">
-            <strong>Couldn't save the change:</strong> this device's storage for the app is full.
-          </p>
-        )}
+        {renameFailed && <ChangeNotSaved />}
         <ul>
           {lists.map((list) => (
             // The list to learn, with a ⋯ in its row for what changes it:

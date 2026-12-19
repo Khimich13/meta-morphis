@@ -93,6 +93,7 @@ export function PlainCardPicture({
   onTwoFingers,
   speaker = false,
   hidden = false,
+  choosing = null,
 }: {
   ref?: RefObject<HTMLDivElement | null>;
   card: Card;
@@ -105,7 +106,31 @@ export function PlainCardPicture({
   speaker?: boolean;
   /** Hidden but still taking its place */
   hidden?: boolean;
+  /**
+   * While cards are being chosen from the list: whether this one is, and
+   * what a tap on it does instead of showing it larger
+   */
+  choosing?: { chosen: boolean; onToggle: () => void } | null;
 }) {
+  if (choosing !== null) {
+    return (
+      <div ref={ref} className={pictureClass(card)} style={buttonCorner(card, showingBack)}>
+        <button
+          className="enlarge choosing"
+          aria-label={card.name}
+          aria-pressed={choosing.chosen}
+          onClick={choosing.onToggle}
+        >
+          <CardSides card={card} showingBack={showingBack} lazy={lazy} />
+        </button>
+        {/* In the flip button's place, so the whole card is one thing to
+            tap. Taps on it go through to the card. */}
+        <span className="card-button choice" aria-hidden="true">
+          {choosing.chosen && '✓'}
+        </span>
+      </div>
+    );
+  }
   return (
     <div
       ref={ref}

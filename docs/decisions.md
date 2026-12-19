@@ -478,8 +478,14 @@ what has been done is in the commit history.
   alone are added in no particular order (the search file's, by name),
   named ones in the order entered: the card list sorts them for
   viewing (issue #76), and lessons take new cards in an order of their
-  own. Lists made from filters were saved as their filters and worked
-  out again each time they opened (issue #57) until 2026-12-05, when they gave way to this.
+  own. Cards are taken out where they are seen (issue #99): Remove cards,
+  in the ⋯ of the list's own card list, makes a tap choose a card
+  rather than enlarge it, and Remove in the bar takes out all those
+  chosen. Not an × on every card: tiny with many cards to a row, and easy
+  to hit while scrolling. Chosen cards get a ring and a tick, never
+  dimmed, as Scryfall's pictures are shown as they are. Lists made from
+  filters were saved as their filters and worked out again each time
+  they opened (issue #57) until 2026-12-05, when they gave way to this.
   Filters take cards from the cards legal in a format or every card
   (the cards played in a format were a third choice, dropped the same
   day), and pick them by colors, types and mana value. The search file

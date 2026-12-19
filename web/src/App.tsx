@@ -39,7 +39,7 @@ import {
 } from './lib/storage';
 import { playNotes, tapNotes, tickOnTaps } from './lib/sounds';
 import { useAppUpdate } from './lib/update';
-import CardList from './screens/CardList';
+import CardList, { type OwnList } from './screens/CardList';
 import EditList from './screens/EditList';
 import Formats, { type FormatsTab } from './screens/Formats';
 import Home from './screens/Home';
@@ -95,6 +95,9 @@ export default function App() {
   // The list the edit screen opens with: any of the player's, open or
   // not, or null for a new one
   const [editId, setEditId] = useState<string | null>(null);
+  // The screen it opened from, where Back goes: Your lists, or the list's
+  // cards
+  const [editedFrom, setEditedFrom] = useState<Screen>('formats');
   // The Formats screen's tab. Kept here, as the screen closes when a
   // list's edit screen opens from it: Back finds it as it was.
   const [formatsTab, setFormatsTab] = useState<FormatsTab>(
@@ -231,8 +234,13 @@ export default function App() {
   // its end comes near. Asked again while a page loads, it asks no further.
   const [listLength, setListLength] = useState(CARD_LIST_PAGE);
   const pageIds = useMemo(() => sortedIds?.slice(0, listLength) ?? null, [sortedIds, listLength]);
-  // The cards shown stay while more load
-  const listPage = useCards(pageIds, loaded, true).cards ?? NO_CARDS;
+  // The cards shown stay while more load, but for those just taken out of
+  // the list: the cards that take their places on the page may still load
+  const pageCards = useCards(pageIds, loaded, true).cards ?? NO_CARDS;
+  const listPage = useMemo(() => {
+    const inList = new Set(listIds);
+    return pageCards.filter((card) => inList.has(card.oracle_id));
+  }, [pageCards, listIds]);
   const showMore = useCallback(
     () => setListLength((before) => Math.max(before, listPage.length + CARD_LIST_PAGE)),
     [listPage.length],
@@ -317,8 +325,18 @@ export default function App() {
 
   /** Edits one of the player's lists, or with null makes a new one */
   function editOwnList(id: string | null) {
+    // The form opens at its top, however far the list's cards were scrolled
+    window.scrollTo(0, 0);
     setEditId(id);
+    setEditedFrom(screen);
     setScreen('edit');
+  }
+
+  /** Back from the edit screen; a list's cards show from the first again, with any added */
+  function leaveEdit() {
+    window.scrollTo(0, 0);
+    setListLength(CARD_LIST_PAGE);
+    setScreen(editedFrom);
   }
 
   /**
@@ -330,6 +348,8 @@ export default function App() {
     void deleteList(id);
     setLists(lists.filter((each) => each.id !== id));
     if (id === openList?.id) setLearning(lastMeta);
+    // Deleted from its cards, opened from Home, the tab may be the other
+    setFormatsTab('lists');
     setScreen('formats');
   }
 
@@ -385,6 +405,18 @@ export default function App() {
           onChoose: (sort) => chooseSort(listShown.id, sort),
         };
 
+  // What changes the list the card list shows, when it is the player's
+  const ownShown: OwnList | null =
+    listShown === null
+      ? null
+      : {
+          list: listShown,
+          lists,
+          onSave: saveOwnList,
+          onAdd: () => editOwnList(listShown.id),
+          onDelete: () => deleteOwnList(listShown.id),
+        };
+
   // The most played cards to go back to when what is chosen fails to load
   const back = fallback(learning, lastMeta);
 
@@ -401,7 +433,7 @@ export default function App() {
         formats={legalityFormats(formats?.formats ?? [])}
         onSave={saveOwnList}
         onDelete={deleteOwnList}
-        onBack={() => setScreen('formats')}
+        onBack={leaveEdit}
       />
     );
   }
@@ -432,6 +464,7 @@ export default function App() {
         total={seenList.ids.length}
         onMore={showMore}
         sort={listSortChoice}
+        own={ownShown}
         progress={progress}
         onBack={() => setScreen('formats')}
       />
@@ -522,6 +555,7 @@ export default function App() {
         total={shownIds.length}
         onMore={showMore}
         sort={listSortChoice}
+        own={ownShown}
         progress={progress}
         onBack={goHome}
       />

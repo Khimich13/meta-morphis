@@ -222,9 +222,9 @@ export function addIds(list: CustomList, ids: readonly string[]): AddedIds {
   };
 }
 
-/** The list without the card; the card's progress stays, see progress.ts */
-export function removeCard(list: CustomList, oracleId: string): CustomList {
-  return { ...list, ids: list.ids.filter((id) => id !== oracleId) };
+/** The list without these cards; the cards' progress stays, see progress.ts */
+export function removeCards(list: CustomList, oracleIds: ReadonlySet<string>): CustomList {
+  return { ...list, ids: list.ids.filter((id) => !oracleIds.has(id)) };
 }
 
 /**
@@ -240,6 +240,20 @@ export function nameTaken(
 ): boolean {
   const key = listName(name).toLocaleLowerCase();
   return lists.some((list) => list.id !== renamed && list.name.toLocaleLowerCase() === key);
+}
+
+/**
+ * The name a list gets from what was typed to rename it, as listName
+ * keeps it; null when it keeps the one it has: nothing was typed, or
+ * another list has that name
+ */
+export function newNameFrom(
+  typed: string,
+  lists: readonly CustomList[],
+  renamed: string | null = null,
+): string | null {
+  const given = listName(typed);
+  return given === '' || nameTaken(lists, given, renamed) ? null : given;
 }
 
 /**
