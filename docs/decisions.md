@@ -484,7 +484,12 @@ what has been done is in the commit history.
   dimmed, as Scryfall's pictures are shown as they are. The form only
   adds: once the cards are in, the list's cards show, with what was
   added said under the name. It stays open only for names that are no
-  card, left in the box to be fixed. Lists made from
+  card, left in the box to be fixed. Beside what was added is Undo, for
+  all that one visit to the form put in, until the list is changed,
+  sorted or left: with no name and no filter, one stray tap on Add puts
+  all 32,000 cards in. Turning Add off then was tried instead, but a
+  player may want a list of every card, and Undo takes back a forgotten
+  filter too. Lists made from
   filters were saved as their filters and worked out again each time
   they opened (issue #57) until 2026-12-05, when they gave way to this.
   Filters take cards from the cards legal in a format or every card

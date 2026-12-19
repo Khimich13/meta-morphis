@@ -12,6 +12,7 @@ import {
   cardNamesFrom,
   type CustomList,
   DEFAULT_LIST_NAME,
+  type JustAdded,
   nameTaken,
   newList,
   newListName,
@@ -41,10 +42,17 @@ interface EditListProps {
   formats: string[];
   /** Saves the list, new or changed; false when the device couldn't */
   onSave: (list: CustomList) => Promise<boolean>;
-  /** The cards went in, and what that did in words (see addedWords): on to the list's cards */
-  onAdded: (id: string, what: string) => void;
+  /** Cards went in: on to the list's cards */
+  onAdded: (added: JustAdded) => void;
   /** Left without adding; the list's id, or null for a new one not made */
   onBack: (id: string | null) => void;
+}
+
+/** What the form's adds have done so far: how many cards went in, were in the list already, or didn't pass the filters */
+interface Done {
+  added: number;
+  already: number;
+  leftOut: number;
 }
 
 /** What an add did, when the form stays open to say it */
@@ -91,6 +99,11 @@ export default function EditList({
   const [renaming, setRenaming] = useState<string | null>(null);
 
   const [result, setResult] = useState<Result | null>(null);
+  // The list's cards as the form opened, and what its adds have done since,
+  // null before the first. Names that are no card take a second add: the
+  // list's cards say what both did, and undo both.
+  const [before] = useState(() => list?.ids ?? null);
+  const [done, setDone] = useState<Done | null>(null);
   // While the cards are being saved, so a second tap on Add does nothing
   const [saving, setSaving] = useState(false);
 
@@ -160,10 +173,16 @@ export default function EditList({
     return list ?? newList(typed ?? name, lists);
   }
 
+  /** On to the list's cards, saying what was added */
+  function leave(id: string, { added, already, leftOut }: Done) {
+    onAdded({ id, what: addedWords(added, already, leftOut), before });
+  }
+
   async function add() {
     if (picked === null || saving) return;
     const { list: to, added, already } = addIds(addingTo(), picked.ids);
-    const what = addedWords(added, already, picked.leftOut.length);
+    const leftOut = picked.leftOut.length;
+    const what = addedWords(added, already, leftOut);
     const { unknown } = picked;
     // None of the names was a card to add: nothing to save, and a new
     // list is not made at all
@@ -177,12 +196,20 @@ export default function EditList({
     setSaving(true);
     const saved = added === 0 || (await onSave(to));
     setSaving(false);
-    if (saved && unknown.length === 0) {
-      onAdded(to.id, what);
-      return;
+    if (saved) {
+      const doneNow = {
+        added: (done?.added ?? 0) + added,
+        already: (done?.already ?? 0) + already,
+        leftOut: (done?.leftOut ?? 0) + leftOut,
+      };
+      if (unknown.length === 0) {
+        leave(to.id, doneNow);
+        return;
+      }
+      setDone(doneNow);
+      // The names still to fix stay in the box, the others are in the list
+      setText(unknown.join('\n'));
     }
-    // The names still to fix stay in the box, the others are in the list
-    if (saved) setText(unknown.join('\n'));
     setResult({ what, unknown, saveFailed: !saved });
   }
 
@@ -210,7 +237,10 @@ export default function EditList({
         <ScreenTitle
           title={list === null ? name : `Add to ${name}`}
           suggested={list === null && newName === ''}
-          onBack={() => onBack(list?.id ?? null)}
+          onBack={() => {
+            if (list !== null && done !== null) leave(list.id, done);
+            else onBack(list?.id ?? null);
+          }}
           slides
           field={
             list !== null || renaming === null ? null : (

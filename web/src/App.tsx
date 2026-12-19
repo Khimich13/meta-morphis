@@ -4,7 +4,7 @@ import './App.css';
 import { type MetaPreview } from './components/MetaFields';
 import { type SortChoice } from './components/SortMenu';
 import { type Card, type CardFile, loadCards } from './lib/cards';
-import { type CustomList, listSort } from './lib/customLists';
+import { type CustomList, type JustAdded, listSort } from './lib/customLists';
 import { type FormatsFile, legalityFormats, loadFormats } from './lib/formats';
 import {
   fallback,
@@ -98,8 +98,8 @@ export default function App() {
   // The screen it opened from: Your lists, for a new list, or the list's
   // cards, as seen from Home or from Your lists
   const [editedFrom, setEditedFrom] = useState<Screen>('formats');
-  // What it did, in words, for the list's cards to say as they show after it
-  const [added, setAdded] = useState<string | null>(null);
+  // What it added, for the list's cards to say, and undo, as they show after it
+  const [added, setAdded] = useState<JustAdded | null>(null);
   // The Formats screen's tab. Kept here, as the screen closes when a
   // list's edit screen opens from it: Back finds it as it was.
   const [formatsTab, setFormatsTab] = useState<FormatsTab>(
@@ -338,10 +338,10 @@ export default function App() {
    * From the edit screen to the list's cards, from the first, saying what
    * was added if any were; to Your lists from a new list not made (null)
    */
-  function leaveEdit(id: string | null, what: string | null) {
+  function leaveEdit(id: string | null, justAdded: JustAdded | null) {
     window.scrollTo(0, 0);
     setListLength(CARD_LIST_PAGE);
-    setAdded(what);
+    setAdded(justAdded);
     if (id === null) setScreen('formats');
     else if (editedFrom === 'cards') setScreen('cards');
     else {
@@ -428,7 +428,8 @@ export default function App() {
       ? null
       : {
           list: listShown,
-          added,
+          // Only its own: the list added to may have been deleted since
+          added: added?.id === listShown.id ? added : null,
           lists,
           onSave: saveOwnList,
           onAdd: () => editOwnList(listShown.id),
@@ -450,7 +451,7 @@ export default function App() {
         progress={progress}
         formats={legalityFormats(formats?.formats ?? [])}
         onSave={saveOwnList}
-        onAdded={leaveEdit}
+        onAdded={(justAdded) => leaveEdit(justAdded.id, justAdded)}
         onBack={(id) => leaveEdit(id, null)}
       />
     );

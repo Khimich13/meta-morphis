@@ -222,6 +222,16 @@ export function addIds(list: CustomList, ids: readonly string[]): AddedIds {
   };
 }
 
+/** What was just added to a list, for its cards to say, and to undo */
+export interface JustAdded {
+  /** The list's id */
+  id: string;
+  /** In words (see addedWords) */
+  what: string;
+  /** The list's cards as they were before; null when adding them made the list */
+  before: string[] | null;
+}
+
 /**
  * What adding cards did, in words: "12 added · 3 already there". `leftOut`
  * is how many of the names entered the filters left out.

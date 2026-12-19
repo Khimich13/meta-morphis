@@ -20,7 +20,13 @@ import NameField from '../components/NameField';
 import SortMenu, { type SortChoice } from '../components/SortMenu';
 import StandingLabel from '../components/StandingLabel';
 import { type Card, shortDay } from '../lib/cards';
-import { type CustomList, nameTaken, newNameFrom, removeCards } from '../lib/customLists';
+import {
+  type CustomList,
+  type JustAdded,
+  nameTaken,
+  newNameFrom,
+  removeCards,
+} from '../lib/customLists';
 import { isLandscape, useLandscape, useLandscapeAllowed } from '../lib/landscape';
 import { useLargeView } from '../lib/largeView';
 import { prefersLessMotion } from '../lib/motion';
@@ -40,8 +46,8 @@ const LargeCard = lazy(() => import('../components/LargeCard'));
 /** One of the player's lists, for the card list to change */
 export interface OwnList {
   list: CustomList;
-  /** What adding cards to it just did, in words; null when none were */
-  added: string | null;
+  /** What was just added to it; null when nothing was */
+  added: JustAdded | null;
   /** All of the player's lists, whose names it can't take */
   lists: readonly CustomList[];
   /** Saves the list, changed; false when the device couldn't */
@@ -96,13 +102,12 @@ export default function CardList({
   // Under the title, how recent the list is, as on the start screen, and
   // the order it is in: "Decks to Dec 14 · A to Z"
   const day = shortDay(decksTo);
-  // In its place, what adding cards just did, until something else is
+  // In its place, what was just added, with Undo, until something else is
   // done to the list
   const [added, setAdded] = useState(own?.added ?? null);
-  const about = [day === null ? null : `Decks to ${day}`, sort && SORT_NAMES[sort.chosen]]
+  const under = [day === null ? null : `Decks to ${day}`, sort && SORT_NAMES[sort.chosen]]
     .filter((part) => part !== null)
     .join(' · ');
-  const under = added ?? about;
 
   // The double-faced cards showing their back, by oracle_id. Kept here so
   // the large view shows the same side as the small picture.
@@ -151,6 +156,16 @@ export default function CardList({
   function change(changed: CustomList) {
     setAdded(null);
     void own?.onSave(changed).then((saved) => setChangeFailed(!saved));
+  }
+
+  /**
+   * The list as it was before cards were just added. One that adding them
+   * made goes away again.
+   */
+  function undoAdd({ before }: JustAdded) {
+    if (own === null) return;
+    if (before === null) own.onDelete();
+    else change({ ...own.list, ids: before });
   }
 
   /** Ends renaming; a blank name, or one another list has, leaves the list's as it was */
@@ -288,7 +303,20 @@ export default function CardList({
                     {/* What slides when the name is too long (see useSlideWhenLong) */}
                     <span>{title}</span>
                   </h1>
-                  {under !== '' && <p role={added === null ? undefined : 'status'}>{under}</p>}
+                  {own !== null && added !== null ? (
+                    <p className="added" role="status">
+                      {added.what}
+                      {/* Not when every card was there already */}
+                      {added.before?.length !== own.list.ids.length && (
+                        <>
+                          {' · '}
+                          <button onClick={() => undoAdd(added)}>Undo</button>
+                        </>
+                      )}
+                    </p>
+                  ) : (
+                    under !== '' && <p>{under}</p>
+                  )}
                 </div>
                 {own !== null ? (
                   <ListMenu
