@@ -254,15 +254,14 @@ what has been done is in the commit history.
   half of the artwork, which Scryfall crops with both side by side and
   the app cuts in two, or by its full picture with its name covered and
   the other half's left in sight. Each name bar runs up the card's left
-  side, measured on 2026-11-16 on Wear // Tear and Unholy Annex //
-  Ritual Chamber, the only ones on the lists; a modern split card
-  without fuse isn't measured, so its halves are asked by their artwork
-  only. The older frames' bars are the same with fuse or without,
-  measured on all 24 cards shown in them. The name is painted along its
-  own line, as it reads. The answers name one half each, as for a part
-  above. Turning the phone sideways during the question opens the card
-  in the large view the right way up, its name still covered, as the
-  answer card does after it.
+  side, in the same place with fuse or without, measured on 2026-12-18
+  in each frame on every card shown in it, 68 in all; a Room's sits
+  elsewhere, measured on 2026-11-16. A half whose name may be in either
+  half's rules text too ("Fire deals 2 damage") is asked by its artwork
+  only. The name is painted along its own line, as it reads. The answers
+  name one half each, as for a part above. Turning the phone sideways
+  during the question opens the card in the large view the right way up,
+  its name still covered, as the answer card does after it.
 - **An aftermath card counts as upright** (Rags // Riches): it is asked
   whole, by its upright first half's artwork. Only its second half is
   printed sideways, turned the other way from a split card's halves, so

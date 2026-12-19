@@ -72,13 +72,15 @@ AFTERMATH_SECOND_ART_BOX = (0.552, 0.565, 0.283, 0.346)
 AFTERMATH_HALF_ART_BOXES = {"2015": (AFTERMATH_ART_BOX, AFTERMATH_SECOND_ART_BOX)}
 # Each half's artwork on a split card printed sideways, as the picture is
 # stored (upright, the writing running up the side): the first half's is
-# the lower one. By frame: the modern one's measured on Wear // Tear, whose
-# two artworks have a gap between them, on 2026-11-16; the older ones' on
-# 2026-12-17 on every split card shown in them, the same on all 23 in the
-# 2003 frame, and Life // Death, the only one in the 1997 frame.
+# the lower one. By frame (see split_frame): the modern one's measured on
+# Wear // Tear, whose two artworks have a gap between them, on 2026-11-16;
+# the older ones' on 2026-12-17 on every split card shown in them, the same
+# on all 23 in the 2003 frame, and Life // Death, the only one in the 1997
+# frame; Commander 2016's on 2026-12-18 on Trial // Error.
 SIDEWAYS_HALF_ART_BOXES = {
     "1997": ((0.129, 0.560, 0.341, 0.362), (0.129, 0.080, 0.341, 0.362)),
     "2003": ((0.152, 0.535, 0.404, 0.413), (0.152, 0.053, 0.404, 0.413)),
+    "c16": ((0.160, 0.539, 0.392, 0.409), (0.160, 0.055, 0.392, 0.409)),
     "2015": ((0.145, 0.5, 0.39, 0.4), (0.145, 0.05, 0.39, 0.4)),
 }
 # Where each half's artwork sits in Scryfall's art crop of a split card,
@@ -449,22 +451,24 @@ class SidewaysNameArea:
     first_lower: float
 
 
-# By kind of split card, in the modern frame, measured on 2026-11-16 on
-# the only one of each on the lists then, Wear // Tear and Unholy Annex //
-# Ritual Chamber: the same frame on a split card without fuse isn't
-# known.
+# By frame (see split_frame), the same with fuse or without. Chosen by
+# painting over both names of every split card shown in each: on
+# 2026-12-18 no letter left, at most a faint dot of a tail, on 43 in the
+# modern frame, 23 in the 2003 one and Life // Death in the 1997 one.
+# Trial // Error, the only one shown from Commander 2016, has the 2003
+# frame's bars.
 SIDEWAYS_NAME_AREAS = {
-    "fuse": SidewaysNameArea(0.077, 0.052, 0.0529, 0.0366, 0.440, 0.460),
-    "room": SidewaysNameArea(0.058, 0.0555, 0.0567, 0.0356, 0.438, 0.457),
-}
-# In the older frames, the same with fuse or without. Chosen on 2026-12-18
-# by painting over both names of every split card shown in them, 23 in
-# the 2003 frame and Life // Death in the 1997 one: all clean, down to the
-# tails of the letters.
-OLD_SIDEWAYS_NAME_AREAS = {
     "1997": SidewaysNameArea(0.051, 0.058, 0.0533, 0.0385, 0.457, 0.4805),
     "2003": SidewaysNameArea(0.077, 0.057, 0.0558, 0.0353, 0.4645, 0.4815),
+    "c16": SidewaysNameArea(0.077, 0.057, 0.0558, 0.0353, 0.4645, 0.4815),
+    "2015": SidewaysNameArea(0.077, 0.0555, 0.0529, 0.0366, 0.440, 0.460),
 }
+# A Room's bars sit elsewhere in the modern frame, the only one Rooms are
+# in: measured on 2026-11-16 on Unholy Annex // Ritual Chamber
+ROOM_NAME_AREA = SidewaysNameArea(0.058, 0.0555, 0.0567, 0.0356, 0.438, 0.457)
+# A hybrid mana symbol ({B/G}) is drawn wider than the others. Measured on
+# 2026-12-18 on the 25 split cards shown with one, all in the modern frame.
+SIDEWAYS_HYBRID_SYMBOL = 0.044
 # Room left between the mana cost and the name's area, as a share of the
 # card's height
 SIDEWAYS_NAME_GAP = 0.005
@@ -502,16 +506,21 @@ BACK_ICON_RIGHT_LEFT = 0.85
 NAME_GAP = 0.02
 
 
+def split_frame(card: Card) -> str:
+    """Which of the measures by frame a split card goes by: its frame's,
+    but Commander 2016's own for its two. They are in the modern frame,
+    laid out almost as in the 2003 one."""
+    if card.frame == "2015" and card.raw.get("set") == "c16":
+        return "c16"
+    return card.frame or ""
+
+
 def sideways_name_area(card: Card) -> SidewaysNameArea | None:
-    """The measures of a sideways split card's title bars, None for a kind
-    or a frame not measured"""
-    if card.frame != "2015":
-        return OLD_SIDEWAYS_NAME_AREAS.get(card.frame or "")
-    if "Room" in card.type_line:
-        return SIDEWAYS_NAME_AREAS["room"]
-    if "Fuse" in card.keywords:
-        return SIDEWAYS_NAME_AREAS["fuse"]
-    return None
+    """The measures of a sideways split card's title bars, None for a
+    frame not measured"""
+    if card.frame == "2015" and "Room" in card.type_line:
+        return ROOM_NAME_AREA
+    return SIDEWAYS_NAME_AREAS.get(split_frame(card))
 
 
 def sideways_name_box(
@@ -519,9 +528,12 @@ def sideways_name_box(
 ) -> list[float]:
     """A half's name's box, from just below its mana cost down to its
     bar's lower end, 0 for the first half and 1 for the second"""
-    symbols = len(re.findall(r"\{[^}]*\}", mana_cost or ""))
+    symbols = re.findall(r"\{[^}]*\}", mana_cost or "")
+    cost = sum(
+        SIDEWAYS_HYBRID_SYMBOL if "/" in symbol else area.symbol for symbol in symbols
+    )
     lower = area.first_lower if half == 0 else 0
-    top = area.cost_top + symbols * area.symbol + SIDEWAYS_NAME_GAP + lower
+    top = area.cost_top + cost + SIDEWAYS_NAME_GAP + lower
     bottom = area.bottom + lower
     return [round(value, 4) for value in (area.left, top, area.width, bottom - top)]
 

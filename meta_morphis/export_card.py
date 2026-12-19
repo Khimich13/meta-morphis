@@ -40,6 +40,7 @@ from meta_morphis.card_layout import (
     part_of,
     sideways_name_area,
     sideways_name_box,
+    split_frame,
     title_area,
     title_name_box,
 )
@@ -436,7 +437,7 @@ def split_halves(
     if not (sideways or aftermath) or len(faces) != 2:
         return None
     by_frame = AFTERMATH_HALF_ART_BOXES if aftermath else SIDEWAYS_HALF_ART_BOXES
-    art_boxes = by_frame.get(card.frame or "")
+    art_boxes = by_frame.get(split_frame(card))
     if art_boxes is None:
         return None
     crops = AFTERMATH_HALF_CROPS if aftermath else SPLIT_HALF_CROPS

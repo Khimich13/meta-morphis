@@ -1418,8 +1418,16 @@ def test_each_half_of_a_split_card_has_its_own_name_box() -> None:
     )
     # The first half's bar is the lower one, each name's box below its cost
     assert _named(split_halves(fused, ART)) == [
-        {"name": "Wear", "name_box": [0.077, 0.5911, 0.052, 0.3089], "type": "instant"},
-        {"name": "Tear", "name_box": [0.077, 0.0945, 0.052, 0.3455], "type": "instant"},
+        {
+            "name": "Wear",
+            "name_box": [0.077, 0.5911, 0.0555, 0.3089],
+            "type": "instant",
+        },
+        {
+            "name": "Tear",
+            "name_box": [0.077, 0.0945, 0.0555, 0.3455],
+            "type": "instant",
+        },
     ]
     assert _named(split_halves(room, ART)) == [
         {
@@ -1437,12 +1445,29 @@ def test_each_half_of_a_split_card_has_its_own_name_box() -> None:
     assert build_card(fused)["name_box"] is None  # type: ignore[index]
 
 
-def test_a_split_half_is_asked_by_its_artwork_only_where_its_name_isnt_measured() -> (
-    None
-):
-    # A split card without fuse, in another language, or with the name
-    # in the other half's text
+def test_a_split_card_without_fuse_has_the_same_name_boxes() -> None:
+    fused = _split("Wear // Tear", WEAR_TEAR, keywords=["Fuse"])
     plain = _split("Wear // Tear", WEAR_TEAR)
+    assert split_halves(plain, ART) == split_halves(fused, ART)
+
+
+def test_a_hybrid_symbol_takes_more_room_from_a_halfs_name() -> None:
+    card = _split(
+        "Cease // Desist",
+        [
+            ("Cease", "{1}{B/G}", "Instant"),
+            ("Desist", "{4}{G/W}{G/W}", "Sorcery"),
+        ],
+    )
+    # 0.044 of the card's height for a hybrid symbol, 0.0366 for another
+    assert [half["name_box"] for half in split_halves(card, ART) or []] == [
+        [0.077, 0.5985, 0.0555, 0.3015],
+        [0.077, 0.1825, 0.0555, 0.2575],
+    ]
+
+
+def test_a_split_half_whose_name_cant_be_covered_is_asked_by_its_artwork_only() -> None:
+    # In another language, or with the name in the other half's text
     french = _split("Wear // Tear", WEAR_TEAR, keywords=["Fuse"], lang="fr")
     named = _split(
         "Wear // Tear",
@@ -1463,14 +1488,13 @@ def test_a_split_half_is_asked_by_its_artwork_only_where_its_name_isnt_measured(
             },
         ],
     )
-    assert [half["name_box"] for half in split_halves(plain, ART) or []] == [None, None]
     assert [half["name_box"] for half in split_halves(french, ART) or []] == [
         None,
         None,
     ]
     assert [half["name_box"] for half in split_halves(named, ART) or []] == [
         None,
-        [0.077, 0.0945, 0.052, 0.3455],
+        [0.077, 0.0945, 0.0555, 0.3455],
     ]
 
 
@@ -1488,6 +1512,9 @@ def test_each_half_of_a_split_card_printed_sideways_is_cut_from_its_artwork() ->
 
 HIT_RUN = [("Hit", "{1}{B}{R}", "Instant"), ("Run", "{3}{R}{G}", "Instant")]
 LIFE_DEATH = [("Life", "{G}", "Sorcery"), ("Death", "{1}{B}", "Sorcery")]
+
+
+TRIAL_ERROR = [("Trial", "{W}{U}", "Instant"), ("Error", "{U}{B}", "Instant")]
 
 
 @pytest.mark.parametrize(
@@ -1513,6 +1540,14 @@ LIFE_DEATH = [("Life", "{G}", "Sorcery"), ("Death", "{1}{B}", "Sorcery")]
             [
                 ([0.051, 0.5773, 0.058, 0.3602], [0.129, 0.56, 0.341, 0.362]),
                 ([0.051, 0.1353, 0.058, 0.3217], [0.129, 0.08, 0.341, 0.362]),
+            ],
+        ),
+        # Commander 2016: the modern frame, laid out almost as the 2003 one
+        (
+            _split("Trial // Error", TRIAL_ERROR, set="c16"),
+            [
+                ([0.077, 0.6129, 0.057, 0.3331], [0.16, 0.539, 0.392, 0.409]),
+                ([0.077, 0.1314, 0.057, 0.3331], [0.16, 0.055, 0.392, 0.409]),
             ],
         ),
     ],
