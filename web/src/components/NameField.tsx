@@ -1,5 +1,6 @@
 // A field for a list's new name, in the place of the name itself: in the
-// title of a list's edit screen, and in the list's row on Your lists.
+// list's card list, in its row on Your lists, and in the title of the
+// form that makes a new one.
 
 import { useEffect, useId, useRef } from 'react';
 

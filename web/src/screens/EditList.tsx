@@ -1,13 +1,13 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 
 import CardsField from '../components/CardsField';
-import ChangeNotSaved from '../components/ChangeNotSaved';
 import FilterFields from '../components/FilterFields';
 import ListMenu from '../components/ListMenu';
 import NameField from '../components/NameField';
 import ScreenTitle from '../components/ScreenTitle';
 import { type Card, cardCount } from '../lib/cards';
 import {
+  addedWords,
   addIds,
   cardNamesFrom,
   type CustomList,
@@ -17,7 +17,6 @@ import {
   newListName,
   newNameFrom,
   pickCards,
-  removeCards,
   rowsByName,
 } from '../lib/customLists';
 import { describe, newFilters, typeLineWordsOf } from '../lib/filters';
@@ -30,11 +29,11 @@ import CardList from './CardList';
 import './EditList.css';
 
 interface EditListProps {
-  /** The player's own lists, where the one edited is found */
+  /** The player's own lists, where the one added to is found */
   lists: CustomList[];
-  /** The list to edit; null for a new one */
+  /** The list to add to; null for a new one */
   target: string | null;
-  /** Cards' data as loaded so far, where the list finds its cards' names */
+  /** Cards' data as loaded so far, for seeing the cards to add */
   loaded: LoadedCards;
   /** For how each card is doing, as the card list shows it */
   progress: Progress;
@@ -42,20 +41,20 @@ interface EditListProps {
   formats: string[];
   /** Saves the list, new or changed; false when the device couldn't */
   onSave: (list: CustomList) => Promise<boolean>;
-  onDelete: (id: string) => void;
-  onBack: () => void;
+  /** The cards went in, and what that did in words (see addedWords): on to the list's cards */
+  onAdded: (id: string, what: string) => void;
+  /** Left without adding; the list's id, or null for a new one not made */
+  onBack: (id: string | null) => void;
 }
 
-/** What an add did */
+/** What an add did, when the form stays open to say it */
 interface Result {
-  list: CustomList;
-  added: number;
-  /** How many the list had already */
-  already: number;
+  /** In words (see addedWords) */
+  what: string;
   /** Names entered that are no card the app has */
   unknown: string[];
-  /** How many names entered the filters left out */
-  leftOut: number;
+  /** The device had no room for it: nothing was added */
+  saveFailed: boolean;
 }
 
 /** A new list's cards, before it has any */
@@ -65,9 +64,10 @@ const NO_IDS: readonly string[] = [];
 const NO_CARDS: readonly Card[] = [];
 
 /**
- * One of the player's own lists, or a new one: renaming it, adding cards
- * by their names, by filters or both, seeing those cards before adding
- * them, taking cards out, deleting it
+ * Adds cards to one of the player's own lists, or makes a new one: by
+ * their names, by filters or both, seeing those cards before adding them.
+ * Then the list's cards show, where the rest about it is changed (see
+ * CardList); the form stays only for names that are no card, to fix them.
  */
 export default function EditList({
   lists,
@@ -76,10 +76,10 @@ export default function EditList({
   progress,
   formats,
   onSave,
-  onDelete,
+  onAdded,
   onBack,
 }: EditListProps) {
-  // The list edited: null until a new one is first saved
+  // The list added to: null until a new one is first saved
   const [listId, setListId] = useState(target);
   const list = lists.find((each) => each.id === listId) ?? null;
   // A new list's name, made with it when the first cards are added;
@@ -89,24 +89,16 @@ export default function EditList({
   // list opens without it: the name it would get shows in the title
   // instead (see suggested), for the player to change if they like
   const [renaming, setRenaming] = useState<string | null>(null);
-  // A rename or a card taken out that the device couldn't save
-  const [changeFailed, setChangeFailed] = useState(false);
 
   const [result, setResult] = useState<Result | null>(null);
-  const [saveFailed, setSaveFailed] = useState(false);
+  // While the cards are being saved, so a second tap on Add does nothing
+  const [saving, setSaving] = useState(false);
 
   // The cards to add: the names entered, narrowed by the filters, or
   // every card the filters pass when there are none. No format is chosen
   // at first, so a pasted decklist comes in whole.
   const [text, setText] = useState('');
   const [filters, setFilters] = useState(() => newFilters(null));
-
-  // The list's cards' names from their data when every one's is at hand,
-  // as a list of up to 200 cards has it once Home has opened it; else
-  // from the search file, which has every card's name, rather than load
-  // thousands of cards' data
-  const ids = list?.ids ?? NO_IDS;
-  const atHand = useMemo(() => loaded.atHand(ids), [ids, loaded]);
 
   // The search file: every card's name and what the filters look at
   const search = useSearchRows();
@@ -133,15 +125,6 @@ export default function EditList({
         : pickCards(search.rows, byName, names, filters),
     [search.rows, byName, names, filters],
   );
-  const cardNames = useMemo(
-    () =>
-      atHand !== null
-        ? new Map(atHand.map((card) => [card.oracle_id, card.name]))
-        : search.rows === null
-          ? null
-          : new Map(search.rows.map(([id, cardName]) => [id, cardName])),
-    [atHand, search.rows],
-  );
 
   // The name a new list gets when the player gives none, shown in the
   // title until they do, so Add never names it by surprise: after the
@@ -155,25 +138,16 @@ export default function EditList({
           lists,
         )
       : null;
-  const title = list?.name ?? (newName || suggested || DEFAULT_LIST_NAME);
+  const name = list?.name ?? (newName || suggested || DEFAULT_LIST_NAME);
 
   // The cards Add would add, while the card list shows them; null the
   // rest of the time
   const seen = useSeenCards(loaded, search.rows);
 
-  /** Saves a rename or a card taken out; what the last add did no longer holds */
-  function change(changed: CustomList) {
-    setResult(null);
-    void onSave(changed).then((saved) => setChangeFailed(!saved));
-  }
-
-  /** Ends renaming; a blank name, or one another list has, leaves the list's as it was */
+  /** Ends naming a new list; a blank name, or one another list has, leaves it as it was */
   function rename(typed: string) {
     setRenaming(null);
-    const given = newNameFrom(typed, lists, listId);
-    if (given === null) return;
-    if (list === null) setNewName(given);
-    else if (given !== list.name) change({ ...list, name: given });
+    setNewName((before) => newNameFrom(typed, lists) ?? before);
   }
 
   /**
@@ -183,26 +157,33 @@ export default function EditList({
    */
   function addingTo(): CustomList {
     const typed = renaming === null ? null : newNameFrom(renaming, lists);
-    return list ?? newList(typed ?? title, lists);
+    return list ?? newList(typed ?? name, lists);
   }
 
-  /** Saves the list the cards were added to, and says what was added */
-  function save(added: Result) {
-    setSaveFailed(false);
-    setResult(added);
-    // A new list with none of the cards is not made at all
-    if (added.list.ids.length === 0) return;
-    // A new list is this screen's from now on. It shows at once; if it
-    // can't be saved, it is gone again, and this screen is a new list's.
-    if (list === null) setListId(added.list.id);
-    void onSave(added.list).then((saved) => setSaveFailed(!saved));
-  }
-
-  function add() {
-    if (picked === null) return;
-    const added = addIds(addingTo(), picked.ids);
-    save({ ...added, unknown: picked.unknown, leftOut: picked.leftOut.length });
-    setText('');
+  async function add() {
+    if (picked === null || saving) return;
+    const { list: to, added, already } = addIds(addingTo(), picked.ids);
+    const what = addedWords(added, already, picked.leftOut.length);
+    const { unknown } = picked;
+    // None of the names was a card to add: nothing to save, and a new
+    // list is not made at all
+    if (picked.ids.length === 0) {
+      setResult({ what, unknown, saveFailed: false });
+      return;
+    }
+    // A new list is this screen's from now on; if it can't be saved, it
+    // is gone again, and this screen is a new list's
+    setListId(to.id);
+    setSaving(true);
+    const saved = added === 0 || (await onSave(to));
+    setSaving(false);
+    if (saved && unknown.length === 0) {
+      onAdded(to.id, what);
+      return;
+    }
+    // The names still to fix stay in the box, the others are in the list
+    if (saved) setText(unknown.join('\n'));
+    setResult({ what, unknown, saveFailed: !saved });
   }
 
   // Shown in the form's place rather than as a screen of App's, so the
@@ -211,7 +192,7 @@ export default function EditList({
   if (seen.ids !== null) {
     return (
       <CardList
-        title={`Cards to add to ${title}`}
+        title={`Cards to add to ${name}`}
         decksTo={null}
         cards={seen.cards}
         total={seen.ids.length}
@@ -227,41 +208,42 @@ export default function EditList({
     <main className="form-screen edit-list">
       <header>
         <ScreenTitle
-          title={title}
+          title={list === null ? name : `Add to ${name}`}
           suggested={list === null && newName === ''}
-          onBack={onBack}
+          onBack={() => onBack(list?.id ?? null)}
           slides
           field={
-            renaming === null ? null : (
+            list !== null || renaming === null ? null : (
               <NameField
                 value={renaming}
-                // A new list's field shows the name it gets if left blank
+                // The name it gets if left blank
                 placeholder={suggested ?? undefined}
-                taken={nameTaken(lists, renaming, listId)}
+                taken={nameTaken(lists, renaming)}
                 onChange={setRenaming}
                 onDone={rename}
                 // A new list has no name to go back to, so leaving its
                 // field any way at all keeps what was typed: a tap on the
                 // filters or Add mustn't lose it
-                onCancel={list === null ? () => rename(renaming) : () => setRenaming(null)}
+                onCancel={() => rename(renaming)}
               />
             )
           }
           end={
-            renaming === null ? (
-              <ListMenu
-                name={title}
-                onRename={() => setRenaming(list?.name ?? newName)}
-                onDelete={list === null ? null : () => onDelete(list.id)}
-              />
+            // A list made already is renamed and deleted where its cards are
+            list === null && renaming === null ? (
+              <ListMenu name={name} onRename={() => setRenaming(newName)} />
             ) : null
           }
         />
       </header>
 
-      {changeFailed && <ChangeNotSaved />}
-
-      <CardsField text={text} names={suggestFrom} byName={byName} inList={ids} onChange={setText} />
+      <CardsField
+        text={text}
+        names={suggestFrom}
+        byName={byName}
+        inList={list?.ids ?? NO_IDS}
+        onChange={setText}
+      />
 
       <FilterFields
         formats={formats}
@@ -278,8 +260,8 @@ export default function EditList({
       <div className="add-actions">
         <button
           className="primary"
-          disabled={picked === null || (picked.ids.length === 0 && names.length === 0)}
-          onClick={add}
+          disabled={saving || picked === null || (picked.ids.length === 0 && names.length === 0)}
+          onClick={() => void add()}
         >
           {picked !== null && picked.ids.length > 0 ? `Add ${cardCount(picked.ids.length)}` : 'Add'}
         </button>
@@ -293,19 +275,14 @@ export default function EditList({
         </button>
       </div>
 
-      {result !== null && <AddResult result={result} saveFailed={saveFailed} />}
-
-      {list !== null && (
-        <ListCards list={list} names={cardNames} failed={search.failed} onSave={change} />
-      )}
+      {result !== null && <AddResult {...result} />}
     </main>
   );
 }
 
 /**
- * The search file's rows, for the names entered to be found in, filters
- * to match in and the names of a big list's cards: loaded as the screen
- * opens, and kept while it is open
+ * The search file's rows, for the names entered to be found in and the
+ * filters to match in: loaded as the screen opens, and kept while it is open
  */
 function useSearchRows(): { rows: SearchRow[] | null; failed: boolean } {
   const [rows, setRows] = useState<SearchRow[] | null>(null);
@@ -390,9 +367,7 @@ function useSeenCards(loaded: LoadedCards, rows: SearchRow[] | null) {
   };
 }
 
-function AddResult({ result, saveFailed }: { result: Result; saveFailed: boolean }) {
-  const { list, added, already, unknown, leftOut } = result;
-  const saved = !saveFailed && list.ids.length > 0;
+function AddResult({ what, unknown, saveFailed }: Result) {
   return (
     <section className="add-result" role="status">
       {saveFailed ? (
@@ -400,12 +375,7 @@ function AddResult({ result, saveFailed }: { result: Result; saveFailed: boolean
           <strong>Couldn't save the list:</strong> this device's storage for the app is full.
         </p>
       ) : (
-        <p>
-          {added.toLocaleString()} added
-          {already > 0 && ` · ${already.toLocaleString()} already there`}
-          {leftOut > 0 && ` · ${leftOut.toLocaleString()} not matching the filters`}
-          {saved && ` · the list has ${cardCount(list.ids.length)}`}
-        </p>
+        <p>{what}</p>
       )}
       {unknown.length > 0 && (
         <>
@@ -416,52 +386,6 @@ function AddResult({ result, saveFailed }: { result: Result; saveFailed: boolean
             ))}
           </ul>
         </>
-      )}
-    </section>
-  );
-}
-
-/** The list's cards, each with a button that takes it out */
-function ListCards({
-  list,
-  names,
-  failed,
-  onSave,
-}: {
-  list: CustomList;
-  /** The cards' names by oracle id; null while they load */
-  names: ReadonlyMap<string, string> | null;
-  failed: boolean;
-  onSave: (list: CustomList) => void;
-}) {
-  return (
-    <section className="list-cards">
-      <h2>{cardCount(list.ids.length)}</h2>
-      {names === null ? (
-        <p role="status">
-          {failed
-            ? "Couldn't load the cards' names. Check the connection and try again."
-            : 'Loading…'}
-        </p>
-      ) : (
-        <ul>
-          {list.ids.map((id) => {
-            const name = names.get(id);
-            // A card no longer in the app's data has no name to show
-            if (name === undefined) return null;
-            return (
-              <li key={id}>
-                <span>{name}</span>
-                <button
-                  aria-label={`Remove ${name}`}
-                  onClick={() => onSave(removeCards(list, new Set([id])))}
-                >
-                  Remove
-                </button>
-              </li>
-            );
-          })}
-        </ul>
       )}
     </section>
   );

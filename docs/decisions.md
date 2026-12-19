@@ -130,9 +130,7 @@ what has been done is in the commit history.
   that can't load (offline, never downloaded) leaves only its cards out
   of a lesson, rather than failing the whole list. A meta list's cards
   come from its format's file, which has them all, and are found the
-  same way. A list's edit screen names the cards from their data when
-  every one is loaded, else from the search file, which has every card's
-  name, rather than load thousands of cards' data.
+  same way.
 - **The card list sorts, for viewing only** (issue #76). A meta list:
   most played (its file's order, the default), newest first (first
   printing), A to Z, cost (mana value) or color (white, blue, black,
@@ -483,7 +481,10 @@ what has been done is in the commit history.
   rather than enlarge it, and Remove in the bar takes out all those
   chosen. Not an × on every card: tiny with many cards to a row, and easy
   to hit while scrolling. Chosen cards get a ring and a tick, never
-  dimmed, as Scryfall's pictures are shown as they are. Lists made from
+  dimmed, as Scryfall's pictures are shown as they are. The form only
+  adds: once the cards are in, the list's cards show, with what was
+  added said under the name. It stays open only for names that are no
+  card, left in the box to be fixed. Lists made from
   filters were saved as their filters and worked out again each time
   they opened (issue #57) until 2026-12-05, when they gave way to this.
   Filters take cards from the cards legal in a format or every card

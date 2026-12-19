@@ -40,6 +40,8 @@ const LargeCard = lazy(() => import('../components/LargeCard'));
 /** One of the player's lists, for the card list to change */
 export interface OwnList {
   list: CustomList;
+  /** What adding cards to it just did, in words; null when none were */
+  added: string | null;
   /** All of the player's lists, whose names it can't take */
   lists: readonly CustomList[];
   /** Saves the list, changed; false when the device couldn't */
@@ -77,6 +79,9 @@ interface CardListProps {
  */
 const NEARBY = 2;
 
+/** How soon after a tap calls off renaming its click comes, at most, in ms */
+const CLICK_TIME = 500;
+
 export default function CardList({
   title,
   decksTo,
@@ -91,9 +96,13 @@ export default function CardList({
   // Under the title, how recent the list is, as on the start screen, and
   // the order it is in: "Decks to Dec 14 · A to Z"
   const day = shortDay(decksTo);
-  const under = [day === null ? null : `Decks to ${day}`, sort && SORT_NAMES[sort.chosen]]
+  // In its place, what adding cards just did, until something else is
+  // done to the list
+  const [added, setAdded] = useState(own?.added ?? null);
+  const about = [day === null ? null : `Decks to ${day}`, sort && SORT_NAMES[sort.chosen]]
     .filter((part) => part !== null)
     .join(' · ');
+  const under = added ?? about;
 
   // The double-faced cards showing their back, by oracle_id. Kept here so
   // the large view shows the same side as the small picture.
@@ -114,6 +123,7 @@ export default function CardList({
     ...sort,
     onChoose: (chosen) => {
       window.scrollTo(0, 0);
+      setAdded(null);
       sort.onChoose(chosen);
     },
   };
@@ -121,6 +131,9 @@ export default function CardList({
   // The name of the player's list as typed while renaming it; null the
   // rest of the time
   const [renaming, setRenaming] = useState<string | null>(null);
+  // When a tap outside the name's field last called renaming off. Nearly
+  // all the screen is cards, so it is mostly on one, and would open it.
+  const calledOff = useRef(-Infinity);
   // While choosing cards to take out of the player's list, those chosen,
   // by oracle_id; null the rest of the time
   const [chosenCards, setChosenCards] = useState<ReadonlySet<string> | null>(null);
@@ -136,6 +149,7 @@ export default function CardList({
 
   /** Saves the player's list, changed */
   function change(changed: CustomList) {
+    setAdded(null);
     void own?.onSave(changed).then((saved) => setChangeFailed(!saved));
   }
 
@@ -159,6 +173,7 @@ export default function CardList({
   const openLarge = large.open;
   const open = useCallback(
     (position: number) => {
+      if (performance.now() - calledOff.current < CLICK_TIME) return;
       setIndex(position);
       setArrived(prefersLessMotion());
       openLarge();
@@ -261,7 +276,10 @@ export default function CardList({
                 taken={nameTaken(own.lists, renaming, own.list.id)}
                 onChange={setRenaming}
                 onDone={rename}
-                onCancel={() => setRenaming(null)}
+                onCancel={() => {
+                  calledOff.current = performance.now();
+                  setRenaming(null);
+                }}
               />
             ) : (
               <>
@@ -270,7 +288,7 @@ export default function CardList({
                     {/* What slides when the name is too long (see useSlideWhenLong) */}
                     <span>{title}</span>
                   </h1>
-                  {under !== '' && <p>{under}</p>}
+                  {under !== '' && <p role={added === null ? undefined : 'status'}>{under}</p>}
                 </div>
                 {own !== null ? (
                   <ListMenu

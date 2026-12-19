@@ -222,6 +222,20 @@ export function addIds(list: CustomList, ids: readonly string[]): AddedIds {
   };
 }
 
+/**
+ * What adding cards did, in words: "12 added · 3 already there". `leftOut`
+ * is how many of the names entered the filters left out.
+ */
+export function addedWords(added: number, already: number, leftOut: number): string {
+  return [
+    `${added.toLocaleString()} added`,
+    already > 0 ? `${already.toLocaleString()} already there` : null,
+    leftOut > 0 ? `${leftOut.toLocaleString()} not matching the filters` : null,
+  ]
+    .filter((part) => part !== null)
+    .join(' · ');
+}
+
 /** The list without these cards; the cards' progress stays, see progress.ts */
 export function removeCards(list: CustomList, oracleIds: ReadonlySet<string>): CustomList {
   return { ...list, ids: list.ids.filter((id) => !oracleIds.has(id)) };

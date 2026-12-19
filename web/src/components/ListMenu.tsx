@@ -1,7 +1,7 @@
 // The ⋯ menu beside one of the player's lists' names, with what can be
 // done to it there: in its card list's bar, sorting it, adding and
-// removing cards, renaming it and deleting it; in its row on Your lists, seeing its cards
-// and editing it; on its edit screen, only renaming and deleting it.
+// removing cards, renaming it and deleting it; in its row on Your lists, seeing its cards,
+// renaming it and deleting it; on a new list's form, only naming it.
 
 import { useRef, useState } from 'react';
 
@@ -13,27 +13,24 @@ export default function ListMenu({
   name,
   sort = null,
   onSee = null,
-  onEdit = null,
   onAdd = null,
   onRemove = null,
   onRename,
-  onDelete,
+  onDelete = null,
 }: {
   /** The list's name, for asking before it is deleted */
   name: string;
   /** The orders its cards can be shown in, where they are shown; none for a list with no cards */
   sort?: SortChoice | null;
-  /** Shows its cards, without opening it to learn; none for a list with no cards */
+  /** Shows its cards, without opening it to learn */
   onSee?: (() => void) | null;
-  /** Opens its edit screen; none there already */
-  onEdit?: (() => void) | null;
   /** Opens the form that adds cards to it */
   onAdd?: (() => void) | null;
   /** Starts choosing cards to take out; none for a list with no cards */
   onRemove?: (() => void) | null;
   onRename: () => void;
   /** None for a new list not saved yet: there is nothing to delete */
-  onDelete: (() => void) | null;
+  onDelete?: (() => void) | null;
 }) {
   const [open, setOpen] = useState(false);
   // Delete was tapped once: asked once more right in the menu, rather
@@ -56,7 +53,6 @@ export default function ListMenu({
   // which show something more in the menu, are apart from them
   const choices: [label: string, act: (() => void) | null][] = [
     ['See cards', onSee],
-    ['Edit', onEdit],
     ['Add cards', onAdd],
     ['Remove cards', onRemove],
     ['Rename', onRename],

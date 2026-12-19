@@ -92,12 +92,14 @@ export default function App() {
   const [seenId, setSeenId] = useState<string | null>(null);
   const seenList = lists.find((list) => list.id === seenId) ?? null;
   const seenIds = seenList?.ids ?? null;
-  // The list the edit screen opens with: any of the player's, open or
+  // The list the edit screen adds cards to: any of the player's, open or
   // not, or null for a new one
   const [editId, setEditId] = useState<string | null>(null);
-  // The screen it opened from, where Back goes: Your lists, or the list's
-  // cards
+  // The screen it opened from: Your lists, for a new list, or the list's
+  // cards, as seen from Home or from Your lists
   const [editedFrom, setEditedFrom] = useState<Screen>('formats');
+  // What it did, in words, for the list's cards to say as they show after it
+  const [added, setAdded] = useState<string | null>(null);
   // The Formats screen's tab. Kept here, as the screen closes when a
   // list's edit screen opens from it: Back finds it as it was.
   const [formatsTab, setFormatsTab] = useState<FormatsTab>(
@@ -323,7 +325,7 @@ export default function App() {
     setScreen('home');
   }
 
-  /** Edits one of the player's lists, or with null makes a new one */
+  /** Adds cards to one of the player's lists, or with null to a new one */
   function editOwnList(id: string | null) {
     // The form opens at its top, however far the list's cards were scrolled
     window.scrollTo(0, 0);
@@ -332,11 +334,26 @@ export default function App() {
     setScreen('edit');
   }
 
-  /** Back from the edit screen; a list's cards show from the first again, with any added */
-  function leaveEdit() {
+  /**
+   * From the edit screen to the list's cards, from the first, saying what
+   * was added if any were; to Your lists from a new list not made (null)
+   */
+  function leaveEdit(id: string | null, what: string | null) {
     window.scrollTo(0, 0);
     setListLength(CARD_LIST_PAGE);
-    setScreen(editedFrom);
+    setAdded(what);
+    if (id === null) setScreen('formats');
+    else if (editedFrom === 'cards') setScreen('cards');
+    else {
+      setSeenId(id);
+      setScreen('seen');
+    }
+  }
+
+  /** Back from a list's cards: what was added to it is not said again the next time */
+  function leaveCards(to: Screen) {
+    setAdded(null);
+    setScreen(to);
   }
 
   /**
@@ -411,6 +428,7 @@ export default function App() {
       ? null
       : {
           list: listShown,
+          added,
           lists,
           onSave: saveOwnList,
           onAdd: () => editOwnList(listShown.id),
@@ -432,8 +450,8 @@ export default function App() {
         progress={progress}
         formats={legalityFormats(formats?.formats ?? [])}
         onSave={saveOwnList}
-        onDelete={deleteOwnList}
-        onBack={leaveEdit}
+        onAdded={leaveEdit}
+        onBack={(id) => leaveEdit(id, null)}
       />
     );
   }
@@ -466,7 +484,7 @@ export default function App() {
         sort={listSortChoice}
         own={ownShown}
         progress={progress}
-        onBack={() => setScreen('formats')}
+        onBack={() => leaveCards('formats')}
       />
     );
   }
@@ -495,7 +513,7 @@ export default function App() {
           setListLength(CARD_LIST_PAGE);
           setScreen('seen');
         }}
-        onEditList={editOwnList}
+        onNewList={() => editOwnList(null)}
         onSaveList={saveOwnList}
         onDeleteList={deleteOwnList}
         onBack={learning === null ? null : goHome}
@@ -557,7 +575,7 @@ export default function App() {
         sort={listSortChoice}
         own={ownShown}
         progress={progress}
-        onBack={goHome}
+        onBack={() => leaveCards('home')}
       />
     );
   }

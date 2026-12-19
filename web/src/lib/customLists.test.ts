@@ -1,6 +1,7 @@
 import { expect, test } from 'vitest';
 
 import {
+  addedWords,
   addIds,
   cardNamesFrom,
   DEFAULT_LIST_NAME,
@@ -169,6 +170,12 @@ test("a long name is cut at a word's end with an ellipsis", () => {
   expect(newList('Modern- or Pauper-legal blue or red noncreature cards').name).toBe(
     'Modern- or Pauper-legal blue or red…',
   );
+});
+
+test('what adding did says only what happened, but always how many were added', () => {
+  expect(addedWords(12, 0, 0)).toBe('12 added');
+  expect(addedWords(12, 3, 0)).toBe('12 added · 3 already there');
+  expect(addedWords(0, 0, 2)).toBe('0 added · 2 not matching the filters');
 });
 
 test('removing cards leaves the others in their order', () => {
