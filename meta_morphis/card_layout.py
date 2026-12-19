@@ -464,8 +464,11 @@ SIDEWAYS_NAME_AREAS = {
     "2015": SidewaysNameArea(0.077, 0.0555, 0.0529, 0.0366, 0.440, 0.460),
 }
 # A Room's bars sit elsewhere in the modern frame, the only one Rooms are
-# in: measured on 2026-11-16 on Unholy Annex // Ritual Chamber
-ROOM_NAME_AREA = SidewaysNameArea(0.058, 0.0555, 0.0567, 0.0356, 0.438, 0.457)
+# in. Chosen in the same way on 2026-12-19, on all 28 shown. Its
+# `cost_top` is 3 pixels above where the cost starts, so that the cover
+# reaches the end of the longest names, which end right beside the cost:
+# Porcelain Gallery, Restricted Office.
+ROOM_NAME_AREA = SidewaysNameArea(0.058, 0.0555, 0.0523, 0.0356, 0.438, 0.457)
 # A hybrid mana symbol ({B/G}) is drawn wider than the others. Measured on
 # 2026-12-18 on the 25 split cards shown with one, all in the modern frame.
 SIDEWAYS_HYBRID_SYMBOL = 0.044

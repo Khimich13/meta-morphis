@@ -1432,12 +1432,12 @@ def test_each_half_of_a_split_card_has_its_own_name_box() -> None:
     assert _named(split_halves(room, ART)) == [
         {
             "name": "Unholy Annex",
-            "name_box": [0.058, 0.5899, 0.0555, 0.3051],
+            "name_box": [0.058, 0.5855, 0.0555, 0.3095],
             "type": "Room",
         },
         {
             "name": "Ritual Chamber",
-            "name_box": [0.058, 0.1685, 0.0555, 0.2695],
+            "name_box": [0.058, 0.1641, 0.0555, 0.2739],
             "type": "Room",
         },
     ]
