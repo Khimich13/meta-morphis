@@ -1486,8 +1486,46 @@ def test_each_half_of_a_split_card_printed_sideways_is_cut_from_its_artwork() ->
     ]
 
 
-def test_no_halves_but_of_a_split_card_in_the_modern_frame() -> None:
-    old = _split("Wear // Tear", WEAR_TEAR, keywords=["Fuse"], frame="2003")
+HIT_RUN = [("Hit", "{1}{B}{R}", "Instant"), ("Run", "{3}{R}{G}", "Instant")]
+LIFE_DEATH = [("Life", "{G}", "Sorcery"), ("Death", "{1}{B}", "Sorcery")]
+
+
+@pytest.mark.parametrize(
+    "card, boxes",
+    [
+        # The 2003 frame, whose bars are the same with fuse or without
+        (
+            _split("Hit // Run", HIT_RUN, frame="2003"),
+            [
+                ([0.077, 0.6482, 0.057, 0.2978], [0.152, 0.535, 0.404, 0.413]),
+                ([0.077, 0.1667, 0.057, 0.2978], [0.152, 0.053, 0.404, 0.413]),
+            ],
+        ),
+        (
+            _split("Hit // Run", HIT_RUN, frame="2003", keywords=["Fuse"]),
+            [
+                ([0.077, 0.6482, 0.057, 0.2978], [0.152, 0.535, 0.404, 0.413]),
+                ([0.077, 0.1667, 0.057, 0.2978], [0.152, 0.053, 0.404, 0.413]),
+            ],
+        ),
+        (
+            _split("Life // Death", LIFE_DEATH, frame="1997"),
+            [
+                ([0.051, 0.5773, 0.058, 0.3602], [0.129, 0.56, 0.341, 0.362]),
+                ([0.051, 0.1353, 0.058, 0.3217], [0.129, 0.08, 0.341, 0.362]),
+            ],
+        ),
+    ],
+)
+def test_an_old_frames_split_halves_have_its_own_boxes(
+    card: Card, boxes: list[tuple[list[float], list[float]]]
+) -> None:
+    halves = split_halves(card, ART) or []
+    assert [(half["name_box"], half["art_box"]) for half in halves] == boxes
+
+
+def test_no_halves_but_of_a_split_card_in_a_measured_frame() -> None:
+    old = _split("Wear // Tear", WEAR_TEAR, keywords=["Fuse"], frame="1993")
     old_aftermath = _split(
         "Rags // Riches", RAGS_RICHES, keywords=["Aftermath"], frame="2003"
     )

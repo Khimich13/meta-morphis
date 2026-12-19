@@ -407,7 +407,8 @@ export const CARD_RATIO = 488 / 680;
  * card's width and height, like art_box. Turned the right way up, a
  * quarter clockwise, its top left corner becomes the artwork's top right
  * one. Measured on Wear // Tear and Unholy Annex on 2026-11-05 and
- * 2026-11-07, whose art areas are within 2% of each other.
+ * 2026-11-07, whose art areas are within 2% of each other. Used where a
+ * split card's halves have no art_box of their own, and for battles.
  */
 export const SIDEWAYS_ART_BOX = [0.145, 0.05, 0.39, 0.85];
 

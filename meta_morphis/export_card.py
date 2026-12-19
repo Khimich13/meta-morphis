@@ -12,9 +12,8 @@ from typing import NamedTuple, TypedDict
 
 from meta_morphis import config
 from meta_morphis.card_layout import (
-    AFTERMATH_ART_BOX,
+    AFTERMATH_HALF_ART_BOXES,
     AFTERMATH_HALF_CROPS,
-    AFTERMATH_SECOND_ART_BOX,
     BACK_ART_LAYOUTS,
     BACK_ICON_RIGHT_LEFT,
     COST_AREAS,
@@ -235,11 +234,12 @@ class ExportCard(TypedDict):
     spell: SpellPart | None
     # The two halves of a split card printed sideways (Wear // Tear, the
     # Rooms) or of an aftermath card (Commit // Memory), first half
-    # first, in the modern frame. A question asks about one half: by its
-    # part of `art` - the first half's on the left - or by the full
-    # picture with its name covered. Then name_box is None: the card has
-    # no one name to cover. None for every other card, which is asked
-    # about whole.
+    # first, in a frame whose artwork is measured (see split_halves). A
+    # question asks about one half: by its part of `art` - the first
+    # half's on the left - or by the full picture with its name covered.
+    # Then name_box is None: the card has no one name to cover. The app
+    # places a sideways card's buttons by the second half's art_box too.
+    # None for every other card, which is asked about whole.
     halves: list[SplitHalf] | None
     # The type of what the question about the full picture asks for (see
     # main_type): the front's on a double-faced card, the main part's on
@@ -424,22 +424,22 @@ def split_halves(
     card: Card, art: str, measured: bool = True, has_art_box: bool = True
 ) -> list[SplitHalf] | None:
     """A split card's two halves, printed sideways or an aftermath
-    card's, each asked about by itself (see ExportCard's halves), in the
-    modern frame; None for every other card. Each half's artwork is cut
+    card's, each asked about by itself (see ExportCard's halves), in a
+    frame whose artwork is measured: for an aftermath card, the modern
+    one only. None for every other card. Each half's artwork is cut
     from `art`, the card's crop of both. Their names aren't placed on a
     picture that isn't `measured`, nor their artwork without
     `has_art_box` (see build_card)."""
     faces = card.raw.get("card_faces") or []
     aftermath = is_aftermath(card)
     sideways = all(horizontal_sides(card))
-    if not (sideways or aftermath) or len(faces) != 2 or card.frame != "2015":
+    if not (sideways or aftermath) or len(faces) != 2:
+        return None
+    by_frame = AFTERMATH_HALF_ART_BOXES if aftermath else SIDEWAYS_HALF_ART_BOXES
+    art_boxes = by_frame.get(card.frame or "")
+    if art_boxes is None:
         return None
     crops = AFTERMATH_HALF_CROPS if aftermath else SPLIT_HALF_CROPS
-    art_boxes = (
-        (AFTERMATH_ART_BOX, AFTERMATH_SECOND_ART_BOX)
-        if aftermath
-        else SIDEWAYS_HALF_ART_BOXES
-    )
     halves: list[SplitHalf] = []
     for index in (0, 1):
         half = part_of(card, index)

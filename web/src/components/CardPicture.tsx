@@ -155,7 +155,8 @@ const MODERN_ART_BOX = [0.079, 0.114, 0.84, 0.44];
  * the right half, and a battle's back is upright, its front sideways. A
  * back without a box goes by the front's. The buttons slide with the card
  * as it turns (CardPicture.css). A side printed sideways gets them in the
- * corner that is the artwork's top right when turned to read, as does a
+ * corner that is the artwork's top right when turned to read - on a split
+ * card, its second half's, which sits elsewhere in each frame - as does a
  * meld card's back, turned the other way: there it is the card's bottom
  * right corner (see meldBackCorner). A card without a box goes by
  * MODERN_ART_BOX.
@@ -169,7 +170,7 @@ export function buttonCorner(card: Card, showingBack: boolean): CSSProperties {
   if (showingBack && hasMeldBack(card)) return meldBackCorner(card.meld_half === 'bottom');
   if (isHorizontal(card, showingBack)) {
     // The box's top left corner: the artwork's top right one, turned
-    const [left, boxTop] = SIDEWAYS_ART_BOX;
+    const [left, boxTop] = card.halves?.[1].art_box ?? SIDEWAYS_ART_BOX;
     [top, edge, inRightCorner] = [boxTop, left + 0.02, false];
   } else {
     const backBox = showingBack ? card.back?.art_box : null;
