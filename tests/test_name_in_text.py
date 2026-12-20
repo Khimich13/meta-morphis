@@ -126,6 +126,72 @@ def test_find_name_also_finds_a_legends_short_name() -> None:
             "Spirit of the Night has first strike as long as it's attacking.",
             "Spirit of the Night",
         ),
+        # The first word
+        (
+            "Edgar Markov",
+            "Legendary Creature — Vampire Knight",
+            "Whenever Edgar attacks, put a +1/+1 counter on each Vampire.",
+            "Edgar",
+        ),
+        (
+            "Garruk Relentless",
+            "Legendary Planeswalker — Garruk",
+            "0: Garruk deals 3 damage to target creature.",
+            "Garruk",
+        ),
+        # The first words
+        (
+            "King Darien XLVIII",
+            "Legendary Creature — Human Soldier",
+            "Put a +1/+1 counter on King Darien.",
+            "King Darien",
+        ),
+        # A title and the last name, also before a comma
+        (
+            "Captain James T. Kirk",
+            "Legendary Creature — Human Officer",
+            "Whenever Captain Kirk enters or attacks, choose one.",
+            "Captain Kirk",
+        ),
+        (
+            "Ensign Harry Kim, Operations",
+            "Legendary Creature — Human Officer",
+            "Put a +1/+1 counter on Ensign Kim.",
+            "Ensign Kim",
+        ),
+        # The first word is the creature's own type
+        (
+            "Sliver Queen",
+            "Legendary Creature — Sliver",
+            "{2}: Create a 1/1 colorless Sliver creature token.",
+            "Sliver Queen",
+        ),
+        # The first word is a word of the rules
+        (
+            "The Twelfth Doctor",
+            "Legendary Creature — Time Lord Doctor",
+            "The first spell you cast from anywhere but your hand has demonstrate.",
+            "The Twelfth Doctor",
+        ),
+        (
+            "Space Beleren",
+            "Legendary Planeswalker — Jace",
+            "Space sculptor (Space Beleren divides the battlefield.)",
+            "Space Beleren",
+        ),
+        (
+            "Mutagen Man, Living Ooze",
+            "Legendary Creature — Ooze Mutant",
+            "When Mutagen Man enters, create X Mutagen tokens.",
+            "Mutagen Man",
+        ),
+        # The first word is another's name, on a card that isn't a creature
+        (
+            "Marit Lage's Slumber",
+            "Legendary Snow Enchantment",
+            "Create Marit Lage, a legendary 20/20 black Avatar creature token.",
+            "Marit Lage's Slumber",
+        ),
         # Not a legend
         (
             "Storm of Memories",
@@ -149,6 +215,35 @@ def test_a_legend_called_by_its_short_name_alone_is_read_and_covered() -> None:
     assert may_show_name_in_text(card)
     # No word of the rules, left in sight
     assert rules_words(card) == frozenset()
+
+
+def test_the_beside_a_word_of_the_name_is_no_piece_of_the_name() -> None:
+    words = _words("The rings are heavy")
+    boxes = find_name(words, "Shang-Chi and the Ten Rings", short="Shang-Chi")
+    assert boxes == [[40.0, 0.0, 90.0, 15.0]]
+
+
+def test_the_beside_a_word_run_together_may_be_the_name() -> None:
+    # Only "Resolute" would be covered, and "Avatar of the" left in sight
+    words = _words("Avatar of the Resoluteenters the battlefield")
+    with pytest.raises(LeftOut):
+        find_name(words, "Avatar of the Resolute", frozenset({"avatar"}))
+
+
+def test_a_word_run_together_is_not_covered_where_it_was_read_alone() -> None:
+    # "Rasputin or add" read as one word by one reading, not by another
+    alone, together = [0.361, 0.69, 0.125, 0.02], [0.36, 0.69, 0.487, 0.02]
+    found = [alone]
+    name_in_text.add_run_together(found, [together], [])
+    assert found == [[0.361, 0.69, 0.125, 0.02]]
+    # Covered when no other reading has the name there
+    found = []
+    name_in_text.add_run_together(found, [together], [])
+    assert found == [together]
+    # And when a word that would leave the card out is under it alone
+    found = [alone]
+    name_in_text.add_run_together(found, [together], [[0.5, 0.69, 0.2, 0.02]])
+    assert found == [[0.36, 0.69, 0.487, 0.02]]
 
 
 def test_find_name_finds_nothing_when_the_name_is_not_printed() -> None:

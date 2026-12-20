@@ -64,7 +64,7 @@ log = logging.getLogger(__name__)
 ReadText = Callable[[Card], list[list[float]] | None]
 
 # Raise it when the reading changes, so every printing is read again
-READER_VERSION = 13
+READER_VERSION = 14
 
 # Where the type starts on a "Summon" type line (see
 # card_layout.SUMMON_TYPE_LINES): "Summon", or "Creature" on
@@ -127,6 +127,14 @@ COVERED = 0.9
 # How many letters of a word after the name may be run together with its
 # last word and still be taken for the name: "is" in "Lu Buis"
 MAX_RUN_ON = 2
+# How far right of a run-together word's left edge, as a share of the
+# card's width, the name read alone may start and still be its start (see
+# add_run_together)
+SAME_START = 0.01
+# Words found next to any other: "The rings" in Shang-Chi and the Ten
+# Rings' flavor text is no piece of the name read badly. Next to a word
+# run together it may be: "Avatar of the Resoluteenters"
+JOINING_WORDS = frozenset({"the", "and"})
 # Reminder text, in brackets
 REMINDER = re.compile(r"\([^)]*\)")
 
@@ -251,22 +259,52 @@ NAME_JOINS = re.compile(r" (?:the|of) ")
 
 def short_name(card: Card) -> str:
     """The name a legend's text calls it by: "Ragavan" for "Ragavan,
-    Nimble Pilferer", "Gandalf" for "Gandalf the Grey". The whole name
-    when there is no shorter one.
+    Nimble Pilferer", "Gandalf" for "Gandalf the Grey", "King Darien" for
+    "King Darien XLVIII", "Captain Kirk" for "Captain James T. Kirk",
+    "Edgar" for "Edgar Markov". The whole name when there is no shorter
+    one.
 
-    Before "the" or "of" only when the card is legendary and its Oracle
-    text does call it that. The start of any other such name is an
+    Other than before a comma, only when the card is legendary and its
+    Oracle text does call it that. The start of any other such name is an
     everyday word: "Destroy" of Destroy the Evidence, "Hand" of Hand of
     Vecna, or "Bard" of Bard the Bowman, a letter off "card".
     """
-    name = card.name
-    if "," in name:
-        return name.split(",")[0]
-    short = NAME_JOINS.split(name)[0]
-    if short == name or "Legendary" not in card.type_line:
+    name = card.name.split(",")[0]
+    if "Legendary" not in card.type_line:
         return name
-    text = "\n".join(printed_texts(card)).replace(name, " ")
-    return short if re.search(rf"\b{re.escape(short)}\b", text) else name
+    words = name.split()
+    shorter = [
+        # First, as "Seven" isn't what Seven of Nine, Unassimilated is called
+        name,
+        NAME_JOINS.split(name)[0],
+        *(" ".join(words[:count]) for count in range(len(words) - 1, 1, -1)),
+        # A title and the last name. Before the first word alone, which
+        # would leave "Kirk" of "Captain Kirk" in sight
+        f"{words[0]} {words[-1]}",
+    ]
+    if first_word_is_name(card):
+        shorter.append(words[0])
+    text = "\n".join(printed_texts(card)).replace(card.name, " ")
+    for short in shorter:
+        if re.search(rf"\b{re.escape(short)}\b", text):
+            return short
+    return name
+
+
+def first_word_is_name(card: Card) -> bool:
+    """Whether the first word of a legend's name, found alone in its
+    Oracle text, is the legend: "Edgar" of Edgar Markov. Not "The", nor a
+    creature's own type: "a Sliver creature token" on Sliver Queen. A
+    planeswalker's is its type, "Garruk" of Garruk Relentless: "Space
+    sculptor" on Space Beleren, a Jace, is an ability. On any other card
+    it is a word of the rules, or another's name: "create Marit Lage" on
+    Marit Lage's Slumber."""
+    first = normalize(card.name.split()[0])
+    if is_planeswalker(card):
+        return first == planeswalker_type(card)
+    types, _, subtypes = card.type_line.partition("—")
+    own_types = {normalize(subtype) for subtype in subtypes.split()}
+    return "Creature" in types and first != "the" and first not in own_types
 
 
 def matches(read: str, wanted: str) -> bool:
@@ -394,6 +432,7 @@ def find_name(
     text_words: frozenset[str] = frozenset(),
     doubts: list[Doubt] | None = None,
     short: str | None = None,
+    run_together: list[list[float]] | None = None,
 ) -> list[list[float]]:
     """Boxes in pixels, [left, top, right, bottom], around each time the
     name is printed among the words: one box per line it runs over. The
@@ -417,6 +456,10 @@ def find_name(
     is never the name read badly, unless it is a word or a piece of the
     name: "can't" and "cast" on Orim's Chant, "Flashback" on Flash of
     Insight.
+
+    A word to cover that only starts like one of the name's, "coastline"
+    or "Rasputinoradd", goes in `run_together` when given, not among the
+    boxes returned (see add_run_together).
     """
     read = [normalize(word.text) for word in words]
     used: set[int] = set()
@@ -525,7 +568,8 @@ def find_name(
                     j, at = j + step, at + step
                 expected = parts[at] if 0 <= at < len(parts) else None
             j = next_word(j - step, step)
-            if near_name(j):
+            joining = at is not None and 0 <= j < len(read) and read[j] in JOINING_WORDS
+            if near_name(j) and not joining:
                 return True
             if (
                 expected
@@ -537,6 +581,7 @@ def find_name(
         return False
 
     like_name: list[Word] = []
+    starts_like_name: list[Word] = []
     for i, text in enumerate(read):
         if i in used or of_the_text(text):
             continue
@@ -559,9 +604,16 @@ def find_name(
         if like and all(part in plain for part in like):
             continue
         like_name.append(words[i])
+        if not like:
+            starts_like_name.append(words[i])
     if len(like_name) > MAX_LIKE_NAME:
         listed = ", ".join(f"'{word.text}'" for word in like_name)
         raise LeftOut(f"too many words like it are left: {listed}")
+    if run_together is not None:
+        like_name = [word for word in like_name if word not in starts_like_name]
+        run_together += [
+            [word.left, word.top, word.right, word.bottom] for word in starts_like_name
+        ]
     return boxes + [
         [word.left, word.top, word.right, word.bottom] for word in like_name
     ]
@@ -781,12 +833,15 @@ def name_in_text(
     found: list[list[float]] = []
     reasons: list[str] = []
     all_doubts: list[tuple[str, Doubt]] = []
+    run_together: list[list[float]] = []
     trusted = False
     for reading in frame_readings(card):
         unsure: list[str] = []
         doubts: list[Doubt] = []
         try:
-            boxes = name_in_reading(card, picture, game_words, reading, unsure, doubts)
+            boxes = name_in_reading(
+                card, picture, game_words, reading, unsure, doubts, run_together
+            )
         except LeftOut as e:
             reason = f"{reading}: {e}"
             log.info(f"Not covering the name of '{card.name}' - {reason}")
@@ -795,6 +850,7 @@ def name_in_text(
         all_doubts += [(reading, doubt) for doubt in doubts]
         reasons += [f"{reading}: {why}" for why in unsure]
         trusted = trusted or not unsure
+    add_run_together(found, run_together, [box for _, (_, box) in all_doubts])
     if is_summon_printing(card):
         boxes = summon_type_line(card, picture, game_words)
         add_boxes(found, boxes)
@@ -825,6 +881,28 @@ def add_boxes(found: list[list[float]], boxes: list[list[float]]) -> None:
                 break
         else:
             found.append(box)
+
+
+def add_run_together(
+    found: list[list[float]], boxes: list[list[float]], doubted: list[list[float]]
+) -> None:
+    """Adds the boxes of words that only start like one of the name's to
+    those `found`, but not where another reading found the name alone at
+    the word's start: "Rasputin or add" read in color as "Rasputinoradd",
+    with a box reaching over the words after it too, is read in gray as
+    three words. Added there too when it alone covers one of the words
+    `doubted`, which would leave the card out."""
+    alone = found.copy()
+    for box in boxes:
+        read_alone = any(
+            same_place(box, other) and abs(other[0] - box[0]) <= SAME_START
+            for other in alone
+        )
+        settles_doubt = any(
+            covered(doubt, [box]) and not covered(doubt, found) for doubt in doubted
+        )
+        if not read_alone or settles_doubt:
+            add_boxes(found, [box])
 
 
 def covered(box: list[float], found: list[list[float]]) -> bool:
@@ -917,11 +995,13 @@ def name_in_reading(
     reading: str,
     unsure: list[str] | None = None,
     doubts: list[Doubt] | None = None,
+    run_together: list[list[float]] | None = None,
 ) -> list[list[float]]:
     """One reading of the picture for name_in_text. A reading that may
     have missed the name - read unsure, or too few words - is LeftOut; or,
     given `unsure`, noted there, and its finds still given. So is a word
-    it takes for the name read badly, given `doubts` (see find_name)."""
+    it takes for the name read badly, given `doubts`, and a word that only
+    starts like the name, given `run_together` (see find_name)."""
 
     def doubt(why: str) -> None:
         if unsure is None:
@@ -951,7 +1031,12 @@ def name_in_reading(
             plain -= {walker_type}
         in_pixels: list[Doubt] | None = None if doubts is None else []
         text_words, short = words_of_text(card), short_name(card)
-        found = find_name(words, card.name, plain, text_words, in_pixels, short)
+        together: list[list[float]] | None = None if run_together is None else []
+        found = find_name(
+            words, card.name, plain, text_words, in_pixels, short, together
+        )
+        if run_together is not None and together:
+            run_together += shares(together, width, height)
         if doubts is not None and in_pixels:
             doubts += [(why, shares([box], width, height)[0]) for why, box in in_pixels]
         if walker_type and not type_covered(words, found, walker_type):
