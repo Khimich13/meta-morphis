@@ -4,8 +4,9 @@
 // One of the player's lists has its ⋯ in that corner instead, with Sort
 // in it, which shows the same orders (see ListMenu.tsx).
 
-import { useRef, useState } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
 
+import { unroll } from '../lib/motion';
 import { type CardSort, SORT_NAMES } from '../lib/sortCards';
 import { useCloseOnTapAway } from '../lib/tapAway';
 import './SortMenu.css';
@@ -67,8 +68,15 @@ export function SortPanel({
   /** Any order was tapped, the one shown too */
   onClose: () => void;
 }) {
+  const panel = useRef<HTMLDivElement>(null);
+
+  // Unrolls as a dropdown's list does
+  useLayoutEffect(() => {
+    if (panel.current) unroll(panel.current, '12px');
+  }, []);
+
   return (
-    <div className="sort-menu-panel" role="group" aria-label="Sort">
+    <div className="sort-menu-panel" role="group" aria-label="Sort" ref={panel}>
       {choices.map((sort) => (
         <button
           key={sort}

@@ -94,8 +94,7 @@
   opacity: 0.7;
 }
 
-/* The rest of that box, in the row's frame and color, with a line under
-   the row, as a dropdown's open list has: a shadow inside, as a border
+/* The rest of that box, as wide as the row, with a line under the row, as a dropdown's open list has: a shadow inside, as a border
    there would notch the frame. Scrolled into view (see ListMenu.tsx),
    the menu of a row near the bottom stays clear of the home bar. The
    page ends where the menu does, so the empty box under it gives the
@@ -103,9 +102,7 @@
 .formats li.own-list .list-menu-panel {
   left: 0;
   width: auto;
-  gap: 0;
-  padding: 0 0 4px;
-  border: 2px solid color-mix(in srgb, currentColor 30%, transparent);
+  padding-top: 0;
   border-top: none;
   border-radius: 0 0 12px 12px;
   box-shadow:
@@ -122,20 +119,13 @@
   height: max(16px, var(--bottom-room));
 }
 
-/* What it offers, in rows as a dropdown's, each name under the list's */
+/* Each choice's name under the list's */
 .formats li.own-list .list-menu-panel:not(.asking) button {
-  min-height: 44px;
   padding: 0 12px;
-  border: none;
-  border-radius: 0;
-  text-align: left;
 }
 
-/* The question before deleting keeps its buttons, apart from each other,
-   so Delete isn't tapped for Cancel */
 .formats li.own-list .list-menu-panel.asking {
-  gap: 8px;
-  padding: 12px;
+  padding-top: 12px;
 }
 
 /* Renaming: the field in the row's place, the same size and shape

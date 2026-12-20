@@ -58,11 +58,11 @@ export default function ListMenu({
   // While open, a tap anywhere else or Escape closes it
   useCloseOnTapAway(menu, open, close);
 
-  // A row's menu unrolls from it as a dropdown's list does; the ⋯'s
-  // opens at once
+  // Unrolls as a dropdown's list does. A row's menu has no corners at its
+  // top, where it meets the row.
   const fromRow = children !== null;
   useLayoutEffect(() => {
-    if (open && fromRow && panel.current) unroll(panel.current, '0 0 12px 12px');
+    if (open && panel.current) unroll(panel.current, fromRow ? '0 0 12px 12px' : '12px');
   }, [open, fromRow]);
 
   // A row near the bottom of Your lists opens its menu below the screen's
