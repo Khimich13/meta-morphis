@@ -22,8 +22,8 @@ export default function SortMenu({ chosen, choices, onChoose }: SortChoice) {
   const [open, setOpen] = useState(false);
   const menu = useRef<HTMLDivElement>(null);
 
-  // While open, a tap anywhere else or Escape closes it
-  useCloseOnTapAway(menu, open, () => setOpen(false));
+  // While open, a tap anywhere else or Escape closes it, and does no more
+  useCloseOnTapAway(menu, open, () => setOpen(false), { onlyCloses: true });
 
   return (
     <div className="sort-menu" ref={menu}>

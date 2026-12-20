@@ -55,8 +55,8 @@ export default function ListMenu({
     setSorting(false);
   }
 
-  // While open, a tap anywhere else or Escape closes it
-  useCloseOnTapAway(menu, open, close);
+  // While open, a tap anywhere else or Escape closes it, and does no more
+  useCloseOnTapAway(menu, open, close, { onlyCloses: true });
 
   // Unrolls as a dropdown's list does. A row's menu has no corners at its
   // top, where it meets the row.
