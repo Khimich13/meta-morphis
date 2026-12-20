@@ -4,9 +4,9 @@
 // list's form, only naming it. Opened by its whole row on Your lists:
 // learning it, seeing its cards, renaming it and deleting it.
 
-import { type ReactNode, useEffect, useRef, useState } from 'react';
+import { type ReactNode, useEffect, useLayoutEffect, useRef, useState } from 'react';
 
-import { prefersLessMotion } from '../lib/motion';
+import { prefersLessMotion, unroll } from '../lib/motion';
 import { useCloseOnTapAway } from '../lib/tapAway';
 import './ListMenu.css';
 import { type SortChoice, SortPanel } from './SortMenu';
@@ -37,7 +37,7 @@ export default function ListMenu({
   onRename: () => void;
   /** None for a new list not saved yet: there is nothing to delete */
   onDelete?: (() => void) | null;
-  /** What the button that opens it shows, for a list's row; without it, a ⋯ */
+  /** What the button that opens it shows before its ▾, for a list's row; without it, a ⋯ */
   children?: ReactNode;
 }) {
   const [open, setOpen] = useState(false);
@@ -57,6 +57,13 @@ export default function ListMenu({
 
   // While open, a tap anywhere else or Escape closes it
   useCloseOnTapAway(menu, open, close);
+
+  // A row's menu unrolls from it as a dropdown's list does; the ⋯'s
+  // opens at once
+  const fromRow = children !== null;
+  useLayoutEffect(() => {
+    if (open && fromRow && panel.current) unroll(panel.current, '0 0 12px 12px');
+  }, [open, fromRow]);
 
   // A row near the bottom of Your lists opens its menu below the screen's
   // edge: the page scrolls as little as shows it whole
@@ -81,17 +88,32 @@ export default function ListMenu({
   return (
     <div className="list-menu" ref={menu}>
       <button
-        className={children === null ? 'more' : 'list-menu-row'}
+        className={fromRow ? 'list-menu-row' : 'more'}
         // A row is read out as it shows, the dots by what they open
-        aria-label={children === null ? `${name} options` : undefined}
+        aria-label={fromRow ? undefined : `${name} options`}
         aria-expanded={open}
         onClick={() => (open ? close() : setOpen(true))}
       >
-        {children ?? '⋯'}
+        {fromRow ? (
+          <>
+            {children}
+            {/* Says the row opens something, as on a dropdown's field */}
+            <span className="list-menu-arrow" aria-hidden="true">
+              {open ? '▴' : '▾'}
+            </span>
+          </>
+        ) : (
+          '⋯'
+        )}
       </button>
       {open && sorting && sort !== null && <SortPanel {...sort} onClose={close} />}
       {open && !sorting && (
-        <div className="list-menu-panel" role="group" aria-label={`${name} options`} ref={panel}>
+        <div
+          className={deleting ? 'list-menu-panel asking' : 'list-menu-panel'}
+          role="group"
+          aria-label={`${name} options`}
+          ref={panel}
+        >
           {deleting ? (
             <>
               <p>Delete {name}? What you learned about its cards is kept.</p>

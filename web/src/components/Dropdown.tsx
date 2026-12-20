@@ -10,7 +10,7 @@
 import { type ReactNode, useId, useLayoutEffect, useRef, useState } from 'react';
 
 import { toggle } from '../lib/filters';
-import { prefersLessMotion } from '../lib/motion';
+import { unroll } from '../lib/motion';
 import { useCloseOnTapAway } from '../lib/tapAway';
 import './Dropdown.css';
 
@@ -70,15 +70,7 @@ export function Dropdown({
     seen?.addEventListener('resize', fit);
     seen?.addEventListener('scroll', fit);
     window.addEventListener('scroll', fit);
-    if (!prefersLessMotion()) {
-      shown.animate(
-        [
-          { clipPath: 'inset(0 0 100% 0 round 12px)', opacity: 0.6 },
-          { clipPath: 'inset(0 0 0 0 round 12px)', opacity: 1 },
-        ],
-        { duration: 180, easing: 'ease-out' },
-      );
-    }
+    unroll(shown, '12px');
     return () => {
       seen?.removeEventListener('resize', fit);
       seen?.removeEventListener('scroll', fit);

@@ -138,6 +138,11 @@ export default function Formats({
                   onRename={() => setRenaming({ id: list.id, typed: list.name })}
                   onDelete={() => onDeleteList(list.id)}
                 >
+                  {list.id === currentList && (
+                    <span className="own-list-mark" aria-hidden="true">
+                      ✓
+                    </span>
+                  )}
                   <ListName name={list.name} />
                   <span className="own-list-count">&nbsp;· {cardCount(list.ids.length)}</span>
                 </ListMenu>
