@@ -107,6 +107,9 @@ export default function CardsField({
     field.focus();
     field.setSelectionRange(at, at);
     showCaret(field, at);
+    // Back to where the names start: typing a long one scrolled the box
+    // sideways (its lines don't wrap, see CardsField.css)
+    field.scrollLeft = 0;
   }, [text]);
 
   // A tap anywhere else closes the list, as it does a dropdown's: in
@@ -158,12 +161,20 @@ export default function CardsField({
           aria-controls={shown ? id : undefined}
           aria-expanded={shown}
           onChange={(event) => {
-            onChange(event.target.value);
+            const { value, selectionStart: at } = event.target;
+            onChange(value);
             follow(event.target);
+            // On a new line: the browser scrolls back from a long name only
+            // until the caret shows, its left padding still out of view
+            if (at === 0 || value[at - 1] === '\n') event.target.scrollLeft = 0;
           }}
           onSelect={(event) => follow(event.currentTarget)}
-          onBlur={() => {
-            if (!pressing.current) setCaret(null);
+          onBlur={(event) => {
+            if (pressing.current) return;
+            setCaret(null);
+            // Left scrolled to a long name's end, the box would hide where
+            // the names start
+            event.currentTarget.scrollLeft = 0;
           }}
           onKeyDown={(event) => {
             if (event.key === 'Escape' && shown) {

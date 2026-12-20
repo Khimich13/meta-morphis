@@ -3,6 +3,20 @@
   position: relative;
 }
 
+/* Each line of the box stays one line, a card's: wrapped, a long name
+   looked like two cards. Its end runs off the right edge, where the box
+   scrolls to it; only names of two parts are that long, and on a 390px
+   wide phone the first part always fits. */
+.cards-field textarea {
+  white-space: pre;
+  overflow-x: auto;
+}
+
+/* The hint is no card, and wraps on a narrow phone */
+.cards-field textarea::placeholder {
+  white-space: pre-wrap;
+}
+
 /* In the box's frame and color, with a shadow to lift it off the
    screen, as a dropdown's list (see Dropdown.css). Its greatest height
    is set as it opens (see CardsField): past it, the rows scroll. */
@@ -24,10 +38,13 @@
   box-shadow: 0 8px 24px rgb(0 0 0 / 25%);
 }
 
-/* A row for each name, the full width, 44px high to tap comfortably */
+/* A row for each name, the full width, 44px high to tap comfortably. One
+   line, as in the box: a name too long for it ends in "…" */
 .name-suggestions button {
-  display: flex;
-  align-items: center;
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   width: 100%;
   min-height: 44px;
   padding: 0 14px;
