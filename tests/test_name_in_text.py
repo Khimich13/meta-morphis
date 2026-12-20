@@ -17,8 +17,10 @@ from meta_morphis.name_in_text import (
     fetch_game_words,
     find_name,
     matches,
+    may_show_name_in_text,
     parse_tsv,
     rules_words,
+    short_name,
 )
 from tests.cards import _card, _walker, _with_spell
 
@@ -83,9 +85,70 @@ def test_find_name_on_one_line_and_across_two() -> None:
 
 def test_find_name_also_finds_a_legends_short_name() -> None:
     words = _words("Discard Otawara, Soaring City: Return", "Otawara is legendary")
-    boxes = find_name(words, "Otawara, Soaring City")
+    boxes = find_name(words, "Otawara, Soaring City", short="Otawara")
     # The full name first, then the short name alone
     assert boxes == [[80.0, 0.0, 300.0, 15.0], [0.0, 20.0, 70.0, 35.0]]
+
+
+@pytest.mark.parametrize(
+    "name, type_line, oracle_text, short",
+    [
+        (
+            "Gandalf the Grey",
+            "Legendary Creature — Avatar Wizard",
+            "Put Gandalf on top of its owner's library.",
+            "Gandalf",
+        ),
+        (
+            "Starke of Rath",
+            "Legendary Creature — Human Rogue",
+            "That permanent's controller gains control of Starke.",
+            "Starke",
+        ),
+        # A comma comes first: its text calls it "Seven of Nine", not "Seven"
+        (
+            "Seven of Nine, Unassimilated",
+            "Legendary Artifact Creature — Borg",
+            "Seven of Nine's base power becomes seven.",
+            "Seven of Nine",
+        ),
+        # The start of the name is a word of the rules
+        (
+            "Hand of Vecna",
+            "Legendary Artifact — Equipment",
+            "X is the number of cards in your hand.",
+            "Hand of Vecna",
+        ),
+        # Its text never calls it by the start alone
+        (
+            "Spirit of the Night",
+            "Legendary Creature — Demon Spirit",
+            "Spirit of the Night has first strike as long as it's attacking.",
+            "Spirit of the Night",
+        ),
+        # Not a legend
+        (
+            "Storm of Memories",
+            "Sorcery",
+            "Storm (When you cast this spell, copy it.)",
+            "Storm of Memories",
+        ),
+    ],
+)
+def test_short_name(name: str, type_line: str, oracle_text: str, short: str) -> None:
+    card = _card(name=name, type_line=type_line, oracle_text=oracle_text)
+    assert short_name(card) == short
+
+
+def test_a_legend_called_by_its_short_name_alone_is_read_and_covered() -> None:
+    card = _card(
+        name="Gandalf the Grey",
+        type_line="Legendary Creature — Avatar Wizard",
+        oracle_text="Put Gandalf on top of its owner's library.",
+    )
+    assert may_show_name_in_text(card)
+    # No word of the rules, left in sight
+    assert rules_words(card) == frozenset()
 
 
 def test_find_name_finds_nothing_when_the_name_is_not_printed() -> None:
@@ -847,12 +910,14 @@ def test_both_parts_text_is_printed_text() -> None:
 def test_find_name_finds_a_name_run_on_into_a_short_word() -> None:
     # "Lu Bu is" read as "Lu Buis": its box covers "is" too
     words = _words("Lu Buis unaffected by summoning sickness")
-    assert find_name(words, "Lu Bu, Master-at-Arms") == [[0.0, 0.0, 70.0, 15.0]]
+    boxes = find_name(words, "Lu Bu, Master-at-Arms", short="Lu Bu")
+    assert boxes == [[0.0, 0.0, 70.0, 15.0]]
 
 
 def test_find_name_does_not_take_a_longer_word_for_the_name() -> None:
     # "Lu Bushes" isn't "Lu Bu": more than MAX_RUN_ON letters run on
-    assert find_name(_words("Lu Bushes"), "Lu Bu, Master-at-Arms") == []
+    words = _words("Lu Bushes")
+    assert find_name(words, "Lu Bu, Master-at-Arms", short="Lu Bu") == []
 
 
 def test_an_old_frame_is_covered_wherever_any_reading_finds_the_name(

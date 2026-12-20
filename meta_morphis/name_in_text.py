@@ -64,7 +64,7 @@ log = logging.getLogger(__name__)
 ReadText = Callable[[Card], list[list[float]] | None]
 
 # Raise it when the reading changes, so every printing is read again
-READER_VERSION = 12
+READER_VERSION = 13
 
 # Where the type starts on a "Summon" type line (see
 # card_layout.SUMMON_TYPE_LINES): "Summon", or "Creature" on
@@ -216,7 +216,7 @@ def may_show_name_in_text(card: Card) -> bool:
     # part's text, on a card with two parts
     texts = [*printed_texts(card), raw.get("flavor_text") or ""]
     text = "\n".join(texts).lower()
-    if card.name.lower() in text or short_name(card.name).lower() in text:
+    if card.name.lower() in text or short_name(card).lower() in text:
         return True
     # A word of the name by itself in the flavor text: "Lórien" in "the
     # Naith of Lórien" on Lórien Revealed. A short one, like "of", is no
@@ -245,10 +245,28 @@ def planeswalker_type(card: Card) -> str | None:
     return subtype if subtype in name_words else None
 
 
-def short_name(name: str) -> str:
+# Where a legend's name may be cut short when it has no comma
+NAME_JOINS = re.compile(r" (?:the|of) ")
+
+
+def short_name(card: Card) -> str:
     """The name a legend's text calls it by: "Ragavan" for "Ragavan,
-    Nimble Pilferer\""""
-    return name.split(",")[0]
+    Nimble Pilferer", "Gandalf" for "Gandalf the Grey". The whole name
+    when there is no shorter one.
+
+    Before "the" or "of" only when the card is legendary and its Oracle
+    text does call it that. The start of any other such name is an
+    everyday word: "Destroy" of Destroy the Evidence, "Hand" of Hand of
+    Vecna, or "Bard" of Bard the Bowman, a letter off "card".
+    """
+    name = card.name
+    if "," in name:
+        return name.split(",")[0]
+    short = NAME_JOINS.split(name)[0]
+    if short == name or "Legendary" not in card.type_line:
+        return name
+    text = "\n".join(printed_texts(card)).replace(name, " ")
+    return short if re.search(rf"\b{re.escape(short)}\b", text) else name
 
 
 def matches(read: str, wanted: str) -> bool:
@@ -308,7 +326,7 @@ def rules_words(card: Card) -> frozenset[str]:
     tells no more of which card it is than a subtype. Not from the name of
     an ability: "Wasp's Sting" gives The Wondrous Wasp away."""
     text = ABILITY_NAME.sub(" ", card.raw.get("oracle_text") or "")
-    for one_name in (card.name, short_name(card.name)):
+    for one_name in (card.name, short_name(card)):
         text = re.sub(re.escape(one_name), " ", text, flags=re.IGNORECASE)
     used = {normalize(word) for word in re.split(r"[^\w'’]+", text)}
     return frozenset(
@@ -375,10 +393,12 @@ def find_name(
     game_words: frozenset[str] = frozenset(),
     text_words: frozenset[str] = frozenset(),
     doubts: list[Doubt] | None = None,
+    short: str | None = None,
 ) -> list[list[float]]:
     """Boxes in pixels, [left, top, right, bottom], around each time the
     name is printed among the words: one box per line it runs over. The
-    full name is looked for first, then a legend's short name.
+    full name is looked for first, then `short`, a legend's short name
+    (see short_name).
 
     A word left over that is like one of the name's, or starts like one,
     may be the name read badly. When it has a piece of the name next to
@@ -401,7 +421,7 @@ def find_name(
     read = [normalize(word.text) for word in words]
     used: set[int] = set()
     boxes: list[list[float]] = []
-    names = [name] if short_name(name) == name else [name, short_name(name)]
+    names = [name] if short in (None, name) else [name, short]
     for one_name in names:
         wanted = [normalize(part) for part in one_name.split()]
         wanted = [part for part in wanted if part]
@@ -853,7 +873,9 @@ def summon_type_line(
                 continue
             read = True
             try:
-                in_line = find_name(after, card.name, plain, words_of_text(card))
+                in_line = find_name(
+                    after, card.name, plain, words_of_text(card), short=short_name(card)
+                )
             except LeftOut as e:
                 raise LeftOut(f"{reading}, type line: {e}") from None
             add_boxes(found, shares(in_line, width, height))
@@ -928,13 +950,14 @@ def name_in_reading(
         if walker_type:
             plain -= {walker_type}
         in_pixels: list[Doubt] | None = None if doubts is None else []
-        found = find_name(words, card.name, plain, words_of_text(card), in_pixels)
+        text_words, short = words_of_text(card), short_name(card)
+        found = find_name(words, card.name, plain, text_words, in_pixels, short)
         if doubts is not None and in_pixels:
             doubts += [(why, shares([box], width, height)[0]) for why, box in in_pixels]
         if walker_type and not type_covered(words, found, walker_type):
             line_words, line_confidence, _ = picture.read(planeswalker_type_line(area))
             line_found = (
-                find_name(line_words, card.name, plain, words_of_text(card))
+                find_name(line_words, card.name, plain, text_words, short=short)
                 if line_confidence >= MIN_CONFIDENCE
                 else []
             )
