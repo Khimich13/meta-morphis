@@ -6,6 +6,8 @@ import {
   isHorizontal,
   readingTurn,
   SIDEWAYS_ART_BOX,
+  turnedAround,
+  turnsOver,
   visibleName,
 } from '../lib/cards';
 import { useLargeView } from '../lib/largeView';
@@ -25,7 +27,10 @@ interface CardPictureProps {
    * lesson's answer card
    */
   openOnTurn?: boolean;
-  /** Shows the back side first: a lesson's answer card, asked by its back */
+  /**
+   * Shows the back side first, or a flip card turned around: a lesson's
+   * answer card, asked by its back or its half printed upside down
+   */
   startOnBack?: boolean;
 }
 
@@ -77,7 +82,9 @@ export default function CardPicture({
  * A card's full picture, which asks its parent to show it larger, and
  * to turn it over: the parent keeps track of the side showing.
  * A double-faced card gets a round button over its artwork that turns
- * it over to the back and back again.
+ * it over to the back and back again. On a flip card, the button turns
+ * the card around, to read its half printed upside down: `showingBack`
+ * is then that half the right way up.
  *
  * Card pictures are shown as they are: never stretched or dimmed. The
  * button sits over the artwork, never over the artist name or the
@@ -135,7 +142,10 @@ export function PlainCardPicture({
     <div
       ref={ref}
       className={pictureClass(card)}
-      style={{ ...buttonCorner(card, showingBack), visibility: hidden ? 'hidden' : undefined }}
+      style={{
+        ...buttonCorner(card, showingBack),
+        visibility: hidden ? 'hidden' : undefined,
+      }}
     >
       <button
         className="enlarge"
@@ -153,9 +163,13 @@ export function PlainCardPicture({
   );
 }
 
-/** Only a double-faced card gets the 3D settings - see CardPicture.css */
+/**
+ * How the card turns, if it does: only a double-faced card gets the 3D
+ * settings, and only a flip card turns around - see CardPicture.css
+ */
 export function pictureClass(card: Card): string {
-  return card.images.length > 1 ? 'card-picture two-sided' : 'card-picture';
+  if (card.images.length > 1) return 'card-picture two-sided';
+  return card.flip ? 'card-picture turns-around' : 'card-picture';
 }
 
 /**
@@ -184,7 +198,8 @@ const MODERN_ART_BOX = [0.079, 0.114, 0.84, 0.44];
  * card, its second half's, which sits elsewhere in each frame - as does a
  * meld card's back, turned the other way: there it is the card's bottom
  * right corner (see meldBackCorner). A card without a box goes by
- * MODERN_ART_BOX.
+ * MODERN_ART_BOX. On a flip card turned around, the corner is the
+ * artwork's top right one as it is seen.
  */
 export function buttonCorner(card: Card, showingBack: boolean): CSSProperties {
   // The buttons' left edge, for one in a left corner, or their right
@@ -199,7 +214,8 @@ export function buttonCorner(card: Card, showingBack: boolean): CSSProperties {
     [top, edge, inRightCorner] = [boxTop, left + 0.02, false];
   } else {
     const backBox = showingBack ? card.back?.art_box : null;
-    const [left, boxTop, width] = backBox ?? card.art_box ?? MODERN_ART_BOX;
+    const box = backBox ?? card.art_box ?? MODERN_ART_BOX;
+    const [left, boxTop, width] = card.flip && showingBack ? turnedAround(box) : box;
     inRightCorner = left + width >= 0.6;
     [top, edge] = [boxTop, inRightCorner ? left + width - 0.02 : left + 0.02];
   }
@@ -251,7 +267,10 @@ function meldBackCorner(bottomHalf: boolean): CSSProperties {
   } as Record<string, string> as CSSProperties;
 }
 
-/** The card's sides stacked, turned to the one showing */
+/**
+ * The card's sides stacked, turned to the one showing. A flip card has
+ * one, turned around to show its half printed upside down.
+ */
 export function CardSides({
   card,
   showingBack,
@@ -270,7 +289,11 @@ export function CardSides({
   const [front, back] = pictures;
   const name = nameHidden ? 'Card with its name hidden' : card.name;
   return (
-    <div className={showingBack ? 'card-sides flipped' : 'card-sides'}>
+    <div
+      className={
+        showingBack ? `card-sides ${card.flip ? 'turned-around' : 'flipped'}` : 'card-sides'
+      }
+    >
       {/* crossOrigin lets the saved copy of the picture be used */}
       <img
         className="card-side"
@@ -280,7 +303,7 @@ export function CardSides({
         // Turned into pixels in the background, so scrolling never waits for it
         decoding="async"
         crossOrigin="anonymous"
-        aria-hidden={showingBack}
+        aria-hidden={showingBack && !card.flip}
       />
       {back !== undefined && card.meld_half !== null && (
         // A meld card's back: half of the melded card's picture, turned
@@ -311,7 +334,7 @@ export function CardSides({
   );
 }
 
-/** Nothing for a single-faced card */
+/** Nothing for a card that has nothing to turn to (see turnsOver) */
 export function FlipButton({
   card,
   showingBack,
@@ -321,11 +344,12 @@ export function FlipButton({
   showingBack: boolean;
   onFlip: () => void;
 }) {
-  if (card.images.length < 2) return null;
+  if (!turnsOver(card)) return null;
+  const side = showingBack ? 'front' : 'back';
   return (
     <button
       className="card-button flip"
-      aria-label={showingBack ? 'Flip to see the front' : 'Flip to see the back'}
+      aria-label={card.flip ? 'Turn around to read the other half' : `Flip to see the ${side}`}
       onClick={onFlip}
     >
       ↻

@@ -22,6 +22,7 @@ function card(name: string, images: string[], art: string): Card {
     meld_half: null,
     back: null,
     spell: null,
+    flip: false,
     halves: null,
     type: 'card',
     cost: null,

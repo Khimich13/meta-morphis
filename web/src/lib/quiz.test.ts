@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest';
 
-import type { Card, SplitHalf } from './cards';
+import type { Card, CardHalf } from './cards';
 import { EMPTY_PROGRESS, type Progress, recordAnswer } from './progress';
 import {
   afterAnswer,
@@ -15,7 +15,7 @@ import {
   segments,
   startLesson,
 } from './quiz';
-import { OPTION_COUNT } from './questionKinds';
+import { KINDS, OPTION_COUNT } from './questionKinds';
 import { type Random, shuffle } from './random';
 
 /**
@@ -43,6 +43,7 @@ function card(n: number): Card {
     meld_half: null,
     back: null,
     spell: null,
+    flip: false,
     halves: null,
     type: 'card',
     cost: null,
@@ -467,11 +468,24 @@ function split(n: number, firstBox: Card['name_box'] = [0.077, 0.59, 0.052, 0.31
   };
 }
 
-/** Where each half's artwork is cut from and lands, as the export gives it */
-const HALF_ART = [
-  { art_from: { picture: 'art.webp', box: [0, 0, 0.5, 1] }, art_box: [0.145, 0.5, 0.39, 0.4] },
-  { art_from: { picture: 'art.webp', box: [0.5, 0, 0.5, 1] }, art_box: [0.145, 0.05, 0.39, 0.4] },
-] as const satisfies Pick<SplitHalf, 'art_from' | 'art_box'>[];
+/**
+ * Where each half's artwork is cut from and lands, as the export gives
+ * it, and no more of its name to cover
+ */
+const HALF_ART: Omit<CardHalf, 'name' | 'name_box' | 'type'>[] = [
+  {
+    art_from: { picture: 'art.webp', box: [0, 0, 0.5, 1] },
+    art_box: [0.145, 0.5, 0.39, 0.4],
+    name_text_boxes: [],
+    other_name_box: null,
+  },
+  {
+    art_from: { picture: 'art.webp', box: [0.5, 0, 0.5, 1] },
+    art_box: [0.145, 0.05, 0.39, 0.4],
+    name_text_boxes: [],
+    other_name_box: null,
+  },
+];
 
 test('a split card is asked by either half, named by the half asked', () => {
   const card = split(0);
@@ -513,6 +527,36 @@ test('an aftermath card is asked by either half, by its artwork only', () => {
     const right = question.options.find((option) => option.card === card);
     expect(right?.name).toBe(question.part === 'second' ? 'Right 0' : 'Left 0');
   }
+});
+
+test("a flip card's half covers its name, and the other's when it gives it away", () => {
+  const [titleBar, otherBar] = [
+    [0.08, 0.07, 0.73, 0.04],
+    [0.09, 0.86, 0.83, 0.04],
+  ] as [number, number, number, number][];
+  const inText: [number, number, number, number] = [0.3, 0.2, 0.5, 0.03];
+  const half = {
+    ...HALF_ART[0],
+    art_from: null,
+    name_box: titleBar,
+    name_text_boxes: [inText],
+    type: 'creature',
+  };
+  const card: Card = {
+    ...split(0),
+    horizontal: [false],
+    flip: true,
+    halves: [
+      { ...half, name: 'Akki Lavarunner' },
+      { ...half, name: "Erayo's Essence", name_box: otherBar, other_name_box: titleBar },
+    ],
+  };
+  const { picture } = KINDS;
+  if (picture.shows !== 'coveredCard') throw new Error('not a covered card');
+  expect(picture.cover.bars(card, 'first')).toEqual([titleBar]);
+  expect(picture.cover.bars(card, 'second')).toEqual([otherBar, titleBar]);
+  expect(picture.cover.inText?.(card, 'second')).toEqual([inText]);
+  expect(picture.prompt(card, 'second')).toBe('Name the creature');
 });
 
 test('a split wrong answer is named by either half', () => {

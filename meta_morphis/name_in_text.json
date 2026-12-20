@@ -12795,6 +12795,25 @@
       ]
     ]
   },
+  "0b61d772-2d8b-4acf-9dd2-b2e8b03538c8": {
+    "name": "Erayo, Soratami Ascendant",
+    "picture": "https://cards.scryfall.io/png/front/0/b/0b61d772-2d8b-4acf-9dd2-b2e8b03538c8.png?1783944164",
+    "reader": 12,
+    "boxes": [
+      [
+        0.3255,
+        0.2095,
+        0.5489,
+        0.0344
+      ]
+    ]
+  },
+  "0b61d772-2d8b-4acf-9dd2-b2e8b03538c8/flipped": {
+    "name": "Erayo's Essence",
+    "picture": "https://cards.scryfall.io/png/front/0/b/0b61d772-2d8b-4acf-9dd2-b2e8b03538c8.png?1783944164",
+    "reader": 12,
+    "boxes": []
+  },
   "0b64dd0f-2e99-41bd-87aa-f623582d64d0": {
     "name": "Time Vault",
     "picture": "https://cards.scryfall.io/png/front/0/b/0b64dd0f-2e99-41bd-87aa-f623582d64d0.png?1783948530",
@@ -24883,6 +24902,38 @@
       ]
     ]
   },
+  "160eecae-34e7-4d8a-809d-a65bdb37876b": {
+    "name": "Initiate of Blood",
+    "picture": "https://cards.scryfall.io/png/front/1/6/160eecae-34e7-4d8a-809d-a65bdb37876b.png?1783915345",
+    "reader": 12,
+    "boxes": [
+      [
+        0.1537,
+        0.1307,
+        0.308,
+        0.0291
+      ],
+      [
+        0.5363,
+        0.2157,
+        0.3194,
+        0.0281
+      ]
+    ]
+  },
+  "160eecae-34e7-4d8a-809d-a65bdb37876b/flipped": {
+    "name": "Goka the Unjust",
+    "picture": "https://cards.scryfall.io/png/front/1/6/160eecae-34e7-4d8a-809d-a65bdb37876b.png?1783915345",
+    "reader": 12,
+    "boxes": [
+      [
+        0.4987,
+        0.7951,
+        0.3355,
+        0.0348
+      ]
+    ]
+  },
   "16114a68-58d1-4aad-9b3a-890e9c84b253": {
     "name": "Sun Ce, Young Conquerer",
     "picture": "https://cards.scryfall.io/png/front/1/6/16114a68-58d1-4aad-9b3a-890e9c84b253.png?1783946121",
@@ -34508,6 +34559,25 @@
       ]
     ]
   },
+  "1f1c4bf1-2a9a-4802-af28-4e7c3dae97ee": {
+    "name": "Rune-Tail, Kitsune Ascendant",
+    "picture": "https://cards.scryfall.io/png/front/1/f/1f1c4bf1-2a9a-4802-af28-4e7c3dae97ee.png?1783931281",
+    "reader": 12,
+    "boxes": [
+      [
+        0.1,
+        0.1903,
+        0.6818,
+        0.0368
+      ]
+    ]
+  },
+  "1f1c4bf1-2a9a-4802-af28-4e7c3dae97ee/flipped": {
+    "name": "Rune-Tail's Essence",
+    "picture": "https://cards.scryfall.io/png/front/1/f/1f1c4bf1-2a9a-4802-af28-4e7c3dae97ee.png?1783931281",
+    "reader": 12,
+    "boxes": []
+  },
   "1f2054d9-d10f-4127-aece-71c3f0ef547c": {
     "name": "Ashen Rider",
     "picture": "https://cards.scryfall.io/png/front/1/f/1f2054d9-d10f-4127-aece-71c3f0ef547c.png?1783921856",
@@ -35408,6 +35478,44 @@
         0.7129,
         0.4617,
         0.0305
+      ]
+    ]
+  },
+  "1fe2b76f-ddb7-49d5-933b-ccb06be5d46f": {
+    "name": "Cunning Bandit",
+    "picture": "https://cards.scryfall.io/png/front/1/f/1fe2b76f-ddb7-49d5-933b-ccb06be5d46f.png?1783944191",
+    "reader": 12,
+    "boxes": [
+      [
+        0.5175,
+        0.16,
+        0.2859,
+        0.0315
+      ],
+      [
+        0.3154,
+        0.2148,
+        0.2879,
+        0.031
+      ]
+    ]
+  },
+  "1fe2b76f-ddb7-49d5-933b-ccb06be5d46f/flipped": {
+    "name": "Azamuki, Treachery Incarnate",
+    "picture": "https://cards.scryfall.io/png/front/1/f/1fe2b76f-ddb7-49d5-933b-ccb06be5d46f.png?1783944191",
+    "reader": 12,
+    "boxes": [
+      [
+        0.1846,
+        0.8018,
+        0.1926,
+        0.0339
+      ],
+      [
+        0.4866,
+        0.7691,
+        0.4147,
+        0.0349
       ]
     ]
   },
@@ -45831,6 +45939,38 @@
         0.8432,
         0.088,
         0.0272
+      ]
+    ]
+  },
+  "28f72260-c8f9-4c44-92b5-23cef6690fdd": {
+    "name": "Hired Muscle",
+    "picture": "https://cards.scryfall.io/png/front/2/8/28f72260-c8f9-4c44-92b5-23cef6690fdd.png?1783944199",
+    "reader": 12,
+    "boxes": [
+      [
+        0.5141,
+        0.1605,
+        0.2483,
+        0.0252
+      ],
+      [
+        0.3128,
+        0.2148,
+        0.2489,
+        0.0296
+      ]
+    ]
+  },
+  "28f72260-c8f9-4c44-92b5-23cef6690fdd/flipped": {
+    "name": "Scarmaker",
+    "picture": "https://cards.scryfall.io/png/front/2/8/28f72260-c8f9-4c44-92b5-23cef6690fdd.png?1783944199",
+    "reader": 12,
+    "boxes": [
+      [
+        0.147,
+        0.8027,
+        0.2241,
+        0.0291
       ]
     ]
   },
@@ -71548,6 +71688,25 @@
       ]
     ]
   },
+  "41004bdf-8e09-4b2c-9e9c-26c25eac9854": {
+    "name": "Kuon, Ogre Ascendant",
+    "picture": "https://cards.scryfall.io/png/front/4/1/41004bdf-8e09-4b2c-9e9c-26c25eac9854.png?1783944153",
+    "reader": 12,
+    "boxes": [
+      [
+        0.2846,
+        0.2052,
+        0.4691,
+        0.0344
+      ]
+    ]
+  },
+  "41004bdf-8e09-4b2c-9e9c-26c25eac9854/flipped": {
+    "name": "Kuon's Essence",
+    "picture": "https://cards.scryfall.io/png/front/4/1/41004bdf-8e09-4b2c-9e9c-26c25eac9854.png?1783944153",
+    "reader": 12,
+    "boxes": []
+  },
   "4102d28e-437b-440b-bf9b-8b4f6fb85a6c": {
     "name": "HELIOS One",
     "picture": "https://cards.scryfall.io/png/front/4/1/4102d28e-437b-440b-bf9b-8b4f6fb85a6c.png?1783912373",
@@ -80436,6 +80595,25 @@
         0.0301
       ]
     ]
+  },
+  "4912a0a5-2fec-4c6b-9545-9ab0c4e25268": {
+    "name": "Nezumi Graverobber",
+    "picture": "https://cards.scryfall.io/png/front/4/9/4912a0a5-2fec-4c6b-9545-9ab0c4e25268.png?1783929666",
+    "reader": 12,
+    "boxes": [
+      [
+        0.4557,
+        0.1999,
+        0.4107,
+        0.0301
+      ]
+    ]
+  },
+  "4912a0a5-2fec-4c6b-9545-9ab0c4e25268/flipped": {
+    "name": "Nighteyes the Desecrator",
+    "picture": "https://cards.scryfall.io/png/front/4/9/4912a0a5-2fec-4c6b-9545-9ab0c4e25268.png?1783929666",
+    "reader": 12,
+    "boxes": []
   },
   "4914f6fc-e3e7-426b-8688-12157c7df9e7": {
     "name": "Mole Worms",
@@ -122825,6 +123003,25 @@
     "reader": 12,
     "boxes": []
   },
+  "6ee6cd34-c117-4d7e-97d1-8f8464bfaac8": {
+    "name": "Akki Lavarunner",
+    "picture": "https://cards.scryfall.io/png/front/6/e/6ee6cd34-c117-4d7e-97d1-8f8464bfaac8.png?1783944304",
+    "reader": 12,
+    "boxes": [
+      [
+        0.3,
+        0.1662,
+        0.3396,
+        0.0291
+      ]
+    ]
+  },
+  "6ee6cd34-c117-4d7e-97d1-8f8464bfaac8/flipped": {
+    "name": "Tok-Tok, Volcano Born",
+    "picture": "https://cards.scryfall.io/png/front/6/e/6ee6cd34-c117-4d7e-97d1-8f8464bfaac8.png?1783944304",
+    "reader": 12,
+    "boxes": []
+  },
   "6ee743f6-0c8b-4fbc-a0ef-0b9933b77617": {
     "name": "Pipsqueak, Rebel Strongarm",
     "picture": "https://cards.scryfall.io/png/front/6/e/6ee743f6-0c8b-4fbc-a0ef-0b9933b77617.png?1783904833",
@@ -127920,6 +128117,44 @@
       ]
     ]
   },
+  "73636ca0-2309-4bb3-9300-8bd0c0bb5b31": {
+    "name": "Budoka Pupil",
+    "picture": "https://cards.scryfall.io/png/front/7/3/73636ca0-2309-4bb3-9300-8bd0c0bb5b31.png?1783944186",
+    "reader": 12,
+    "boxes": [
+      [
+        0.5161,
+        0.1585,
+        0.2456,
+        0.031
+      ],
+      [
+        0.3148,
+        0.2143,
+        0.2469,
+        0.031
+      ]
+    ]
+  },
+  "73636ca0-2309-4bb3-9300-8bd0c0bb5b31/flipped": {
+    "name": "Ichiga, Who Topples Oaks",
+    "picture": "https://cards.scryfall.io/png/front/7/3/73636ca0-2309-4bb3-9300-8bd0c0bb5b31.png?1783944186",
+    "reader": 12,
+    "boxes": [
+      [
+        0.182,
+        0.7816,
+        0.2254,
+        0.0329
+      ],
+      [
+        0.6356,
+        0.7479,
+        0.2657,
+        0.0416
+      ]
+    ]
+  },
   "7363f1fb-9af3-4212-921f-d59533faf0e5": {
     "name": "Spara's Headquarters",
     "picture": "https://cards.scryfall.io/png/front/7/3/7363f1fb-9af3-4212-921f-d59533faf0e5.png?1783923052",
@@ -130695,6 +130930,44 @@
         0.6807,
         0.3744,
         0.0348
+      ]
+    ]
+  },
+  "758abd53-6ad2-406e-8615-8e48678405b4": {
+    "name": "Faithful Squire",
+    "picture": "https://cards.scryfall.io/png/front/7/5/758abd53-6ad2-406e-8615-8e48678405b4.png?1783944216",
+    "reader": 12,
+    "boxes": [
+      [
+        0.5161,
+        0.1595,
+        0.2684,
+        0.031
+      ],
+      [
+        0.3141,
+        0.2143,
+        0.2704,
+        0.0315
+      ]
+    ]
+  },
+  "758abd53-6ad2-406e-8615-8e48678405b4/flipped": {
+    "name": "Kaiso, Memory of Loyalty",
+    "picture": "https://cards.scryfall.io/png/front/7/5/758abd53-6ad2-406e-8615-8e48678405b4.png?1783944216",
+    "reader": 12,
+    "boxes": [
+      [
+        0.1652,
+        0.7806,
+        0.2757,
+        0.0315
+      ],
+      [
+        0.7134,
+        0.7527,
+        0.1879,
+        0.032
       ]
     ]
   },
@@ -147697,6 +147970,31 @@
       ]
     ]
   },
+  "84920a21-ee2a-41ac-a369-347633d10371": {
+    "name": "Homura, Human Ascendant",
+    "picture": "https://cards.scryfall.io/png/front/8/4/84920a21-ee2a-41ac-a369-347633d10371.png?1783944146",
+    "reader": 12,
+    "boxes": [
+      [
+        0.0987,
+        0.1355,
+        0.565,
+        0.0339
+      ],
+      [
+        0.2289,
+        0.1787,
+        0.1711,
+        0.0291
+      ]
+    ]
+  },
+  "84920a21-ee2a-41ac-a369-347633d10371/flipped": {
+    "name": "Homura's Essence",
+    "picture": "https://cards.scryfall.io/png/front/8/4/84920a21-ee2a-41ac-a369-347633d10371.png?1783944146",
+    "reader": 12,
+    "boxes": []
+  },
   "849bea7e-74e5-4310-be5a-d517d7b19be6": {
     "name": "Mausoleum Guard",
     "picture": "https://cards.scryfall.io/png/front/8/4/849bea7e-74e5-4310-be5a-d517d7b19be6.png?1783908180",
@@ -147760,6 +148058,25 @@
         0.0368
       ]
     ]
+  },
+  "84b1a2d9-9b48-4eeb-8971-b1ebe1b0e0cb": {
+    "name": "Nezumi Shortfang",
+    "picture": "https://cards.scryfall.io/png/front/8/4/84b1a2d9-9b48-4eeb-8971-b1ebe1b0e0cb.png?1783931262",
+    "reader": 12,
+    "boxes": [
+      [
+        0.1705,
+        0.2018,
+        0.3805,
+        0.0358
+      ]
+    ]
+  },
+  "84b1a2d9-9b48-4eeb-8971-b1ebe1b0e0cb/flipped": {
+    "name": "Stabwhisker the Odious",
+    "picture": "https://cards.scryfall.io/png/front/8/4/84b1a2d9-9b48-4eeb-8971-b1ebe1b0e0cb.png?1783931262",
+    "reader": 12,
+    "boxes": []
   },
   "84b1c268-3b8a-41b6-92e3-a2ce0cc3d738/spell": {
     "name": "Vicious Verse",
@@ -149637,6 +149954,37 @@
   "864a67e4-5deb-45d5-bd42-3078716e142b": {
     "name": "Fungus Sliver",
     "picture": "https://cards.scryfall.io/png/front/8/6/864a67e4-5deb-45d5-bd42-3078716e142b.png?1783927782",
+    "reader": 12,
+    "boxes": []
+  },
+  "864ad989-19a6-4930-8efc-bbc077a18c32": {
+    "name": "Bushi Tenderfoot",
+    "picture": "https://cards.scryfall.io/png/front/8/6/864ad989-19a6-4930-8efc-bbc077a18c32.png?1783944342",
+    "reader": 12,
+    "boxes": [
+      [
+        0.7269,
+        0.1403,
+        0.1114,
+        0.0281
+      ],
+      [
+        0.0946,
+        0.1696,
+        0.2107,
+        0.0277
+      ],
+      [
+        0.1685,
+        0.1989,
+        0.3315,
+        0.0281
+      ]
+    ]
+  },
+  "864ad989-19a6-4930-8efc-bbc077a18c32/flipped": {
+    "name": "Kenzo the Hardhearted",
+    "picture": "https://cards.scryfall.io/png/front/8/6/864ad989-19a6-4930-8efc-bbc077a18c32.png?1783944342",
     "reader": 12,
     "boxes": []
   },
@@ -164769,6 +165117,31 @@
       ]
     ]
   },
+  "940509ec-8f58-4593-a598-142a827f55b0": {
+    "name": "Jushi Apprentice",
+    "picture": "https://cards.scryfall.io/png/front/9/4/940509ec-8f58-4593-a598-142a827f55b0.png?1783932258",
+    "reader": 12,
+    "boxes": [
+      [
+        0.7705,
+        0.1701,
+        0.1114,
+        0.0358
+      ],
+      [
+        0.094,
+        0.2037,
+        0.2483,
+        0.0368
+      ]
+    ]
+  },
+  "940509ec-8f58-4593-a598-142a827f55b0/flipped": {
+    "name": "Tomoya the Revealer",
+    "picture": "https://cards.scryfall.io/png/front/9/4/940509ec-8f58-4593-a598-142a827f55b0.png?1783932258",
+    "reader": 12,
+    "boxes": []
+  },
   "940bfe4f-bc18-4506-b6f4-13d339fd3e55": {
     "name": "Flamecore Elemental",
     "picture": "https://cards.scryfall.io/png/front/9/4/940bfe4f-bc18-4506-b6f4-13d339fd3e55.png?1783943222",
@@ -175855,6 +176228,25 @@
       ]
     ]
   },
+  "9de1eebf-5725-438c-bcf0-f3a4d8a89fb0": {
+    "name": "Student of Elements",
+    "picture": "https://cards.scryfall.io/png/front/9/d/9de1eebf-5725-438c-bcf0-f3a4d8a89fb0.png?1783944320",
+    "reader": 12,
+    "boxes": [
+      [
+        0.2363,
+        0.1528,
+        0.4335,
+        0.031
+      ]
+    ]
+  },
+  "9de1eebf-5725-438c-bcf0-f3a4d8a89fb0/flipped": {
+    "name": "Tobita, Master of Winds",
+    "picture": "https://cards.scryfall.io/png/front/9/d/9de1eebf-5725-438c-bcf0-f3a4d8a89fb0.png?1783944320",
+    "reader": 12,
+    "boxes": []
+  },
   "9de2ad47-c6d5-4cd8-ae32-66ae167e25a0": {
     "name": "Dire Fleet Daredevil",
     "picture": "https://cards.scryfall.io/png/front/9/d/9de2ad47-c6d5-4cd8-ae32-66ae167e25a0.png?1783911921",
@@ -181086,6 +181478,25 @@
         0.0329
       ]
     ]
+  },
+  "a2a0181f-44bf-487d-a685-f92a8a43afe3": {
+    "name": "Orochi Eggwatcher",
+    "picture": "https://cards.scryfall.io/png/front/a/2/a2a0181f-44bf-487d-a685-f92a8a43afe3.png?1783910038",
+    "reader": 12,
+    "boxes": [
+      [
+        0.4886,
+        0.2028,
+        0.3926,
+        0.0348
+      ]
+    ]
+  },
+  "a2a0181f-44bf-487d-a685-f92a8a43afe3/flipped": {
+    "name": "Shidako, Broodmistress",
+    "picture": "https://cards.scryfall.io/png/front/a/2/a2a0181f-44bf-487d-a685-f92a8a43afe3.png?1783910038",
+    "reader": 12,
+    "boxes": []
   },
   "a2a31bc7-cb98-4199-b0dc-3f496e9f9dca": {
     "name": "Serrated Arrows",
@@ -226687,6 +227098,44 @@
       ]
     ]
   },
+  "ca03131a-9bd4-4fba-b95c-90f1831e86e7": {
+    "name": "Callow Jushi",
+    "picture": "https://cards.scryfall.io/png/front/c/a/ca03131a-9bd4-4fba-b95c-90f1831e86e7.png?1783944207",
+    "reader": 12,
+    "boxes": [
+      [
+        0.5148,
+        0.1595,
+        0.2281,
+        0.03
+      ],
+      [
+        0.3134,
+        0.2143,
+        0.2281,
+        0.031
+      ]
+    ]
+  },
+  "ca03131a-9bd4-4fba-b95c-90f1831e86e7/flipped": {
+    "name": "Jaraku the Interloper",
+    "picture": "https://cards.scryfall.io/png/front/c/a/ca03131a-9bd4-4fba-b95c-90f1831e86e7.png?1783944207",
+    "reader": 12,
+    "boxes": [
+      [
+        0.1685,
+        0.8008,
+        0.2067,
+        0.0339
+      ],
+      [
+        0.6866,
+        0.7687,
+        0.2141,
+        0.0348
+      ]
+    ]
+  },
   "ca041d5e-c65f-4e7e-ae4f-9c748a069aa3": {
     "name": "Centaur Garden",
     "picture": "https://cards.scryfall.io/png/front/c/a/ca041d5e-c65f-4e7e-ae4f-9c748a069aa3.png?1783945199",
@@ -236309,6 +236758,25 @@
         0.032
       ]
     ]
+  },
+  "d224c50f-8146-4c91-9401-04e5bd306d02": {
+    "name": "Sasaya, Orochi Ascendant",
+    "picture": "https://cards.scryfall.io/png/front/d/2/d224c50f-8146-4c91-9401-04e5bd306d02.png?1783944135",
+    "reader": 12,
+    "boxes": [
+      [
+        0.1,
+        0.2047,
+        0.5234,
+        0.0353
+      ]
+    ]
+  },
+  "d224c50f-8146-4c91-9401-04e5bd306d02/flipped": {
+    "name": "Sasaya's Essence",
+    "picture": "https://cards.scryfall.io/png/front/d/2/d224c50f-8146-4c91-9401-04e5bd306d02.png?1783944135",
+    "reader": 12,
+    "boxes": []
   },
   "d22a8d02-023c-4f71-a771-16b5aa2a05d7": {
     "name": "She-Hulk, Jade Defender",
@@ -260185,6 +260653,25 @@
       "\"Summon\" was not read on its type line"
     ]
   },
+  "e7fcfcba-6547-4617-a301-47e1d7523dae": {
+    "name": "Budoka Gardener",
+    "picture": "https://cards.scryfall.io/png/front/e/7/e7fcfcba-6547-4617-a301-47e1d7523dae.png?1783916117",
+    "reader": 12,
+    "boxes": [
+      [
+        0.4141,
+        0.2028,
+        0.3664,
+        0.0291
+      ]
+    ]
+  },
+  "e7fcfcba-6547-4617-a301-47e1d7523dae/flipped": {
+    "name": "Dokai, Weaver of Life",
+    "picture": "https://cards.scryfall.io/png/front/e/7/e7fcfcba-6547-4617-a301-47e1d7523dae.png?1783916117",
+    "reader": 12,
+    "boxes": []
+  },
   "e7fdd5a8-226a-4fe7-8b7f-41c5a06abaad": {
     "name": "Heron's Grace Champion",
     "picture": "https://cards.scryfall.io/png/front/e/7/e7fdd5a8-226a-4fe7-8b7f-41c5a06abaad.png?1783925323",
@@ -272231,6 +272718,25 @@
         0.0377
       ]
     ]
+  },
+  "f2ddf1a3-e6fa-4dd0-b80d-1a585b51b934": {
+    "name": "Kitsune Mystic",
+    "picture": "https://cards.scryfall.io/png/front/f/2/f2ddf1a3-e6fa-4dd0-b80d-1a585b51b934.png?1783944336",
+    "reader": 12,
+    "boxes": [
+      [
+        0.4638,
+        0.1345,
+        0.3254,
+        0.0368
+      ]
+    ]
+  },
+  "f2ddf1a3-e6fa-4dd0-b80d-1a585b51b934/flipped": {
+    "name": "Autumn-Tail, Kitsune Sage",
+    "picture": "https://cards.scryfall.io/png/front/f/2/f2ddf1a3-e6fa-4dd0-b80d-1a585b51b934.png?1783944336",
+    "reader": 12,
+    "boxes": []
   },
   "f2df3258-c053-48a8-974f-d80899b2cd93": {
     "name": "Ashiok, Dream Render",

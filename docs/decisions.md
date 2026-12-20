@@ -261,6 +261,21 @@ what has been done is in the commit history.
   sideways during the question opens the card in the large view the
   right way up, its name still covered, as the answer card does after
   it.
+- **A flip card is asked by either half,** half the time each (Kamigawa's
+  20: Akki Lavarunner // Tok-Tok, Volcano Born), since 2026-12-19: by the
+  artwork the two share, or by its full picture with that half's name
+  covered. For the half printed upside down the card and the artwork are
+  shown turned around, so it reads the right way up, and so is the answer
+  card, and its large view: a card asked one way up and answered the other
+  would be hard to follow. A button turns the card around to read the other
+  half, there and in the card list, like a double-faced card's. The other
+  half's name is left in sight, as on a split card, unless the two share a
+  word (Erayo, Soratami Ascendant and Erayo's Essence, Kitsune Mystic and
+  Autumn-Tail, Kitsune Sage: 6 of the 20): then each would give the other
+  away, and both are covered, in the text too. Both halves' texts are always
+  read for their names, the flipped one's on the picture turned around: the
+  Oracle text says "Goka" where the card prints "Goka the Unjust". Costs,
+  power and toughness and creature types aren't asked yet (#46, #47).
 - **An aftermath card counts as upright** (Rags // Riches): it is asked
   whole, by its upright first half's artwork. Only its second half is
   printed sideways, turned the other way from a split card's halves, so

@@ -428,6 +428,39 @@ def test_each_part_of_a_card_with_a_spell_is_a_card_by_itself() -> None:
     assert name_in_text.saved_key(spell) == "printing/spell"
 
 
+def test_a_flip_cards_half_is_read_in_its_own_text_box() -> None:
+    whole = _card(
+        name="Initiate of Blood // Goka the Unjust",
+        layout="flip",
+        card_faces=[
+            {"name": name, "type_line": "Creature — Ogre Shaman"}
+            for name in ("Initiate of Blood", "Goka the Unjust")
+        ],
+    )
+    upright, flipped = card_layout.part_of(whole, 0), card_layout.part_of(whole, 1)
+    assert [card_layout.flip_index(card) for card in (upright, flipped, whole)] == [
+        0,
+        1,
+        None,
+    ]
+    assert card_layout.is_flipped_half(flipped)
+    assert not card_layout.is_flipped_half(upright)
+    assert card_layout.areas_to_read(upright) == [(0.07, 0.121, 0.93, 0.250)]
+    # On the picture turned around
+    assert card_layout.areas_to_read(flipped) == [(0.07, 0.149, 0.93, 0.274)]
+    # Both share the picture: the flipped half is kept apart
+    assert name_in_text.saved_key(upright) == "printing"
+    assert name_in_text.saved_key(flipped) == "printing/flipped"
+    # Its Oracle text may say "Goka" where the card prints the whole name
+    assert name_in_text.may_show_name_in_text(flipped)
+
+
+def test_turned_around_places_a_box_on_the_picture_upside_down() -> None:
+    box = [0.08, 0.1, 0.826, 0.0382]
+    assert card_layout.turned_around(box) == [0.094, 0.8618, 0.826, 0.0382]
+    assert card_layout.turned_around(card_layout.turned_around(box)) == box
+
+
 def test_a_part_is_read_in_its_own_half_of_the_text_box_first() -> None:
     prepare = _with_spell("prepare")
     assert card_layout.areas_to_read(card_layout.part_of(prepare, 0)) == [

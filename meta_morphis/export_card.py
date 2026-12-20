@@ -34,6 +34,7 @@ from meta_morphis.card_layout import (
     box_before_cost,
     cost_left,
     face_of,
+    flip_name_box,
     horizontal_sides,
     is_aftermath,
     is_meld_result,
@@ -122,26 +123,37 @@ class CreatureType(TypedDict):
     box: list[float]
 
 
-class SplitHalf(TypedDict):
-    # The half's name: Wear on Wear // Tear
+class CardHalf(TypedDict):
+    # The half's name: Wear on Wear // Tear, Tok-Tok, Volcano Born on the
+    # flip card Akki Lavarunner // Tok-Tok, Volcano Born
     name: str
     # Where its name sits on the card's picture, as stored - upright,
     # with the halves' writing running up the side - as [left, top,
     # width, height], for the question about this half alone, with the
     # other half's name left in sight. None when it isn't measured, or
-    # may be printed in a text box too, and always on an aftermath card:
-    # then the half is asked about by its artwork only.
+    # may be printed in a split card's text box too, and always on an
+    # aftermath card: then the half is asked about by its artwork only.
     name_box: list[float] | None
+    # Where else the name is printed, as ExportCard's name_text_boxes: only
+    # on a flip card, whose text is read for it
+    name_text_boxes: list[list[float]]
+    # Where the other half's name sits, on a flip card where it would give
+    # this half's away: Erayo's Essence beside Erayo, Soratami Ascendant
+    # (see names_alike). Covered with this half's then, and so is the
+    # other's in its text, among name_text_boxes. None on every other card.
+    other_name_box: list[float] | None
     # Its own type, as ExportCard's type: "instant" on Wear, "Room" on a
     # Room's door
     type: str
     # Where the app cuts its artwork from: its part of the card's `art`,
-    # which holds both halves' (see card_layout.SPLIT_HALF_CROPS)
-    art_from: ArtFrom
+    # which holds both halves' (see card_layout.SPLIT_HALF_CROPS). None on a
+    # flip card, whose halves share the one artwork.
+    art_from: ArtFrom | None
     # Where its artwork sits on the card's picture as stored, where the
     # artwork lands after an answer, as ExportCard's art_box: on a card
     # printed sideways and an aftermath card's second half, the artwork's
-    # shape turned. None on a special or joke printing (see build_card).
+    # shape turned. The same for both halves of a flip card. None on a
+    # special or joke printing (see build_card).
     art_box: list[float] | None
 
 
@@ -204,6 +216,10 @@ class ExportCard(TypedDict):
     # counterclockwise. The large view turns it that way, in landscape.
     # Questions ask about either half (see halves).
     aftermath: bool
+    # A flip card (Akki Lavarunner // Tok-Tok, Volcano Born, Kamigawa's
+    # 20): its second half is printed upside down on its one side, so a
+    # question about that half shows the card turned around (see halves)
+    flip: bool
     # A card melded from two others (Brisela, Voice of Nightmares): those
     # two, as Scryfall lists them. Nothing on its picture names them, and
     # it has no back to turn to, so the large view names them under it.
@@ -240,8 +256,10 @@ class ExportCard(TypedDict):
     # half's on the left - or by the full picture with its name covered.
     # Then name_box is None: the card has no one name to cover. The app
     # places a sideways card's buttons by the second half's art_box too.
-    # None for every other card, which is asked about whole.
-    halves: list[SplitHalf] | None
+    # A flip card's two halves as well, the upright one first, which share
+    # the one artwork (see flip_halves). None for every other card, which
+    # is asked about whole.
+    halves: list[CardHalf] | None
     # The type of what the question about the full picture asks for (see
     # main_type): the front's on a double-faced card, the main part's on
     # one with a spell. "Name the creature"
@@ -423,7 +441,7 @@ def spell_part(
 
 def split_halves(
     card: Card, art: str, measured: bool = True, has_art_box: bool = True
-) -> list[SplitHalf] | None:
+) -> list[CardHalf] | None:
     """A split card's two halves, printed sideways or an aftermath
     card's, each asked about by itself (see ExportCard's halves), in a
     frame whose artwork is measured: for an aftermath card, the modern
@@ -441,7 +459,7 @@ def split_halves(
     if art_boxes is None:
         return None
     crops = AFTERMATH_HALF_CROPS if aftermath else SPLIT_HALF_CROPS
-    halves: list[SplitHalf] = []
+    halves: list[CardHalf] = []
     for index in (0, 1):
         half = part_of(card, index)
         other = faces[1 - index].get("oracle_text") or ""
@@ -460,12 +478,70 @@ def split_halves(
             {
                 "name": shown_name(half.name),
                 "name_box": box,
+                "name_text_boxes": [],
+                "other_name_box": None,
                 "type": main_type(half.type_line),
                 "art_from": {"picture": art, "box": list(crops[index])},
                 "art_box": list(art_boxes[index]) if has_art_box else None,
             }
         )
     return halves
+
+
+def flip_halves(
+    card: Card,
+    read_text: ReadText = never_read,
+    measured: bool = True,
+    has_art_box: bool = True,
+) -> list[CardHalf] | None:
+    """A flip card's two halves, the upright one and the one printed upside
+    down, each asked about by itself (see ExportCard's halves): by the
+    artwork they share, or by the full picture with its name covered. None
+    for every other card. `measured` and `has_art_box` as for
+    split_halves."""
+    if card.layout != "flip" or len(card.raw.get("card_faces") or []) != 2:
+        return None
+    parts = [part_of(card, index) for index in (0, 1)]
+    covers = [
+        with_text_boxes(half, flip_name_box(half) if measured else None, read_text)
+        for half in parts
+    ]
+    alike = names_alike(parts[0].name, parts[1].name)
+    halves: list[CardHalf] = []
+    for index, half in enumerate(parts):
+        title, in_text = covers[index]
+        other_title = None
+        if alike:
+            other_title, other_in_text = covers[1 - index]
+            # Either name left in sight would give the other away
+            if title is None or other_title is None:
+                title, other_title, in_text = None, None, []
+            else:
+                in_text = [*in_text, *other_in_text]
+        halves.append(
+            {
+                "name": shown_name(half.name),
+                "name_box": title,
+                "name_text_boxes": in_text,
+                "other_name_box": other_title,
+                "type": main_type(half.type_line),
+                "art_from": None,
+                "art_box": art_box(card) if has_art_box else None,
+            }
+        )
+    return halves
+
+
+def names_alike(one: str, other: str) -> bool:
+    """Two names share a word of 4 letters or more, with "'s" or without:
+    Erayo, Soratami Ascendant and Erayo's Essence, Kitsune Mystic and
+    Autumn-Tail, Kitsune Sage. Beside one of them, the other is easily
+    picked out of four answers."""
+    first, second = (
+        {normalize(re.sub(r"['’]s$", "", word)) for word in name.split()}
+        for name in (one, other)
+    )
+    return any(len(word) >= 4 for word in first & second)
 
 
 def cost_part(card: Card) -> CostPart | None:
@@ -756,12 +832,14 @@ def build_card(
         ),
         "horizontal": horizontal,
         "aftermath": is_aftermath(card),
+        "flip": card.layout == "flip",
         "melded_from": melded_from(card),
         "melds_into": melds_into(card),
         "meld_half": meld.half if meld else None,
         "back": back_side(card, read_text, measured, has_art_box),
         "spell": spell_part(card, read_text, measured),
-        "halves": split_halves(card, art, measured, has_art_box),
+        "halves": split_halves(card, art, measured, has_art_box)
+        or flip_halves(card, read_text, measured, has_art_box),
         "type": front_type(card),
         "cost": cost_part(card) if measured else None,
         "power_toughness": power_toughness(card) if measured else None,

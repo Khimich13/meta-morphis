@@ -58,12 +58,14 @@ export interface SpellPart {
 }
 
 /**
- * One half of a split card printed sideways or of an aftermath card: Wear
- * on Wear // Tear, a Room's door, or Memory on Commit // Memory. A
- * question asks about one half at a time, with the other half's name
- * left in sight.
+ * One half of a split card printed sideways, of an aftermath card or of a
+ * flip card: Wear on Wear // Tear, a Room's door, Memory on Commit //
+ * Memory, or Tok-Tok, Volcano Born, printed upside down on Akki
+ * Lavarunner. A question asks about one half at a time, with the other
+ * half's name left in sight, unless it gives this one's away (see
+ * other_name_box).
  */
-export interface SplitHalf {
+export interface CardHalf {
   name: string;
   /**
    * Where its name sits on the card's picture as stored - upright, the
@@ -72,10 +74,22 @@ export interface SplitHalf {
    * about by its artwork only.
    */
   name_box: [number, number, number, number] | null;
+  /** Where else its name is printed, like Card's name_text_boxes: only on a flip card */
+  name_text_boxes: [number, number, number, number][];
+  /**
+   * Where the other half's name sits, on a flip card where the two share
+   * a word and either gives the other away: Erayo, Soratami Ascendant and
+   * Erayo's Essence. Covered too then, and where the text prints it, by
+   * name_text_boxes. Null on every other card.
+   */
+  other_name_box: [number, number, number, number] | null;
   /** Its own type, as Card's type: "instant" on Wear, "Room" on a door */
   type: string;
-  /** Where its artwork is cut from: its part of Card's `art`, which holds both halves' */
-  art_from: ArtFrom;
+  /**
+   * Where its artwork is cut from: its part of Card's `art`, which holds
+   * both halves'. Null on a flip card, whose halves share the one artwork.
+   */
+  art_from: ArtFrom | null;
   /**
    * Where its artwork sits on the card's picture as stored, like Card's
    * art_box: on a card printed sideways and an aftermath card's second
@@ -179,6 +193,13 @@ export interface Card {
    */
   aftermath: boolean;
   /**
+   * A flip card (Akki Lavarunner // Tok-Tok, Volcano Born): its second
+   * half is printed upside down on its one side, so a question about that
+   * half, and its answer, show the card turned around (see CardPart's
+   * turned)
+   */
+  flip: boolean;
+  /**
    * A card melded from two others (Brisela, Voice of Nightmares): those
    * two. Nothing on its picture names them, so the large view does (see
    * meldNote). Empty for every other card.
@@ -215,10 +236,11 @@ export interface Card {
   /**
    * A split card's two halves, printed sideways or an aftermath card's,
    * first half first, each asked about by itself: by its part of `art`
-   * (see halfArt), or by the full picture with its name covered. Null
-   * for every other card, which is asked about whole.
+   * (see halfArt), or by the full picture with its name covered. A flip
+   * card's too, the upright one first, which share all of `art`. Null for
+   * every other card, which is asked about whole.
    */
-  halves: [SplitHalf, SplitHalf] | null;
+  halves: [CardHalf, CardHalf] | null;
   /**
    * The one type the question about the full picture names it by:
    * "creature", "land", "planeswalker", "battle", "artifact",
@@ -354,9 +376,20 @@ export function formatLabel(format: string): string {
   return FORMAT_LABELS[format] ?? format.charAt(0).toUpperCase() + format.slice(1);
 }
 
+/**
+ * Whether the card has something else to show at a tap on its flip
+ * button: a double-faced card its back, a flip card its half printed
+ * upside down, with the card turned around. `showingBack`, below and in
+ * the components, is true while that is what shows.
+ */
+export function turnsOver(card: Card): boolean {
+  return card.images.length > 1 || card.flip;
+}
+
 /** True when the side being looked at is printed sideways */
 export function isHorizontal(card: Card, showingBack: boolean): boolean {
-  return card.horizontal[showingBack ? 1 : 0];
+  // A flip card turned around still shows its one side
+  return card.horizontal[showingBack && !card.flip ? 1 : 0];
 }
 
 /** A quarter turn that reads a card, or none */
@@ -412,6 +445,14 @@ export const CARD_RATIO = 488 / 680;
  */
 export const SIDEWAYS_ART_BOX = [0.145, 0.05, 0.39, 0.85];
 
+/**
+ * A box, as [left, top, width, height] shares of a picture, where it is
+ * once the picture is turned around, upside down
+ */
+export function turnedAround([left, top, width, height]: readonly number[]): number[] {
+  return [1 - left - width, 1 - top - height, width, height];
+}
+
 /** A side's artwork, as a question shows it by itself */
 export interface ArtSide {
   art: string;
@@ -424,7 +465,8 @@ const halfArts = new WeakMap<Card, ArtSide[]>();
 /**
  * One half of a split card's artwork: Scryfall's crops both, side by
  * side as the card is read, the first half's on the left. Cut by the app
- * from that picture where the half says (see SplitHalf's art_from); the
+ * from that picture where the half says (see CardHalf's art_from), or for
+ * a flip card's half, the whole artwork, which both share; the
  * same object each time for the same card and half, so the cut isn't
  * made again on every render.
  */
@@ -445,14 +487,15 @@ export function halfArt(card: Card, half: number): ArtSide {
  * The name of the side being looked at: on a meld card's back, the card
  * it melds into. A double-faced card's name is
  * its two face names joined by " // ", in the same order as its two
- * pictures. A split card has " // " in its name too, but both halves
- * are printed on its one side, so it keeps its full name.
+ * pictures. A flip card's is its two halves' names, of which the one the
+ * right way up counts. A split card has " // " in its name too, but both
+ * halves are printed on its one side, so it keeps its full name.
  */
 export function visibleName(card: Card, showingBack: boolean): string {
   // Half of the melded card, the card it is part of
   if (showingBack && hasMeldBack(card) && card.melds_into !== null) return card.melds_into;
   const faces = card.name.split(' // ');
-  if (card.images.length < 2 || faces.length !== 2) return card.name;
+  if (!turnsOver(card) || faces.length !== 2) return card.name;
   return showingBack ? faces[1] : faces[0];
 }
 
@@ -462,13 +505,14 @@ export function visibleName(card: Card, showingBack: boolean): string {
  *                   adventure's or prepare card's main part
  *   back          - a double-faced card's back side
  *   spell         - an adventure's or prepare card's spell
- *   first, second - a split card's halves, as stored (see halves)
+ *   first, second - a split card's halves, as stored, or a flip card's
+ *                   upright and flipped ones (see halves)
  */
 export type Part = 'main' | 'back' | 'spell' | 'first' | 'second';
 
 /**
- * The parts of the card a question can ask about: a split card's two
- * halves, an adventure's or prepare card's main part and its spell -
+ * The parts of the card a question can ask about: a split or flip card's
+ * two halves, an adventure's or prepare card's main part and its spell -
  * when the spell's name can be covered - a double-faced card's two
  * sides, or any other card whole
  */
@@ -487,8 +531,8 @@ export interface CardPart {
   /**
    * Its name, on its answer button: one side's on a double-faced card
    * (see visibleName), the spell's or the main part's alone on a card
-   * with a spell, one half's on a split card. Any other card's whole
-   * name.
+   * with a spell, one half's on a split or flip card. Any other card's
+   * whole name.
    */
   name: string;
   /** Its own type, which the question about its full picture names: "Name the creature" */
@@ -501,6 +545,12 @@ export interface CardPart {
   nameBox: [number, number, number, number] | null;
   /** Where else its name is printed on its picture, like Card's name_text_boxes */
   nameTextBoxes: [number, number, number, number][];
+  /**
+   * Where the other half's name sits when it gives this one's away, and
+   * is covered too (see CardHalf's other_name_box). Null for nearly every
+   * card.
+   */
+  otherNameBox: [number, number, number, number] | null;
   /** Its artwork, as the question about the artwork shows it */
   artwork: ArtSide;
   /**
@@ -517,6 +567,11 @@ export interface CardPart {
    * card's second half. Null for artwork printed upright.
    */
   artTurn: ReadingTurn;
+  /**
+   * Printed upside down, as a flip card's second half: the question and
+   * the answer show the card, and its artwork, turned around
+   */
+  turned: boolean;
   /** Whether it is on a double-faced card's back, the second of `images` */
   back: boolean;
   /** The picture of the side it is on */
@@ -527,7 +582,7 @@ export interface CardPart {
  * What a question shows and names for this part of the card (see
  * CardPart). A spell shares the main part's picture and artwork; a split
  * card's halves share the one picture, each with its part of the
- * artwork (see halfArt).
+ * artwork (see halfArt), and a flip card's share both.
  */
 export function partOf(card: Card, part: Part): CardPart {
   const back = part === 'back' ? card.back : null;
@@ -538,10 +593,12 @@ export function partOf(card: Card, part: Part): CardPart {
     picture: card.images[side],
     artBox: sideways ? SIDEWAYS_ART_BOX : (back ?? card).art_box,
     artTurn: sideways ? ('counterclockwise' as const) : null,
+    otherNameBox: null,
+    turned: false,
   };
   const half = part === 'first' ? 0 : part === 'second' ? 1 : null;
   if (half !== null && card.halves) {
-    const { name, type, name_box, art_box } = card.halves[half];
+    const { name, type, name_box, name_text_boxes, other_name_box, art_box } = card.halves[half];
     // An aftermath card's second half is printed turned the other way
     const turnedBack = card.aftermath && half === 1;
     return {
@@ -550,10 +607,13 @@ export function partOf(card: Card, part: Part): CardPart {
       artTurn: turnedBack ? 'clockwise' : onSide.artTurn,
       name,
       type,
+      turned: card.flip && half === 1,
       nameBox: name_box,
-      // Never in the text box: a half whose name may be printed there
-      // too has no name_box, so it is never asked about by its picture
-      nameTextBoxes: [],
+      // Only a flip card's: a split card's half whose name may be printed
+      // in its text too has no name_box, so it is never asked about by its
+      // picture
+      nameTextBoxes: name_text_boxes,
+      otherNameBox: other_name_box,
       artwork: halfArt(card, half),
     };
   }

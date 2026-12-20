@@ -43,11 +43,14 @@ from meta_morphis.card_layout import (
     SUMMON_TYPE_LINES,
     Area,
     areas_to_read,
+    flip_index,
+    is_flipped_half,
     is_planeswalker,
     is_summon_printing,
     name_in_low_type_line,
     part_index,
     planeswalker_type_line,
+    turned_around,
 )
 from meta_morphis.models.card import Card
 from meta_morphis.scryfall.client import fetch_catalog
@@ -198,11 +201,15 @@ def may_show_name_in_text(card: Card) -> bool:
     and the like on an older printing, or a "Summon" type line - or
     below it, in the type line of a saga, class or case. Always on a
     planeswalker: its type line, read with its text, nearly always has
-    a word of its name. Which of
+    a word of its name. And on a flip card's half, as there are only 20:
+    Goka the Unjust's text prints its whole name where the Oracle text
+    says "Goka" alone. Which of
     these the printing really shows, only its picture can tell.
     """
     raw = card.raw
     if name_in_low_type_line(card) or is_planeswalker(card):
+        return True
+    if flip_index(card) is not None:
         return True
     oracle_text = raw.get("oracle_text") or ""
     # In any case: "birds of paradise" in a flavor text - or in the other
@@ -574,12 +581,16 @@ def parse_tsv(
 
 
 def read_words(
-    picture: bytes, area: Area, reading: str = "color"
+    picture: bytes, area: Area, reading: str = "color", turned: bool = False
 ) -> tuple[list[Word], float, tuple[int, int]]:
     """Reads an area of a card's picture: the words, how sure Tesseract
     was of them, and the picture's size. Enlarged and in color, or in
-    grayscale at its own size, smoothed for "smooth" (see READINGS)."""
+    grayscale at its own size, smoothed for "smooth" (see READINGS). With
+    `turned`, on the picture turned around, where the area and the words
+    are then."""
     image = Image.open(io.BytesIO(picture)).convert("RGB")
+    if turned:
+        image = image.transpose(Image.Transpose.ROTATE_180)
     width, height = image.size
     left, top = round(width * area[0]), round(height * area[1])
     right, bottom = round(width * area[2]), round(height * area[3])
@@ -659,13 +670,13 @@ class Picture:
         return self._content
 
     def read(
-        self, area: Area, reading: str = "color"
+        self, area: Area, reading: str = "color", turned: bool = False
     ) -> tuple[list[Word], float, tuple[int, int]]:
         """read_words of this picture: from the saved file when it was
         read in the same way before"""
         if self._path is None:
-            return read_words(self.content(), area, reading)
-        key = f"{reading} {' '.join(map(str, area))}"
+            return read_words(self.content(), area, reading, turned)
+        key = f"{reading} {' '.join(map(str, area))}{' turned' if turned else ''}"
         if self._saved is None:
             self._saved = self._load()
         saved = self._saved.get(key)
@@ -678,7 +689,7 @@ class Picture:
             ]
             width, height = saved["size"]
             return words, saved["confidence"], (width, height)
-        words, confidence, size = read_words(self.content(), area, reading)
+        words, confidence, size = read_words(self.content(), area, reading, turned)
         self._saved[key] = {
             "words": [
                 [w.text, w.left, w.top, w.right, w.bottom, *w.line] for w in words
@@ -741,7 +752,9 @@ def name_in_text(
     one Tesseract is unsure of, and the name covered wherever any of them
     finds it. LeftOut, with the reasons, when a word any reading takes for
     the name read badly - unless it is covered anyway, where another reading
-    finds the name - or when every reading is unsure.
+    finds the name - or when every reading is unsure. A flip card's flipped
+    half is read on the picture turned around, and the boxes found there are
+    turned back at the end.
     """
     if isinstance(picture, bytes):
         picture = Picture(content=picture)
@@ -773,7 +786,7 @@ def name_in_text(
     if not trusted:
         log.info(f"Not covering the name of '{card.name}' - {'; '.join(reasons)}")
         raise LeftOut(*reasons)
-    return found
+    return [turned_around(box) for box in found] if is_flipped_half(card) else found
 
 
 def add_boxes(found: list[list[float]], boxes: list[list[float]]) -> None:
@@ -895,7 +908,9 @@ def name_in_reading(
 
     boxes: list[list[float]] = []
     for number, area in enumerate(areas_to_read(card)):
-        words, confidence, (width, height) = picture.read(area, reading)
+        words, confidence, (width, height) = picture.read(
+            area, reading, is_flipped_half(card)
+        )
         if confidence < MIN_CONFIDENCE:
             doubt(f"its text was read only {confidence:.0f}% sure")
         oracle_text = REMINDER.sub("", card.raw.get("oracle_text") or "")
@@ -978,10 +993,13 @@ def saved_key(card: Card) -> str:
     id, and a double-faced card's back under the id and "/back" - both
     sides share the id. Scryfall's link to a back's picture has "/back/"
     in it. A card's spell (see card_layout.part_of) is kept under the id and
-    "/spell": both parts share the picture."""
+    "/spell", and a flip card's flipped half under the id and "/flipped":
+    both parts share the picture."""
     picture_url = (card.raw.get("image_uris") or {}).get("png") or ""
     if part_index(card) == 1:
         return f"{card.id}/spell"
+    if is_flipped_half(card):
+        return f"{card.id}/flipped"
     return f"{card.id}/back" if "/back/" in picture_url else card.id
 
 

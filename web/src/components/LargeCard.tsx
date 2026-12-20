@@ -81,7 +81,8 @@ export default function LargeCard({
               <NameCovers cover={cover} />
             ) : (
               <>
-                {/* The name of the side showing, not both of a double-faced card */}
+                {/* The name of the side showing, not both of a double-faced or
+                    flip card */}
                 <SayOnCard name={visibleName(card, showingBack)} />
                 <FlipButton card={card} showingBack={showingBack} onFlip={onFlip} />
               </>

@@ -24,8 +24,27 @@
   /* A soft shadow around the card (never over it), lifting it off the
      page */
   box-shadow:
-    0 1px 3px rgb(0 0 0 / 20%),
-    0 4px 12px rgb(0 0 0 / 10%);
+    0 calc(var(--shadow-down, 1) * 1px) 3px rgb(0 0 0 / 20%),
+    0 calc(var(--shadow-down, 1) * 4px) 12px rgb(0 0 0 / 10%);
+}
+
+/* A flip card asked by its half printed upside down (Tok-Tok, Volcano
+   Born on Akki Lavarunner), turned around to read it: the card, a
+   question's covers with it, its artwork alone, and the box the artwork
+   lands in. The card's shadow still falls down the page. */
+.turned-around {
+  rotate: 180deg;
+  --shadow-down: -1;
+}
+
+/* Its flip button turns the whole card around, flat, in the time a
+   double-faced card takes to turn over */
+.turns-around .card-sides {
+  transition: rotate 0.4s ease-in-out;
+}
+
+.turns-around .card-side {
+  transition: box-shadow 0.4s ease-in-out;
 }
 
 /* Shadows hardly show on a dark page: a faint light outline instead */
@@ -189,7 +208,9 @@
 /* The device asks for less motion: turn instantly */
 @media (prefers-reduced-motion: reduce) {
   /* As specific as the rule that sets the turn, or that rule would win */
-  .two-sided .card-sides {
+  .two-sided .card-sides,
+  .turns-around .card-sides,
+  .turns-around .card-side {
     transition: none;
   }
 
@@ -253,7 +274,7 @@
 }
 
 /* The speaker takes the corner wherever it shows, so it is always in
-   the same place; the flip button of a double-faced card goes right
+   the same place; the flip button of a card that turns goes right
    below it, a gap of a sixth of a button between them, or right above
    it in a bottom corner (--flip-step, -1 there: a meld card's back).
    Moved by its translate, a share of its own size: it slides only when

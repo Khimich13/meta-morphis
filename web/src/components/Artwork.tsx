@@ -4,18 +4,23 @@
 
 import { type CSSProperties, useEffect, useState } from 'react';
 
-import type { ArtSide, CardPart } from '../lib/cards';
+import { type ArtSide, type CardPart, turnedAround } from '../lib/cards';
 import { cutBox } from '../lib/pictureCanvas';
 
 /**
  * The artwork of the part of the card asked about, with its artist and
- * copyright. A figure ties the credit to the artwork, for screen readers
+ * copyright, turned around for a flip card's half printed upside down. A
+ * figure ties the credit to the artwork, for screen readers
  * too.
  */
 export default function Artwork({ part }: { part: CardPart }) {
   return (
     <figure className="artwork">
-      <ArtworkImage side={part.artwork} transition={artTransition(part.artBox)} />
+      <ArtworkImage
+        side={part.artwork}
+        turned={part.turned}
+        transition={artTransition(part.artBox)}
+      />
       {/* Scryfall asks for this whenever the artwork is shown by itself */}
       <figcaption className="credit">
         Illustrated by {part.artwork.artist} · © Wizards of the Coast
@@ -27,13 +32,22 @@ export default function Artwork({ part }: { part: CardPart }) {
 /**
  * Where the artwork lands after an answer, on the full card: an invisible
  * box over the part's art box, or, for a card without a known place for
- * it, over the card's middle (see .art-target in Lesson.css)
+ * it, over the card's middle (see .art-target in Lesson.css). On a card
+ * shown turned around, where its art box is then, and turned as the
+ * artwork is, so it doesn't spin on the way.
  */
 export function ArtTarget({ part }: { part: CardPart }) {
-  const [left, top, width, height] = part.artBox ?? [0.3, 0.3, 0.4, 0.4];
+  const box = part.artBox ?? [0.3, 0.3, 0.4, 0.4];
+  const [left, top, width, height] = part.turned ? turnedAround(box) : box;
   return (
     <div
-      className={part.artTurn ? `art-target turned ${part.artTurn}` : 'art-target'}
+      className={[
+        'art-target',
+        part.artTurn && `turned ${part.artTurn}`,
+        part.turned && 'turned-around',
+      ]
+        .filter(Boolean)
+        .join(' ')}
       aria-hidden="true"
       style={
         {
@@ -55,7 +69,15 @@ export function ArtTarget({ part }: { part: CardPart }) {
  * Nothing shows until the cut is made; if the picture's pixels can't be
  * read, Scryfall's shows instead.
  */
-function ArtworkImage({ side, transition }: { side: ArtSide; transition: string }) {
+function ArtworkImage({
+  side,
+  turned,
+  transition,
+}: {
+  side: ArtSide;
+  turned: boolean;
+  transition: string;
+}) {
   const from = side.art_from;
   const [src, setSrc] = useState<string | null>(from ? null : side.art);
 
@@ -83,6 +105,7 @@ function ArtworkImage({ side, transition }: { side: ArtSide; transition: string 
   return (
     /* The alt text must not give the answer away */
     <img
+      className={turned ? 'turned-around' : undefined}
       src={src}
       alt="Card artwork"
       crossOrigin="anonymous"

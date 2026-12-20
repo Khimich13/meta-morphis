@@ -18,7 +18,7 @@ export interface Option {
    * the side asked about for the card itself, a random one for a wrong
    * answer - so a back side's name never tells the answer apart. The
    * same for a card with a spell: its spell's name or its main part's,
-   * and a split card: one half's. For a question about the cost, a cost
+   * and a split or flip card: one half's. For a question about the cost, a cost
    * as Scryfall writes it, "{1}{U}{U}", for one about the power and
    * toughness, both as printed, "2/3", and for one about the creature
    * types, those as printed, "Goblin Warrior": then `card` is the card
@@ -63,12 +63,16 @@ type Shows =
 export interface Cover {
   /**
    * Where on the picture of the side asked about, as [left, top, width,
-   * height] shares of it: the first is painted over from the bar around
-   * it (see nameFill.ts), and the others, a name printed in the text box,
-   * are covered by a plain bar (see NameCovers)
+   * height] shares of it: each is painted over from the bar around it
+   * (see nameFill.ts)
    */
-  boxes(card: Card, part: Part): number[][];
-  /** Where the first box's paint takes its right side's colors from */
+  bars(card: Card, part: Part): number[][];
+  /**
+   * Where a name is printed in the text box too, covered by a plain bar
+   * (see NameCovers)
+   */
+  inText?(card: Card, part: Part): number[][];
+  /** Where the paint takes its right side's colors from */
   rightSide: RightSide;
   /** The picture's alt text, which must not give the answer away */
   alt: string;
@@ -84,7 +88,8 @@ export const KINDS: Record<QuestionKind, Kind> = {
   // The full card, the side asked about, with its name covered (see
   // name_box in cards.ts); for a spell, with the spell's name covered and
   // the main part's in sight, and for a split card's half, with that
-  // half's covered and the other's in sight
+  // half's covered and the other's in sight; a flip card's half too, but
+  // with the other's covered as well when it gives this one's away
   picture: {
     asks: (card, part) => !!partOf(card, part).nameBox,
     prompt: (card, part) => `Name the ${partOf(card, part).type}`,
@@ -92,10 +97,11 @@ export const KINDS: Record<QuestionKind, Kind> = {
     options: nameOptions,
     shows: 'coveredCard',
     cover: {
-      boxes: (card, part) => {
-        const { nameBox, nameTextBoxes } = partOf(card, part);
-        return [nameBox ?? [0, 0, 0, 0], ...nameTextBoxes];
+      bars: (card, part) => {
+        const { nameBox, otherNameBox } = partOf(card, part);
+        return [nameBox, otherNameBox].filter((box) => box !== null);
       },
+      inText: (card, part) => partOf(card, part).nameTextBoxes,
       rightSide: 'past',
       alt: 'Card with its name hidden',
     },
@@ -118,7 +124,7 @@ export const KINDS: Record<QuestionKind, Kind> = {
       card.cost ? costOptions(card, card.cost.mana_cost, random) : [],
     shows: 'coveredCard',
     cover: {
-      boxes: (card) => (card.cost ? [card.cost.box] : []),
+      bars: (card) => (card.cost ? [card.cost.box] : []),
       // A mana cost ends where the title bar does
       rightSide: 'barEnd',
       alt: 'Card with its mana cost hidden',
@@ -135,7 +141,7 @@ export const KINDS: Record<QuestionKind, Kind> = {
       card.power_toughness ? powerToughnessOptions(card, card.power_toughness, random) : [],
     shows: 'coveredCard',
     cover: {
-      boxes: (card) => (card.power_toughness ? [card.power_toughness.box] : []),
+      bars: (card) => (card.power_toughness ? [card.power_toughness.box] : []),
       rightSide: 'past',
       alt: 'Card with its power and toughness hidden',
     },
@@ -150,7 +156,7 @@ export const KINDS: Record<QuestionKind, Kind> = {
       card.creature_type ? creatureTypeOptions(card, card.creature_type.types, pools, random) : [],
     shows: 'coveredCard',
     cover: {
-      boxes: (card) => (card.creature_type ? [card.creature_type.box] : []),
+      bars: (card) => (card.creature_type ? [card.creature_type.box] : []),
       // A type line ends a few pixels before its set symbol
       rightSide: 'beforeSymbol',
       alt: 'Card with its type line hidden',

@@ -423,6 +423,7 @@ def test_export_format_writes_the_file(
                 "art_from": None,
                 "horizontal": [False],
                 "aftermath": False,
+                "flip": False,
                 "melded_from": [],
                 "melds_into": None,
                 "meld_half": None,

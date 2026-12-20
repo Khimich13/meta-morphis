@@ -10,7 +10,9 @@ import {
   partsOf,
   readingTurn,
   shortDay,
-  type SplitHalf,
+  type CardHalf,
+  turnedAround,
+  turnsOver,
   visibleName,
 } from './cards';
 
@@ -51,6 +53,7 @@ function card(name: string, sides: number): Card {
     meld_half: null,
     back: null,
     spell: null,
+    flip: false,
     halves: null,
     type: 'card',
     cost: null,
@@ -90,6 +93,17 @@ test('visibleName keeps the full name of single-sided and split cards', () => {
   // Both halves of a split card are printed on its one side
   const room = card('Unholy Annex // Ritual Chamber', 1);
   expect(visibleName(room, false)).toBe('Unholy Annex // Ritual Chamber');
+});
+
+test('a flip card turns around on its one side, to its other name', () => {
+  const akki = { ...card('Akki Lavarunner // Tok-Tok, Volcano Born', 1), flip: true };
+  expect(turnsOver(akki)).toBe(true);
+  expect(visibleName(akki, false)).toBe('Akki Lavarunner');
+  expect(visibleName(akki, true)).toBe('Tok-Tok, Volcano Born');
+  expect(readingTurn(akki, true)).toBeNull();
+  // A double-faced card turns over; a split card shows both halves at once
+  expect(turnsOver(card('Delver of Secrets // Insectile Aberration', 2))).toBe(true);
+  expect(turnsOver(card('Wear // Tear', 1))).toBe(false);
 });
 
 test('readingTurn turns a side printed sideways clockwise, an aftermath card the other way', () => {
@@ -143,11 +157,13 @@ function half(
   name: string,
   type: string,
   index: number,
-  nameBox: SplitHalf['name_box'] = null,
-): SplitHalf {
+  nameBox: CardHalf['name_box'] = null,
+): CardHalf {
   return {
     name,
     name_box: nameBox,
+    name_text_boxes: [],
+    other_name_box: null,
     type,
     art_from: { picture: 'art.webp', box: [index * 0.5, 0, 0.5, 1] },
     art_box: index === 0 ? [0.145, 0.5, 0.39, 0.4] : [0.145, 0.05, 0.39, 0.4],
@@ -283,6 +299,35 @@ test("partOf finds the part's name, picture and artwork on the side it is on", (
     artwork: halfArt(commit, 1),
   });
 
+  // A flip card's halves: the whole artwork, in the one place, but the
+  // second half's to be shown turned around
+  const essence: CardHalf = {
+    name: "Erayo's Essence",
+    name_box: [0.094, 0.862, 0.826, 0.038],
+    name_text_boxes: [[0.326, 0.21, 0.549, 0.034]],
+    other_name_box: [0.08, 0.069, 0.728, 0.038],
+    type: 'enchantment',
+    art_from: null,
+    art_box: [0.085, 0.314, 0.827, 0.344],
+  };
+  const erayo: Card = {
+    ...card("Erayo, Soratami Ascendant // Erayo's Essence", 1),
+    flip: true,
+    halves: [{ ...essence, name: 'Erayo, Soratami Ascendant', type: 'creature' }, essence],
+  };
+  expect(partOf(erayo, 'first')).toMatchObject({ turned: false, type: 'creature' });
+  expect(partOf(erayo, 'second')).toMatchObject({
+    name: "Erayo's Essence",
+    type: 'enchantment',
+    turned: true,
+    artTurn: null,
+    artBox: [0.085, 0.314, 0.827, 0.344],
+    nameBox: [0.094, 0.862, 0.826, 0.038],
+    nameTextBoxes: [[0.326, 0.21, 0.549, 0.034]],
+    otherNameBox: [0.08, 0.069, 0.728, 0.038],
+    artwork: { art: 'art.webp', art_from: null },
+  });
+
   // A spell: its own name's boxes, on the main part's picture, with the main part's artwork
   const borrower: Card = {
     ...card('Brazen Borrower // Petty Theft', 1),
@@ -301,6 +346,15 @@ test("partOf finds the part's name, picture and artwork on the side it is on", (
     nameTextBoxes: [[0.1, 0.7, 0.2, 0.02]],
     artwork: borrower,
   });
+});
+
+test('turnedAround places a box on the picture turned upside down, and back', () => {
+  const box = [0.1, 0.2, 0.5, 0.25];
+  const turned = turnedAround(box);
+  expect(turned.map((share) => share.toFixed(4))).toEqual(['0.4000', '0.5500', '0.5000', '0.2500']);
+  expect(turnedAround(turned).map((share) => share.toFixed(4))).toEqual(
+    box.map((share) => share.toFixed(4)),
+  );
 });
 
 test('partsOf lists the parts a question can ask about', () => {

@@ -28,7 +28,7 @@ APP_NAMES = {"ExportCard": "Card", "ExportFile": "CardFile"}
 
 def every_shape() -> list[Any]:
     """The files the export writes, then every shape inside them: BackSide
-    in ExportCard's `back`, SplitHalf in its `halves` list"""
+    in ExportCard's `back`, CardHalf in its `halves` list"""
     shapes: list[Any] = [ExportFile, CardsFile, FormatsFile, SearchFile]
     # The list grows as the loop goes, so the shapes found are looked into too
     for shape in shapes:

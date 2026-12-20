@@ -214,6 +214,35 @@ html:has(.enlarged[open]:not(.closing)) .card-list-bar {
   /* As many columns as fit, each at least 150px wide */
   grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
   gap: 16px;
+  /* Cards are put above each other only inside the list (below), never
+     above the bar */
+  isolation: isolate;
+}
+
+/* A flip card turning around is wider than its place halfway: for the time
+   it turns, it is above the cards beside it, flip cards too. Two
+   animations that do the same, one for each way up: a change of name is
+   what starts one, at each turn. */
+.card-grid .turns-around {
+  animation: turning-back 0.4s;
+}
+
+.card-grid .turns-around:has(.turned-around) {
+  animation-name: turning-around;
+}
+
+@keyframes turning-around {
+  from,
+  to {
+    z-index: 1;
+  }
+}
+
+@keyframes turning-back {
+  from,
+  to {
+    z-index: 1;
+  }
 }
 
 /* Where the cards shown end while more of a long list are still to join

@@ -6,22 +6,25 @@ from meta_morphis.card_layout import title_name_box
 from meta_morphis.export_card import (
     NOT_PLAYED,
     BackSide,
+    CardHalf,
     ExportCard,
     Played,
     PlayedCards,
-    SplitHalf,
     back_side,
     build_card,
     cost_part,
     creature_type,
+    flip_halves,
     main_type,
     name_boxes,
+    names_alike,
     power_toughness,
     shown_name,
     spell_part,
     split_halves,
 )
 from meta_morphis.models.card import Card
+from meta_morphis.name_in_text import ReadText
 from meta_morphis.scryfall.meld import MeldBack
 from tests.cards import TITLE, _english, _raw, _ReadAs, _transform, _typed
 
@@ -41,6 +44,7 @@ def test_build_card_single_faced() -> None:
         "art_from": None,
         "horizontal": [False],
         "aftermath": False,
+        "flip": False,
         "melded_from": [],
         "melds_into": None,
         "meld_half": None,
@@ -388,10 +392,12 @@ def test_an_aftermath_card_is_asked_by_either_halfs_artwork() -> None:
     # Scryfall's artwork of it holds both halves', side by side, the
     # first one wider; the second lands on the bottom half, turned
     art = "art/id-Rags // Riches.webp"
-    assert built["halves"] == [
+    expected: list[CardHalf] = [
         {
             "name": "Rags",
             "name_box": None,
+            "name_text_boxes": [],
+            "other_name_box": None,
             "type": "sorcery",
             "art_from": {"picture": art, "box": [0.0, 0.0, 0.611, 1.0]},
             "art_box": [0.079, 0.114, 0.842, 0.222],
@@ -399,11 +405,14 @@ def test_an_aftermath_card_is_asked_by_either_halfs_artwork() -> None:
         {
             "name": "Riches",
             "name_box": None,
+            "name_text_boxes": [],
+            "other_name_box": None,
             "type": "sorcery",
             "art_from": {"picture": art, "box": [0.615, 0.0, 0.385, 1.0]},
             "art_box": [0.552, 0.565, 0.283, 0.346],
         },
     ]
+    assert built["halves"] == expected
     # Each half is cut from `art`: nothing from the large picture
     assert built["art_from"] is None
     assert built["art_box"] == [0.079, 0.114, 0.842, 0.222]
@@ -1397,7 +1406,7 @@ WEAR_TEAR = [("Wear", "{1}{R}", "Instant"), ("Tear", "{W}", "Instant")]
 ART = "art.webp"
 
 
-def _named(halves: list[SplitHalf] | None) -> list[dict[str, Any]]:
+def _named(halves: list[CardHalf] | None) -> list[dict[str, Any]]:
     """Each half's name, name box and type, without its artwork"""
     return [
         {"name": half["name"], "name_box": half["name_box"], "type": half["type"]}
@@ -1557,6 +1566,105 @@ def test_an_old_frames_split_halves_have_its_own_boxes(
 ) -> None:
     halves = split_halves(card, ART) or []
     assert [(half["name_box"], half["art_box"]) for half in halves] == boxes
+
+
+def _flip(*names: str, types: tuple[str, str], **extra: Any) -> Card:
+    """A flip card as Scryfall gives it: one picture, and the upright half
+    and the one printed upside down in card_faces"""
+    fields: dict[str, Any] = {
+        "layout": "flip",
+        "frame": "2003",
+        "released_at": "2004-10-01",
+    }
+    card_faces = [
+        {"name": name, "mana_cost": cost, "type_line": kind, "oracle_text": "Haste"}
+        for name, cost, kind in zip(names, ("{3}{R}", ""), types)
+    ]
+    return _split(
+        " // ".join(names), [], **{**fields, "card_faces": card_faces, **extra}
+    )
+
+
+AKKI = ("Akki Lavarunner", "Tok-Tok, Volcano Born")
+ERAYO = ("Erayo, Soratami Ascendant", "Erayo's Essence")
+CREATURES = ("Creature — Goblin Warrior", "Legendary Creature — Goblin Shaman")
+ESSENCE = ("Legendary Creature — Moonfolk Monk", "Legendary Enchantment")
+
+
+def _reads(boxes: dict[str, list[list[float]] | None]) -> ReadText:
+    """Finds each half's name in its text at these boxes"""
+    return lambda card: boxes[card.name]
+
+
+def test_each_half_of_a_flip_card_is_asked_by_itself() -> None:
+    card = _flip(*AKKI, types=CREATURES)
+    in_text = [[0.3, 0.166, 0.34, 0.029]]
+    built = build_card(card, _reads({AKKI[0]: in_text, AKKI[1]: []}))
+    assert built and built["flip"] and built["name_box"] is None
+    # Both by the one artwork, and the flipped half's name bar at the
+    # card's bottom, as the picture is stored
+    shared = {"art_from": None, "art_box": [0.085, 0.314, 0.827, 0.344]}
+    assert built["halves"] == [
+        {
+            "name": "Akki Lavarunner",
+            "name_box": [0.084, 0.0691, 0.724, 0.0382],
+            "name_text_boxes": in_text,
+            "other_name_box": None,
+            "type": "creature",
+            **shared,
+        },
+        {
+            "name": "Tok-Tok, Volcano Born",
+            "name_box": [0.094, 0.8618, 0.822, 0.0382],
+            "name_text_boxes": [],
+            "other_name_box": None,
+            "type": "creature",
+            **shared,
+        },
+    ]
+
+
+def test_a_flip_cards_names_that_give_each_other_away_are_both_covered() -> None:
+    card = _flip(*ERAYO, types=ESSENCE)
+    in_text = [[0.33, 0.21, 0.55, 0.034]]
+    halves = flip_halves(card, _reads({ERAYO[0]: in_text, ERAYO[1]: []})) or []
+    assert [half["type"] for half in halves] == ["creature", "enchantment"]
+    first, second = halves
+    assert first["other_name_box"] == second["name_box"] is not None
+    assert second["other_name_box"] == first["name_box"] is not None
+    assert first["name_text_boxes"] == second["name_text_boxes"] == in_text
+    # The upright name can't be covered in its text: it would give the
+    # other away too, so neither half is asked by its picture
+    halves = flip_halves(card, _reads({ERAYO[0]: None, ERAYO[1]: []})) or []
+    assert [half["name_box"] for half in halves] == [None, None]
+
+
+@pytest.mark.parametrize(
+    "one, other, alike",
+    [
+        ("Erayo, Soratami Ascendant", "Erayo's Essence", True),
+        ("Kitsune Mystic", "Autumn-Tail, Kitsune Sage", True),
+        ("Akki Lavarunner", "Tok-Tok, Volcano Born", False),
+        # Only words of 4 letters or more
+        ("Keeper of the Keys", "Goka of the Unjust", False),
+    ],
+)
+def test_names_alike_share_a_word(one: str, other: str, alike: bool) -> None:
+    assert names_alike(one, other) is alike
+
+
+def test_a_flip_cards_names_are_placed_only_on_a_measured_picture() -> None:
+    read = _reads({AKKI[0]: [], AKKI[1]: []})
+    french = _flip(*AKKI, types=CREATURES, lang="fr")
+    modern = _flip(*AKKI, types=CREATURES, frame="2015")
+    plain = _flip(*AKKI, types=CREATURES)
+    for halves in (
+        flip_halves(french, read),
+        flip_halves(modern, read),
+        flip_halves(plain, read, measured=False),
+    ):
+        assert [half["name_box"] for half in halves or []] == [None, None]
+    assert flip_halves(_split("Wear // Tear", WEAR_TEAR), read) is None
 
 
 def test_no_halves_but_of_a_split_card_in_a_measured_frame() -> None:

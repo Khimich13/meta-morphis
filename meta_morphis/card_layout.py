@@ -292,6 +292,14 @@ PART_COLUMNS = {
 }
 # Where the spell's text starts, below its type line
 SPELL_TEXT_TOP = 0.72
+# Each half's text box on a flip card, the upright one's first, between its
+# name bar and its type line. The flipped half's is on the picture turned
+# around, as that half reads: so is everything read there (see
+# is_flipped_half). Measured on 2026-12-19 on all 20.
+FLIP_TEXT_AREAS: tuple[tuple[float, float, float, float], ...] = (
+    (0.07, 0.121, 0.93, 0.250),
+    (0.07, 0.149, 0.93, 0.274),
+)
 # A planeswalker's type line sits right below its artwork, higher than
 # other cards', and moves up with it when the abilities take this many
 # lines or more. Its type there is nearly always a word of its name:
@@ -355,17 +363,45 @@ def part_index(card: Card) -> int | None:
     """Which part of a card in PART_COLUMNS this is (see part_of): 0 for
     the main part, 1 for the spell. None for any other card, and for such
     a card as a whole."""
-    if card.layout not in PART_COLUMNS:
-        return None
+    return face_index(card) if card.layout in PART_COLUMNS else None
+
+
+def flip_index(card: Card) -> int | None:
+    """Which half of a flip card this is (see part_of): 0 for the upright
+    one, 1 for the flipped one. None for any other card, and for a flip
+    card as a whole."""
+    return face_index(card) if card.layout == "flip" else None
+
+
+def is_flipped_half(card: Card) -> bool:
+    """A flip card's half printed upside down: its text is read, and its
+    name bar measured, on the picture turned around"""
+    return flip_index(card) == 1
+
+
+def face_index(card: Card) -> int | None:
+    """Which of its card's faces this part is, None for the whole card"""
     names = [face.get("name") for face in card.raw.get("card_faces") or []]
     return names.index(card.name) if card.name in names else None
+
+
+def turned_around(box: list[float]) -> list[float]:
+    """A box, as [left, top, width, height], on the picture turned around:
+    from a flipped half as it reads to the picture as stored, or back"""
+    left, top, width, height = box
+    return [
+        round(value, 4) for value in (1 - left - width, 1 - top - height, width, height)
+    ]
 
 
 def areas_to_read(card: Card) -> list[Area]:
     """Where the name may be printed outside the title bar: the text
     first, then a type line apart from it - or, for a part of a card
     with two (see part_of), its own half of the text box first, then the
-    other part's"""
+    other part's. A flip card's half: its own text box only."""
+    half = flip_index(card)
+    if half is not None:
+        return [FLIP_TEXT_AREAS[half]]
     part = part_index(card)
     if part is not None:
         tops = (TEXT_TOP, SPELL_TEXT_TOP)
@@ -431,6 +467,21 @@ PLANESWALKER_NAME_AREAS = {
 SPELL_NAME_AREAS = {
     "adventure": NameArea(0.080, 0.637, 0.032, 0.479, 0.0435),
     "prepare": NameArea(0.514, 0.637, 0.032, 0.931, 0.0445),
+}
+# Each half's name bar on a flip card, in the 2003 frame, the only one they
+# are in: the upright one's, and the flipped one's on the picture turned
+# around, as it reads. Both are thinner than a normal card's and sit lower,
+# and start right where the first letter may: further left, the cover took
+# its colors from the bar's dark rim, and was streaked.
+# Their `cost_right` is 4 pixels past where the mana cost ends, so that the
+# cover reaches the end of the longest names, which end right beside it:
+# Homura, Human Ascendant, Rune-Tail, Kitsune Ascendant. Measured on
+# 2026-12-19 on all 20, whose letters sit in the same rows.
+FLIP_NAME_AREAS = {
+    "2003": (
+        NameArea(0.084, 0.0691, 0.0382, 0.926, 0.049),
+        NameArea(0.084, 0.1000, 0.0382, 0.926, 0.049),
+    ),
 }
 
 
@@ -583,6 +634,19 @@ def title_name_box(
         ]
     )
     return box_before_cost(area, left, card.mana_cost, name_right)
+
+
+def flip_name_box(half: Card) -> list[float] | None:
+    """Where a flip card's half (see part_of) has its name, on the picture
+    as stored. None for a frame not measured, or a printing not in
+    English."""
+    index = flip_index(half)
+    areas = FLIP_NAME_AREAS.get(half.frame or "")
+    if index is None or areas is None or half.raw.get("lang") != "en":
+        return None
+    area = areas[index]
+    box = box_before_cost(area, area.left, half.mana_cost)
+    return turned_around(box) if is_flipped_half(half) else box
 
 
 def box_before_cost(

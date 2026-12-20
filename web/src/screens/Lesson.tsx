@@ -272,14 +272,15 @@ export default function Lesson({
             className={kind.shows === 'coveredCard' ? 'picture after-picture' : 'picture'}
           >
             {/* One side at a time, which a double-faced card can turn over:
-                first the side asked about. The full card shows its own
-                artist and copyright. */}
+                first the side asked about, and a flip card the way up it
+                was asked. The full card shows its own artist and
+                copyright. */}
             <CardPicture
               key={card.oracle_id}
               card={card}
               speaker
               openOnTurn
-              startOnBack={asked.back}
+              startOnBack={asked.back || asked.turned}
             />
             {/* Where the artwork lands after an answer: the side's art box */}
             {kind.shows === 'artwork' && <ArtTarget part={asked} />}

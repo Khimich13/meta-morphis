@@ -584,7 +584,9 @@ def test_a_new_frame_color_is_unsure_of_is_covered_by_its_gray_reading(
 ) -> None:
     asked: list[str] = []
 
-    def read_words(picture: bytes, area: Any, reading: str = "color") -> Any:
+    def read_words(
+        picture: bytes, area: Any, reading: str = "color", turned: bool = False
+    ) -> Any:
         asked.append(reading)
         # In color, words seen in the box's texture leave it unsure
         sure = 90 if reading == "gray" else 40
@@ -601,7 +603,9 @@ def test_a_new_frame_is_read_in_color_and_gray_an_old_one_smoothed_too(
 ) -> None:
     asked: list[str] = []
 
-    def read_words(picture: bytes, area: Any, reading: str = "color") -> Any:
+    def read_words(
+        picture: bytes, area: Any, reading: str = "color", turned: bool = False
+    ) -> Any:
         asked.append(reading)
         return _reading("Masticore", "deals")
 
@@ -624,7 +628,9 @@ def test_a_card_is_left_out_when_every_reading_gives_up(
     monkeypatch.setattr(
         name_in_text,
         "read_words",
-        lambda picture, area, reading="color": _reading("Masticore", confidence=40),
+        lambda picture, area, reading="color", turned=False: _reading(
+            "Masticore", confidence=40
+        ),
     )
     with pytest.raises(LeftOut) as left_out:
         name_in_text.name_in_text(_card(oracle_text="Masticore"), b"png")
@@ -658,7 +664,9 @@ def test_reminder_text_is_not_counted_among_the_words_to_read(
     monkeypatch.setattr(
         name_in_text,
         "read_words",
-        lambda picture, area, reading="color": _reading("Masticore", "deals"),
+        lambda picture, area, reading="color", turned=False: _reading(
+            "Masticore", "deals"
+        ),
     )
     # A printing without the reminder text has far fewer words
     reminder = "(If you discard this card, discard it into exile and so on.)"
@@ -679,7 +687,9 @@ def test_every_area_is_read_and_must_be_trusted(monkeypatch: MonkeyPatch) -> Non
     )
     sure = {"text": 90.0, "type line": 90.0}
 
-    def read_words(picture: bytes, area: Any, reading: str = "color") -> Any:
+    def read_words(
+        picture: bytes, area: Any, reading: str = "color", turned: bool = False
+    ) -> Any:
         if area == card_layout.LOW_TYPE_LINE:
             return _reading("Land", "Urza's", "Saga", confidence=sure["type line"])
         return _reading("Urza's", "Saga", "gains", confidence=sure["text"])
@@ -728,7 +738,9 @@ def test_a_planeswalkers_type_must_be_read_and_covered(
 ) -> None:
     shown = {"type": "Ral", "text": "Ral."}
 
-    def read_words(picture: bytes, area: Any, reading: str = "color") -> Any:
+    def read_words(
+        picture: bytes, area: Any, reading: str = "color", turned: bool = False
+    ) -> Any:
         return _two_lines(
             ["Legendary", "Planeswalker", shown["type"]],
             ["Put", "a", "counter", "on", shown["text"]],
@@ -752,7 +764,9 @@ def test_a_planeswalkers_type_line_is_read_alone_when_missed(
     type_line = ["Legendary", "Planeswalker", "Ral"]
     areas: list[Any] = []
 
-    def read_words(picture: bytes, area: Any, reading: str = "color") -> Any:
+    def read_words(
+        picture: bytes, area: Any, reading: str = "color", turned: bool = False
+    ) -> Any:
         areas.append(area)
         if area == (0.07, 0.552, 0.93, 0.627):
             return _two_lines(type_line, [])
@@ -783,12 +797,43 @@ def test_a_planeswalkers_type_is_covered_when_its_text_uses_it_too(
     monkeypatch.setattr(
         name_in_text,
         "read_words",
-        lambda picture, area, reading="color": _two_lines(
+        lambda picture, area, reading="color", turned=False: _two_lines(
             ["Legendary", "Planeswalker", "Jace"], ["Then", "Jace", "draws"]
         ),
     )
     boxes = name_in_text.name_in_text(jace, b"png", GAME_WORDS)
     assert boxes is not None and len(boxes) == 2
+
+
+def test_a_flipped_half_is_read_turned_around_and_its_boxes_turned_back(
+    monkeypatch: MonkeyPatch,
+) -> None:
+    whole = _card(
+        name="Initiate of Blood // Goka the Unjust",
+        layout="flip",
+        frame="2003",
+        card_faces=[
+            {"name": name, "type_line": "Creature", "oracle_text": text}
+            for name, text in (
+                ("Initiate of Blood", "Initiate of Blood deals"),
+                ("Goka the Unjust", "Goka deals"),
+            )
+        ],
+    )
+    asked: list[bool] = []
+
+    def read_words(
+        picture: bytes, area: Any, reading: str = "color", turned: bool = False
+    ) -> Any:
+        asked.append(turned)
+        return _reading("Goka", "the", "Unjust", "deals")
+
+    monkeypatch.setattr(name_in_text, "read_words", read_words)
+    flipped = card_layout.part_of(whole, 1)
+    [box] = name_in_text.name_in_text(flipped, b"png")
+    assert asked == [True, True]
+    # Read at the left, two thirds down: printed at the right, a third down
+    assert box[0] > 0.55 and 0.29 < box[1] < 0.31
 
 
 def test_both_parts_text_is_printed_text() -> None:
@@ -815,7 +860,9 @@ def test_an_old_frame_is_covered_wherever_any_reading_finds_the_name(
 ) -> None:
     asked: list[str] = []
 
-    def read_words(picture: bytes, area: Any, reading: str = "color") -> Any:
+    def read_words(
+        picture: bytes, area: Any, reading: str = "color", turned: bool = False
+    ) -> Any:
         asked.append(reading)
         # In color, sure of itself but missing the line with the name
         if reading == "color":
@@ -833,7 +880,9 @@ def test_an_old_frame_is_covered_wherever_any_reading_finds_the_name(
 def test_an_old_frame_is_covered_when_only_smoothing_reads_it_well(
     monkeypatch: MonkeyPatch,
 ) -> None:
-    def read_words(picture: bytes, area: Any, reading: str = "color") -> Any:
+    def read_words(
+        picture: bytes, area: Any, reading: str = "color", turned: bool = False
+    ) -> Any:
         sure = 90 if reading == "smooth" else 40
         return _reading("Masticore", "deals", confidence=sure)
 
@@ -846,7 +895,9 @@ def test_an_old_frame_is_covered_when_only_smoothing_reads_it_well(
 def test_an_old_frame_covers_what_an_unsure_reading_finds(
     monkeypatch: MonkeyPatch,
 ) -> None:
-    def read_words(picture: bytes, area: Any, reading: str = "color") -> Any:
+    def read_words(
+        picture: bytes, area: Any, reading: str = "color", turned: bool = False
+    ) -> Any:
         # Only color, unsure, sees the name a second time
         if reading == "color":
             return _reading("Masticore", "deals", "Masticore", confidence=50)
@@ -861,7 +912,9 @@ def test_an_old_frame_covers_what_an_unsure_reading_finds(
 def test_an_old_frame_is_left_out_when_a_reading_doubts_a_word_left_in_sight(
     monkeypatch: MonkeyPatch,
 ) -> None:
-    def read_words(picture: bytes, area: Any, reading: str = "color") -> Any:
+    def read_words(
+        picture: bytes, area: Any, reading: str = "color", turned: bool = False
+    ) -> Any:
         # Gray, unsure, reads the name run together, its box maybe short;
         # the others miss that line
         if reading == "gray":
@@ -878,7 +931,9 @@ def test_an_old_frame_is_left_out_when_a_reading_doubts_a_word_left_in_sight(
 def test_a_doubt_about_a_word_another_reading_covers_is_passed_over(
     monkeypatch: MonkeyPatch,
 ) -> None:
-    def read_words(picture: bytes, area: Any, reading: str = "color") -> Any:
+    def read_words(
+        picture: bytes, area: Any, reading: str = "color", turned: bool = False
+    ) -> Any:
         # Gray reads the name run together where the others read it right
         if reading == "gray":
             return _reading("Whenever", "Jackal,Pup", "is", confidence=40)
@@ -896,7 +951,9 @@ def test_an_old_frame_is_left_out_when_every_reading_is_unsure(
     monkeypatch.setattr(
         name_in_text,
         "read_words",
-        lambda picture, area, reading="color": _reading("Masticore", confidence=40),
+        lambda picture, area, reading="color", turned=False: _reading(
+            "Masticore", confidence=40
+        ),
     )
     card = _card(oracle_text="Masticore", frame="1993")
     with pytest.raises(LeftOut) as left_out:
@@ -949,7 +1006,9 @@ def _summon_card(name: str, **extra: Any) -> Card:
 def test_a_summon_type_line_is_covered_where_it_shows_the_name(
     monkeypatch: MonkeyPatch,
 ) -> None:
-    def read_words(picture: bytes, area: Any, reading: str = "color") -> Any:
+    def read_words(
+        picture: bytes, area: Any, reading: str = "color", turned: bool = False
+    ) -> Any:
         if area in card_layout.SUMMON_TYPE_LINES:
             # Only gray reads the type line
             return _reading("Summon", "Wolves") if reading == "gray" else _reading()
@@ -964,7 +1023,9 @@ def test_a_summon_type_line_is_covered_where_it_shows_the_name(
 def test_a_summon_type_line_with_another_type_covers_nothing(
     monkeypatch: MonkeyPatch,
 ) -> None:
-    def read_words(picture: bytes, area: Any, reading: str = "color") -> Any:
+    def read_words(
+        picture: bytes, area: Any, reading: str = "color", turned: bool = False
+    ) -> Any:
         if area in card_layout.SUMMON_TYPE_LINES:
             return _reading("Summon", "Giant")
         return _reading("Banding")
@@ -977,7 +1038,9 @@ def test_a_summon_type_line_with_another_type_covers_nothing(
 def test_a_card_is_left_out_when_summon_is_not_read_on_its_type_line(
     monkeypatch: MonkeyPatch,
 ) -> None:
-    def read_words(picture: bytes, area: Any, reading: str = "color") -> Any:
+    def read_words(
+        picture: bytes, area: Any, reading: str = "color", turned: bool = False
+    ) -> Any:
         if area in card_layout.SUMMON_TYPE_LINES:
             return _reading("Sitbecicetovel", "Hei")
         return _reading("Banding")
@@ -1005,7 +1068,9 @@ def _counting_reader(monkeypatch: MonkeyPatch) -> tuple[list[str], list[str]]:
         downloads.append(url)
         return b"png"
 
-    def read_words(picture: bytes, area: Any, reading: str = "color") -> Any:
+    def read_words(
+        picture: bytes, area: Any, reading: str = "color", turned: bool = False
+    ) -> Any:
         readings.append(reading)
         words = [Word("Masticore", 10.0, 20.0, 90.0, 40.0, ("1", "1", "1"))]
         return words, 91.5, (745, 1040)
