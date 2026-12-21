@@ -64,7 +64,7 @@ log = logging.getLogger(__name__)
 ReadText = Callable[[Card], list[list[float]] | None]
 
 # Raise it when the reading changes, so every printing is read again
-READER_VERSION = 14
+READER_VERSION = 15
 
 # Where the type starts on a "Summon" type line (see
 # card_layout.SUMMON_TYPE_LINES): "Summon", or "Creature" on
@@ -135,6 +135,12 @@ SAME_START = 0.01
 # Rings' flavor text is no piece of the name read badly. Next to a word
 # run together it may be: "Avatar of the Resoluteenters"
 JOINING_WORDS = frozenset({"the", "and"})
+# Everyday words joining a name's words, left in sight at either end of
+# a name printed in part (see side_by_side): "of" in "continent of Bala
+# Ged" tells nothing of Bane of Bala Ged
+EDGE_WORDS = frozenset(
+    {"a", "an", "and", "at", "by", "for", "from", "in", "of", "on", "the", "to"}
+)
 # Reminder text, in brackets
 REMINDER = re.compile(r"\([^)]*\)")
 
@@ -450,7 +456,9 @@ def find_name(
     says nothing of which card it is. Any other is
     covered: a place or a person, such as "Locthwain's" or "coastline" in
     a flavor text, gives the answer away. So is a card left out with more
-    than MAX_LIKE_NAME to cover.
+    than MAX_LIKE_NAME to cover. Words of the name side by side in its
+    order are covered as one, short ones and game words too, and count as
+    none of those (see side_by_side).
 
     A word of the card's own Oracle text, among `text_words`, normalized,
     is never the name read badly, unless it is a word or a piece of the
@@ -463,6 +471,7 @@ def find_name(
     """
     read = [normalize(word.text) for word in words]
     used: set[int] = set()
+    full_name_used: set[int] = set()
     boxes: list[list[float]] = []
     names = [name] if short in (None, name) else [name, short]
     for one_name in names:
@@ -478,19 +487,11 @@ def find_name(
             if used.intersection(span):
                 continue
             used.update(span)
-            lines: dict[tuple[str, str, str], list[float]] = {}
-            for i in span:
-                word = words[i]
-                box = lines.setdefault(
-                    word.line, [word.left, word.top, word.right, word.bottom]
-                )
-                box[:] = [
-                    min(box[0], word.left),
-                    min(box[1], word.top),
-                    max(box[2], word.right),
-                    max(box[3], word.bottom),
-                ]
-            boxes.extend(lines.values())
+            boxes.extend(line_boxes(words, span))
+        if one_name == name:
+            # Where the full name is printed: the short name may yet go on
+            # with more of the name (see side_by_side)
+            full_name_used = used.copy()
 
     every_name_word = {normalize(part) for part in name.split()}
     name_words = {part for part in every_name_word if len(part) >= 4}
@@ -511,6 +512,9 @@ def find_name(
     }
     if len(name.split()) == 1:
         plain = set()
+
+    # The name's words in order, short ones too
+    parts = [part for part in (normalize(part) for part in name.split()) if part]
 
     def of_the_text(text: str) -> bool:
         """A word of the Oracle text that isn't a word or a piece of the
@@ -541,9 +545,6 @@ def find_name(
         return read[i] in whole or any(
             edits(read[i], part) <= 2 for part in name_words if len(part) >= 5
         )
-
-    # The name's words in order, short ones too
-    parts = [part for part in (normalize(part) for part in name.split()) if part]
 
     def beside_name(i: int, step: int) -> bool:
         """The word beside the word at i, before or after it (step -1 or
@@ -580,6 +581,19 @@ def find_name(
                 return True
         return False
 
+    # Words of the name side by side, covered as one. Not when one of them
+    # may be beside the rest of the name read badly: "Green Mana a
+    # Battery", or "Zaffai, Thunder Collector" printed on Zaffai, Thunder
+    # Conductor. Covering the words would pass over that doubt and leave
+    # the rest in sight, so they are checked one by one below, as any other.
+    runs = [
+        span
+        for span in side_by_side(read, parts, full_name_used, game_words)
+        if not used.issuperset(span)
+        and not any(beside_name(i, -1) or beside_name(i, 1) for i in span)
+    ]
+    in_runs = {i for span in runs for i in span}
+
     like_name: list[Word] = []
     starts_like_name: list[Word] = []
     for i, text in enumerate(read):
@@ -601,11 +615,13 @@ def find_name(
             word = words[i]
             doubts.append((reason, [word.left, word.top, word.right, word.bottom]))
             continue
-        if like and all(part in plain for part in like):
+        if i in in_runs or like and all(part in plain for part in like):
             continue
         like_name.append(words[i])
         if not like:
             starts_like_name.append(words[i])
+    for span in runs:
+        boxes.extend(line_boxes(words, span))
     if len(like_name) > MAX_LIKE_NAME:
         listed = ", ".join(f"'{word.text}'" for word in like_name)
         raise LeftOut(f"too many words like it are left: {listed}")
@@ -617,6 +633,73 @@ def find_name(
     return boxes + [
         [word.left, word.top, word.right, word.bottom] for word in like_name
     ]
+
+
+def line_boxes(words: list[Word], span: range) -> list[list[float]]:
+    """Boxes in pixels, [left, top, right, bottom], around the words in
+    `span`: one per line they run over"""
+    lines: dict[tuple[str, str, str], list[float]] = {}
+    for i in span:
+        word = words[i]
+        box = lines.setdefault(
+            word.line, [word.left, word.top, word.right, word.bottom]
+        )
+        box[:] = [
+            min(box[0], word.left),
+            min(box[1], word.top),
+            max(box[2], word.right),
+            max(box[3], word.bottom),
+        ]
+    return list(lines.values())
+
+
+def side_by_side(
+    read: list[str], parts: list[str], used: set[int], game_words: frozenset[str]
+) -> list[range]:
+    """Where two or more words of the name, normalized as `parts`, stand
+    side by side in its order among the words `read`, outside those
+    `used`: "Bala Ged" in "The continent of Bala Ged" on Bane of Bala Ged,
+    or "Icingdeath, Frost" past the short name "Icingdeath" in "create
+    Icingdeath, Frost Tongue" on Icingdeath, Frost Tyrant.
+    The name printed in part, so all of it is covered: a word left there
+    alone would stay in sight when short, as "Ged", or a game word, as
+    "Warrior" in "Kyoshi Warriors". A word joining the name's words
+    (EDGE_WORDS) at either end isn't part of what is printed: "of" before
+    "Bala Ged", "the" before "white lotus". Nor is a run of game words
+    only, a type in the rules: "a Goblin Warrior creature token" on a
+    card named after it says no more than either word alone."""
+
+    def is_game_word(part: str) -> bool:
+        return part in game_words or part.endswith("s") and part[:-1] in game_words
+
+    found: list[range] = []
+    i = 0
+    while i < len(read):
+        # The longest run of the name's words starting at i
+        longest, start = 0, 0
+        for at in range(len(parts)):
+            length = 0
+            while (
+                at + length < len(parts)
+                and i + length < len(read)
+                and i + length not in used
+                and matches(read[i + length], parts[at + length])
+            ):
+                length += 1
+            if length > longest:
+                longest, start = length, at
+        if longest < 2:
+            i += 1
+            continue
+        run = list(zip(range(i, i + longest), parts[start : start + longest]))
+        while run and run[0][1] in EDGE_WORDS:
+            run.pop(0)
+        while run and run[-1][1] in EDGE_WORDS:
+            run.pop()
+        if len(run) >= 2 and not all(is_game_word(part) for _, part in run):
+            found.append(range(run[0][0], run[-1][0] + 1))
+        i += longest
+    return found
 
 
 def parse_tsv(

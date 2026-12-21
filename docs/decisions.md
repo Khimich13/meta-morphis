@@ -346,7 +346,11 @@ what has been done is in the commit history.
   up to three: a place or a person, like
   "Locthwain's" in a flavor text, gives the answer away. So is a word
   that only starts like one of the name's: "coastline" on Stormcarved
-  Coast. A word of the card's own Oracle text that is no word or piece of
+  Coast. Two or more words of the name side by side in its order are
+  covered together, short ones and subtypes too, which alone would stay:
+  "Bala Ged" on Bane of Bala Ged, "Kyoshi Warriors" on Kyoshi Warrior
+  Exemplars. Not subtypes only ("a Goblin Warrior token"), nor "of" or
+  "the" at either end. A word of the card's own Oracle text that is no word or piece of
   the name is plain text, never the name read badly: "can't" on Orim's
   Chant. A reading that leaves anything else like a word of the name -
   run together, broken at a line's end, or with a piece of the name next

@@ -291,6 +291,44 @@ def test_find_name_covers_any_other_word_of_the_name_standing_alone() -> None:
     ]
 
 
+def test_find_name_covers_words_of_the_name_side_by_side() -> None:
+    # A short word beside a word of the name: "Ged" alone would stay
+    words = _words("The continent of Bala Ged")
+    assert find_name(words, "Bane of Bala Ged", GAME_WORDS) == [
+        [170.0, 0.0, 250.0, 15.0]
+    ]
+    # A game word beside one, across two lines
+    words = _words("The Kyoshi", "Giants keep watch")
+    assert find_name(words, "Kyoshi Giant Guard", GAME_WORDS) == [
+        [40.0, 0.0, 100.0, 15.0],
+        [0.0, 20.0, 60.0, 35.0],
+    ]
+    # Going on from a legend's short name
+    words = _words("create Icingdeath, Frost Tongue")
+    boxes = find_name(words, "Icingdeath, Frost Tyrant", short="Icingdeath")
+    assert boxes == [[70.0, 0.0, 180.0, 15.0], [70.0, 0.0, 240.0, 15.0]]
+    # Out of the name's order, each is looked at alone
+    assert find_name(_words("Ged and Bala"), "Bane of Bala Ged", GAME_WORDS) == [
+        [80.0, 0.0, 120.0, 15.0]
+    ]
+
+
+def test_find_name_does_not_cover_words_side_by_side_beside_a_doubt() -> None:
+    # Covered, they would pass over the doubt and leave "Guarcl" in sight
+    doubts: list[name_in_text.Doubt] = []
+    words = _words("The Kyoshi Warrior Guarcl stood")
+    assert find_name(words, "Kyoshi Warrior Guard", GAME_WORDS, doubts=doubts) == []
+    assert [box for _, box in doubts] == [
+        [40.0, 0.0, 100.0, 15.0],
+        [110.0, 0.0, 180.0, 15.0],
+    ]
+
+
+def test_find_name_leaves_game_words_side_by_side_in_sight() -> None:
+    words = _words("Create a 1/1 Phyrexian Goblin creature token")
+    assert find_name(words, "Phyrexian Goblin Horde", GAME_WORDS) == []
+
+
 @pytest.mark.parametrize(
     "lines, name",
     [
@@ -306,6 +344,8 @@ def test_find_name_covers_any_other_word_of_the_name_standing_alone() -> None:
         (["When Goblin Mafr0n enters"], "Goblin Matron"),
         # ... or past a speck of the border read as a word
         (["a counter on Phyrexian", "a Devourer, where X is"], "Phyrexian Devourer"),
+        # Words of the name side by side, a speck before the rest of it
+        (["removed from Green Mana a", "Battery, add"], "Green Mana Battery"),
     ],
 )
 def test_find_name_gives_up_when_the_name_may_be_read_badly(
