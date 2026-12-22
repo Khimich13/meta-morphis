@@ -36,6 +36,25 @@ def oracle_id_of(raw: Any) -> str | None:
     return oracle_id if isinstance(oracle_id, str) else None
 
 
+@dataclass(frozen=True)
+class PrintedIn:
+    """A set a card was printed in, for the filter that picks cards by
+    set: one with cards of its own, not a promo or token set (see
+    SET_TYPES_LEFT_OUT in scryfall/bulk.py)"""
+
+    # Scryfall's code for it: "blb"
+    code: str
+    # "Bloomburrow"
+    name: str
+    # The day the card's earliest printing in it came out, e.g.
+    # "2024-08-02": a set's day is the one most of its cards have (see
+    # search_sets in export_search.py)
+    released_at: str
+    # An expansion or a core set (MAIN_SET_TYPES in scryfall/bulk.py):
+    # the filter offers these first
+    main: bool
+
+
 @dataclass
 class ImageSide:
     """One physical side of a card that has its own picture: two for a
@@ -75,6 +94,9 @@ class Card:
     # that card's printing in the same set. Set by read_cards and
     # read_every_card, which read the melded card's printings too.
     meld_back: MeldBack | None = None
+    # Every set it was printed in, sorted by code. Set by read_cards and
+    # read_every_card, as first_printed is.
+    printed_in: list[PrintedIn] = field(default_factory=list)
 
     @classmethod
     def from_raw(cls, raw: dict[str, Any]) -> "Card":

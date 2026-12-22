@@ -77,6 +77,32 @@ KNOWN_VALUES: dict[str, set[str]] = {
         "waxingandwaningmoondfc",
     },
     "border_color": {"black", "borderless", "gold", "silver", "white", "yellow"},
+    # Each set's kind: the filter that picks cards by set leaves some out
+    # (SET_TYPES_LEFT_OUT in bulk.py), so a new one must be sorted there
+    "set_type": {
+        "archenemy",
+        "arsenal",
+        "box",
+        "commander",
+        "core",
+        "draft_innovation",
+        "duel_deck",
+        "eternal",
+        "expansion",
+        "from_the_vault",
+        "funny",
+        "masterpiece",
+        "masters",
+        "memorabilia",
+        "minigame",
+        "planechase",
+        "premium_deck",
+        "promo",
+        "spellbook",
+        "starter",
+        "token",
+        "vanguard",
+    },
 }
 
 # The words the code looks for on type lines. Only checked to be still

@@ -1,7 +1,7 @@
 // The shape of web/public/data/search.json: a short row for every card in
 // data/cards/, for adding cards to the player's lists: the names entered
 // are found in it (see customLists.ts), and filters pick cards by what it
-// holds (see filters.ts). The card list also takes from it what it sorts
+// holds (see filters.ts), with the sets it names for the filter by set. The card list also takes from it what it sorts
 // a big list by (see loadedCards.ts).
 // Mirrors SearchFile and SearchRow in meta_morphis/export_search.py:
 // change them together. tests/test_web_shapes.py fails when their fields
@@ -29,15 +29,28 @@ export type SearchRow = [
    * "Esper Origins // Summon: Esper Maduin" for the app's Esper Origins //
    * Esper Maduin, "Bahamut" for Summon: Bahamut. Empty for almost every card. */
   also_named: string[],
+  /** The code of each set it was printed in (see SearchSet), sorted: not
+   * promo or token sets, and paper printings only */
+  printed_in: string[],
 ];
 
+/** A set the filter by set offers: one that some card was printed in */
+export interface SearchSet {
+  /** Scryfall's code for it, as a row's printed_in has it: "blb" */
+  code: string;
+  /** "Bloomburrow" */
+  name: string;
+}
+
 export interface SearchFile {
+  /** The expansions and core sets first, then the others, each newest first */
+  sets: SearchSet[];
   /** Sorted by name */
   cards: SearchRow[];
 }
 
 /**
- * Loads the search file, 1.5 MB as the server sends it compressed. Not
+ * Loads the search file, 1.8 MB as the server sends it compressed. Not
  * kept in memory once used: it changes every day, and a lesson has no
  * need of it. Fails offline if it was never loaded.
  */

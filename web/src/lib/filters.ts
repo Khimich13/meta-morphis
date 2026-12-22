@@ -1,5 +1,6 @@
 // Filters: cards picked by what they are - their colors, types, the
-// other words of their type line and mana value - and the formats they are legal in, by the rows of the search
+// other words of their type line and mana value - the formats they are
+// legal in and the sets they were printed in, by the rows of the search
 // file (see search.ts). A format's most played cards are
 // its meta lists' (see metaLists.ts).
 // A list's edit screen adds every card they match to the list,
@@ -11,7 +12,7 @@
 // No React and no browser storage in here, so it can be tested alone.
 
 import { formatLabel } from './cards';
-import { type SearchRow } from './search';
+import { type SearchRow, type SearchSet } from './search';
 
 /** The colors as the search file writes them, and C for colorless */
 export const COLORS = ['W', 'U', 'B', 'R', 'G', 'C'] as const;
@@ -412,18 +413,85 @@ export function typeLineWords(line: readonly TypeLineWord[]): string {
   return line.map(({ word }) => word).join(' ');
 }
 
+/**
+ * The sets a list takes: a card shows when it was printed in any of
+ * them, reprints too, as on Scryfall - or none is chosen. Each with its
+ * name, for the list's name (see describe).
+ */
+export interface SetChoice {
+  /** In the order the search file has them, the regular sets first (see toggleSet) */
+  sets: SearchSet[];
+}
+
+/**
+ * The sets after the player taps one: put in, or taken out if it was
+ * there. Kept in the order of `all`, the search file's, so the same choice is
+ * named the same way whatever order it was tapped in.
+ */
+export function toggleSet(
+  all: readonly SearchSet[],
+  chosen: readonly SearchSet[],
+  tapped: SearchSet,
+): SearchSet[] {
+  const isChosen = (set: SearchSet) => chosen.some(({ code }) => code === set.code);
+  return all.filter((set) => (set.code === tapped.code) !== isChosen(set));
+}
+
+/**
+ * The sets to show as the player types in the dropdown's box, in the
+ * order of `all`: those with a word of their name that starts with what
+ * is typed, whatever its case - "dusk" and "house of" find Duskmourn:
+ * House of Horror, "comm" every Commander set - and those whose code
+ * does, as "blb" finds Bloomburrow. All of them while the box is empty.
+ */
+export function findSets(all: readonly SearchSet[], typed: string): SearchSet[] {
+  const start = typed.trim().toLowerCase();
+  if (start === '') return [...all];
+  return all.filter(
+    ({ code, name }) => code.startsWith(start) || ` ${name.toLowerCase()}`.includes(` ${start}`),
+  );
+}
+
+/**
+ * How many cards each set has that pass the other filters, by code: what
+ * it would add to the list. The sets chosen don't count: each is another
+ * set the cards may come from ("or"). A set with none is left out.
+ */
+export function setCounts(rows: readonly SearchRow[], filters: Filters): Map<string, number> {
+  const others = { ...filters, sets: [] };
+  const counts = new Map<string, number>();
+  for (const row of rows) {
+    if (!matches(row, others)) continue;
+    for (const code of row[10]) counts.set(code, (counts.get(code) ?? 0) + 1);
+  }
+  return counts;
+}
+
+/** A set as its dropdown's row shows it: "Bloomburrow (BLB)", its code as printed on its cards */
+export function setLabel({ code, name }: SearchSet): string {
+  return `${name} (${code.toUpperCase()})`;
+}
+
+/**
+ * The sets chosen, as their dropdown shows them: "Bloomburrow or
+ * Foundations", or "Any" when there are none
+ */
+export function setsSummary(sets: readonly SearchSet[]): string {
+  return sets.length === 0 ? 'Any' : joinOr(sets.map(({ name }) => name));
+}
+
 /** The mana values to choose from: the last stands for itself or more */
 export const MANA_VALUES = [0, 1, 2, 3, 4, 5, 6, 7];
 const MOST = MANA_VALUES[MANA_VALUES.length - 1];
 
 /**
- * What filters pick. For formats and mana values, a card shows when it
- * has any of those chosen; none chosen lets every card through. A card
+ * What filters pick. For formats, sets and mana values, a card shows
+ * when it has any of those chosen; none chosen lets every card through. A card
  * with a format left out never shows. A card fits the colors, the types
  * and the type lines when it fits any one of their fields (see
  * ColorChoice, TypeChoice and TypeLineChoice).
  */
-export interface Filters extends FormatChoice, ColorChoice, TypeChoice, TypeLineChoice {
+export interface Filters extends FormatChoice, SetChoice, ColorChoice, TypeChoice, TypeLineChoice {
   /** MOST is that or more */
   manaValues: number[];
 }
@@ -433,6 +501,7 @@ export function newFilters(format: string | null): Filters {
   return {
     formats: format === null ? [] : [format],
     formatsLeftOut: [],
+    sets: [],
     colorFields: [ANY_COLOR],
     typeFields: [ANY_TYPE],
     typeLines: [[]],
@@ -442,11 +511,12 @@ export function newFilters(format: string | null): Filters {
 
 /** Whether a row of the search file passes the filters */
 export function matches(row: SearchRow, filters: Filters): boolean {
-  const [, , colors, manaValue, typeLine, legalIn] = row;
+  const [, , colors, manaValue, typeLine, legalIn, , , , , printedIn] = row;
   const legal = (format: string) => legalIn.includes(format);
   return (
     anyOf(filters.formats, legal) &&
     !filters.formatsLeftOut.some(legal) &&
+    anyOf(filters.sets, ({ code }) => printedIn.includes(code)) &&
     hasColors(colors, filters.colorFields) &&
     hasTypes(typeLine, filters.typeFields) &&
     hasTypeLine(typeLine, filters.typeLines) &&
@@ -525,8 +595,8 @@ const TYPE_PLURALS: Record<CardType, string> = {
  * one more of those that matter least: which formats the cards aren't
  * legal in, their mana values, the colors and types left out ("nonblue,
  * noncreature"), the formats they are legal in, their colors, their
- * types, and last the type lines, the closest to what a list of
- * legendary Elves is about
+ * types, their sets, and last the type lines, the closest to what a list
+ * of legendary Elves is about
  */
 const LESS_DETAIL: ((filters: Filters) => Filters)[] = [
   (filters) => ({ ...filters, formatsLeftOut: [] }),
@@ -545,6 +615,7 @@ const LESS_DETAIL: ((filters: Filters) => Filters)[] = [
   (filters) => ({ ...filters, formats: [] }),
   (filters) => ({ ...filters, colorFields: [ANY_COLOR] }),
   (filters) => ({ ...filters, typeFields: [ANY_TYPE] }),
+  (filters) => ({ ...filters, sets: [] }),
   (filters) => ({ ...filters, typeLines: [[]] }),
 ];
 
@@ -569,7 +640,8 @@ function leftOutDropped<F>(
  * player leaves its name empty: "Pauper-legal blue instants", "Pioneer-legal
  * red or green creatures", "Legendary Elf or Goblin creatures",
  * "Modern- or Pauper-legal lands", "Modern-legal cards not legal in
- * Standard", "Every card, mana value 0, 1 or 2".
+ * Standard", "Red creatures from Bloomburrow", "Every card, mana value
+ * 0, 1 or 2".
  *
  * No longer than `room` letters (a list's name has MAX_NAME_LENGTH in
  * customLists.ts), and never cut off with "…": a name too long says
@@ -594,8 +666,10 @@ export function describe(filters: Filters, room = Infinity): string {
 
 /** describe's name with every detail of the filters, its mana values after `manaValue` */
 function nameOf(filters: Filters, manaValue: string): string {
-  const { formats, formatsLeftOut, manaValues } = filters;
+  const { formats, formatsLeftOut, sets, manaValues } = filters;
   let name = cardWords(filters);
+  // Not "every card" then: "Cards from Bloomburrow"
+  if (sets.length > 0) name += ` from ${joinOr(sets.map((set) => set.name))}`;
   if (formats.length > 0) {
     // "Modern- or Pauper-legal": each but the last keeps its hyphen
     const last = formats.length - 1;

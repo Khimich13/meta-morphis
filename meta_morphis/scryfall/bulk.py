@@ -23,7 +23,7 @@ from typing import Any
 import requests
 
 from meta_morphis import config
-from meta_morphis.models.card import Card, oracle_id_of
+from meta_morphis.models.card import Card, PrintedIn, oracle_id_of
 from meta_morphis.models.meta import MetaEntry
 from meta_morphis.utils.http import RequestUnavailable
 from meta_morphis.utils.text import card_count, normalize_name
@@ -49,6 +49,17 @@ STICKER_SHEET = "Stickers"
 # scheme, a Vanguard. Scryfall marks a new set's cards legal on its
 # release day, so a card previewed before then waits until that day.
 IN_A_FORMAT = {"legal", "restricted", "banned"}
+
+# The kinds of set (Scryfall's set_type) whose printings say nothing of
+# which sets a card is in, so the filter that picks cards by set leaves
+# them out: promos (prerelease, store, judge promos...), tokens,
+# memorabilia (gold-bordered World Championship decks, oversized cards),
+# minigames and Vanguard. A new kind is reported by known_values.py.
+SET_TYPES_LEFT_OUT = {"promo", "token", "memorabilia", "minigame", "vanguard"}
+# The regular sets, which the filter by set offers before the others
+# (Commander decks, Masters reprints, Secret Lair...): the expansions,
+# and the core sets, Foundations and Magic 2010 to Core Set 2021
+MAIN_SET_TYPES = {"expansion", "core"}
 
 # How a name on a list matched a card: its full name ("Fire // Ice"),
 # its front face (a decklist may name a double-faced card by its front),
@@ -220,6 +231,7 @@ def read_cards(path: Path, names: Iterable[str]) -> dict[str, Card]:
             card = Card.from_raw(chosen)
             # Every printing of it was kept: the same day read_every_card finds
             card.first_printed = _first_printed(printings[oracle_id])
+            card.printed_in = _printed_in(printings[oracle_id])
             card.meld_back = meld_back(chosen, meld_results)
             shown[oracle_id] = card
         cards[key] = shown[oracle_id]
@@ -268,6 +280,7 @@ def read_every_card(path: Path) -> dict[str, Card]:
     # The id of each card's chosen printing, and the card it stands for
     chosen: dict[str, str] = {}
     first_printed: dict[str, str | None] = {}
+    printed_in: dict[str, list[PrintedIn]] = {}
     no_printing = 0
     for oracle_id, its_printings in printings.items():
         if oracle_id not in in_formats:
@@ -278,6 +291,7 @@ def read_every_card(path: Path) -> dict[str, Card]:
             continue
         chosen[printing["id"]] = oracle_id
         first_printed[oracle_id] = _first_printed(its_printings)
+        printed_in[oracle_id] = _printed_in(its_printings)
     in_no_format = len(printings.keys() - in_formats)
     log.info(
         f"Found {card_count(len(chosen))} in Scryfall's data, leaving out "
@@ -295,6 +309,7 @@ def read_every_card(path: Path) -> dict[str, Card]:
             if card:
                 oracle_id = chosen[printing["id"]]
                 card.first_printed = first_printed[oracle_id]
+                card.printed_in = printed_in[oracle_id]
                 card.meld_back = meld_back(printing, meld_results)
                 cards[oracle_id] = card
     return cards
@@ -317,6 +332,33 @@ def _first_printed(printings: Iterable[dict[str, Any]]) -> str | None:
     the earliest."""
     days = (printing.get("released_at") for printing in printings)
     return min((day for day in days if isinstance(day, str) and day), default=None)
+
+
+def _printed_in(printings: Iterable[dict[str, Any]]) -> list[PrintedIn]:
+    """The sets of a card's printings, sorted by code, but those of
+    SET_TYPES_LEFT_OUT: each with the day of the card's earliest printing
+    in it. A printing without a set's code, name or day is passed over."""
+    found: dict[str, PrintedIn] = {}
+    for printing in printings:
+        if printing.get("set_type") in SET_TYPES_LEFT_OUT:
+            continue
+        code = printing.get("set")
+        name = printing.get("set_name")
+        day = printing.get("released_at")
+        if not (
+            isinstance(code, str)
+            and code
+            and isinstance(name, str)
+            and name
+            and isinstance(day, str)
+            and day
+        ):
+            continue
+        before = found.get(code)
+        if before is None or day < before.released_at:
+            main = printing.get("set_type") in MAIN_SET_TYPES
+            found[code] = PrintedIn(code, name, day, main)
+    return [found[code] for code in sorted(found)]
 
 
 def read_edhrec_ranks(path: Path, format_name: str, limit: int) -> list[MetaEntry]:

@@ -13,7 +13,7 @@ import { type SearchRow } from './search';
 
 /** A row of the search file with a name and an EDHREC rank, null for none */
 function row(name: string, rank: number | null, alsoNamed: string[] = []): SearchRow {
-  return [name, name, '', 1, 'Instant', ['modern'], null, rank, {}, alsoNamed];
+  return [name, name, '', 1, 'Instant', ['modern'], null, rank, {}, alsoNamed, []];
 }
 
 // In name order, as the search file has them

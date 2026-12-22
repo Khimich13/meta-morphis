@@ -715,7 +715,8 @@ def main() -> int:
             # the search file can be loaded from them
             try:
                 search = build_search(
-                    card for in_file in files.values() for card in in_file
+                    (card for in_file in files.values() for card in in_file),
+                    every_card,
                 )
                 write_search(search, config.EXPORT_DIR)
             except Exception:

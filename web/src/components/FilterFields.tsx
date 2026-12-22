@@ -8,8 +8,9 @@ import {
   manaValueLabel,
   manaValuesSummary,
 } from '../lib/filters';
-import { type SearchRow } from '../lib/search';
+import { type SearchRow, type SearchSet } from '../lib/search';
 import { PickSome } from './Dropdown';
+import SetField from './SetField';
 import { ColorFields, FormatToggles, TypeFields } from './Toggles';
 import TypeLineFields from './TypeLineFields';
 import './FilterFields.css';
@@ -25,9 +26,11 @@ export interface MatchCount {
 interface FilterFieldsProps {
   /** The formats filters can take cards from */
   formats: string[];
+  /** Every set some card was printed in, the regular ones first; null while the search file loads */
+  sets: SearchSet[] | null;
   /** Every word of the type lines but the card types, the most cards first; null while the search file loads */
   typeLineWords: TypeLineWord[] | null;
-  /** The search file's rows, where the type line fields count their words; null while it loads */
+  /** The search file's rows, where the sets and type line fields count their cards; null while it loads */
   rows: SearchRow[] | null;
   filters: Filters;
   onChange: (filters: Filters) => void;
@@ -36,6 +39,7 @@ interface FilterFieldsProps {
 
 export default function FilterFields({
   formats,
+  sets,
   typeLineWords,
   rows,
   filters,
@@ -48,6 +52,13 @@ export default function FilterFields({
         formats={formats}
         choice={filters}
         onChange={(chosen) => onChange({ ...filters, ...chosen })}
+      />
+
+      <SetField
+        all={sets}
+        rows={rows}
+        filters={filters}
+        onChange={(chosen) => onChange({ ...filters, sets: chosen })}
       />
 
       <ColorFields choice={filters} onChange={(colors) => onChange({ ...filters, ...colors })} />

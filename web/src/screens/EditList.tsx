@@ -24,7 +24,13 @@ import { describe, newFilters, typeLineWordsOf } from '../lib/filters';
 import { CARD_LIST_PAGE, type LoadedCards, useCards } from '../lib/loadedCards';
 import { nameIndex } from '../lib/nameSuggestions';
 import { type Progress } from '../lib/progress';
-import { loadSearchFile, type SearchRow, sortFieldsOf } from '../lib/search';
+import {
+  loadSearchFile,
+  type SearchFile,
+  type SearchRow,
+  type SearchSet,
+  sortFieldsOf,
+} from '../lib/search';
 import { type CardSort, FIRST_OWN_SORT, OWN_SORTS, sortBy } from '../lib/sortCards';
 import CardList from './CardList';
 import './EditList.css';
@@ -113,7 +119,7 @@ export default function EditList({
   const [text, setText] = useState('');
   const [filters, setFilters] = useState(() => newFilters(null));
 
-  // The search file: every card's name and what the filters look at
+  // The search file: every card's name and what the filters look at, and the sets
   const search = useSearchRows();
   const byName = useMemo(
     () => (search.rows === null ? null : rowsByName(search.rows)),
@@ -277,6 +283,7 @@ export default function EditList({
 
       <FilterFields
         formats={formats}
+        sets={search.sets}
         typeLineWords={typeLineWords}
         rows={search.rows}
         filters={filters}
@@ -312,18 +319,23 @@ export default function EditList({
 
 /**
  * The search file's rows, for the names entered to be found in and the
- * filters to match in: loaded as the screen opens, and kept while it is open
+ * filters to match in, and its sets, for the filter by set: loaded as the
+ * screen opens, and kept while it is open
  */
-function useSearchRows(): { rows: SearchRow[] | null; failed: boolean } {
-  const [rows, setRows] = useState<SearchRow[] | null>(null);
+function useSearchRows(): {
+  rows: SearchRow[] | null;
+  sets: SearchSet[] | null;
+  failed: boolean;
+} {
+  const [file, setFile] = useState<SearchFile | null>(null);
   const [failed, setFailed] = useState(false);
   // Runs once
   useEffect(() => {
     // Not after the screen has closed
     let closed = false;
     loadSearchFile()
-      .then((file) => {
-        if (!closed) setRows(file.cards);
+      .then((loaded) => {
+        if (!closed) setFile(loaded);
       })
       .catch(() => {
         if (!closed) setFailed(true);
@@ -332,7 +344,7 @@ function useSearchRows(): { rows: SearchRow[] | null; failed: boolean } {
       closed = true;
     };
   }, []);
-  return { rows, failed };
+  return { rows: file?.cards ?? null, sets: file?.sets ?? null, failed };
 }
 
 /**

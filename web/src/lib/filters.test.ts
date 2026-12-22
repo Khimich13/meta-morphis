@@ -9,6 +9,7 @@ import {
   cycleType,
   describe,
   type Filters,
+  findSets,
   findTypeLineWords,
   formatsSummary,
   manaValuesSummary,
@@ -16,7 +17,11 @@ import {
   matches,
   matchingIds,
   newFilters,
+  setCounts,
+  setLabel,
+  setsSummary,
   toggle,
+  toggleSet,
   toggleTypeLineWord,
   type TypeLineWord,
   typeLineWordCounts,
@@ -26,7 +31,7 @@ import {
   TYPES,
   typesSummary,
 } from './filters';
-import { type SearchRow } from './search';
+import { type SearchRow, type SearchSet } from './search';
 
 /** A row of the search file, with what a test doesn't set left plain */
 function row(
@@ -36,14 +41,16 @@ function row(
     manaValue = 1,
     typeLine = 'Instant',
     legalIn = ['pauper', 'modern'],
+    printedIn = [],
   }: {
     colors?: string;
     manaValue?: number;
     typeLine?: string;
     legalIn?: string[];
+    printedIn?: string[];
   } = {},
 ): SearchRow {
-  return [name, name, colors, manaValue, typeLine, legalIn, null, null, {}, []];
+  return [name, name, colors, manaValue, typeLine, legalIn, null, null, {}, [], printedIn];
 }
 
 /** Every card, with the filters given and none of the others */
@@ -296,6 +303,80 @@ test('every match is added, in the order given, and the count is of them all', (
   expect(matchCount(rows, colors('U'))).toBe(0);
 });
 
+// In the search file's order
+const FDN: SearchSet = { code: 'fdn', name: 'Foundations' };
+const DSK: SearchSet = { code: 'dsk', name: 'Duskmourn: House of Horror' };
+const BLB: SearchSet = { code: 'blb', name: 'Bloomburrow' };
+const BLC: SearchSet = { code: 'blc', name: 'Bloomburrow Commander' };
+const SETS = [FDN, DSK, BLB, BLC];
+
+test('a card shows when it was printed in any chosen set', () => {
+  const card = row('Lightning Bolt', { printedIn: ['blb', 'm10'] });
+  expect(matches(card, only({ sets: [BLB] }))).toBe(true);
+  expect(matches(card, only({ sets: [FDN, BLB] }))).toBe(true);
+  expect(matches(card, only({ sets: [FDN] }))).toBe(false);
+  expect(matches(row('Opt'), only({ sets: [FDN] }))).toBe(false);
+});
+
+test("a set tapped is chosen, or no longer chosen, kept in the search file's order", () => {
+  expect(toggleSet(SETS, [BLB], FDN)).toEqual([FDN, BLB]);
+  expect(toggleSet(SETS, [FDN, BLB], FDN)).toEqual([BLB]);
+});
+
+test('a set is found by a word of its name or by its code', () => {
+  const found = (typed: string) => findSets(SETS, typed).map(({ code }) => code);
+  expect(found('')).toEqual(['fdn', 'dsk', 'blb', 'blc']);
+  expect(found('BLOOM')).toEqual(['blb', 'blc']);
+  expect(found('house of')).toEqual(['dsk']);
+  expect(found('comm')).toEqual(['blc']);
+  expect(found('blb')).toEqual(['blb']);
+  // Not inside a word
+  expect(found('burrow')).toEqual([]);
+});
+
+test('each set counts its cards that pass the other filters, whatever sets are chosen', () => {
+  const rows = [
+    row('Lightning Bolt', { colors: 'R', printedIn: ['blb', 'fdn'] }),
+    row('Shock', { colors: 'R', printedIn: ['fdn'] }),
+    row('Opt', { colors: 'U', printedIn: ['fdn'] }),
+  ];
+  const counts = setCounts(rows, { ...colors('R'), sets: [BLB] });
+  expect([...counts]).toEqual([
+    ['blb', 1],
+    ['fdn', 2],
+  ]);
+});
+
+test("a set's row shows its code as printed on its cards", () => {
+  expect(setLabel(BLB)).toBe('Bloomburrow (BLB)');
+});
+
+test('the set dropdown sums up the sets chosen', () => {
+  expect(setsSummary([])).toBe('Any');
+  expect(setsSummary([FDN, BLB])).toBe('Foundations or Bloomburrow');
+});
+
+test('a list of sets is named after them last', () => {
+  expect(describe(only({ sets: [BLB] }))).toBe('Cards from Bloomburrow');
+  expect(describe({ ...colors('R'), ...types('creature'), sets: [FDN, BLB] })).toBe(
+    'Red creatures from Foundations or Bloomburrow',
+  );
+  expect(describe(only({ formats: ['modern'], formatsLeftOut: ['standard'], sets: [BLB] }))).toBe(
+    'Modern-legal cards from Bloomburrow not legal in Standard',
+  );
+  // Too long, the sets are left out after the types, before the type lines
+  const elves = {
+    ...colors('G'),
+    ...types('creature'),
+    typeLines: [[{ word: 'Elf', supertype: false }]],
+    sets: [DSK],
+  };
+  expect(describe(elves)).toBe('Green Elf Creatures from Duskmourn: House of Horror');
+  expect(describe(elves, 45)).toBe('Elf Creatures from Duskmourn: House of Horror');
+  expect(describe(elves, 41)).toBe('Elf cards from Duskmourn: House of Horror');
+  expect(describe(elves, 40)).toBe('Elf cards');
+});
+
 test('a list is named after its filters', () => {
   expect(
     describe({ ...newFilters('pauper'), colorFields: [field('U')], ...types('instant') }),
@@ -304,6 +385,7 @@ test('a list is named after its filters', () => {
     describe({
       formats: ['pioneer'],
       formatsLeftOut: [],
+      sets: [],
       colorFields: [field('W'), field('U'), field('B')],
       ...types('creature', 'sorcery'),
       typeLines: [[]],
@@ -374,6 +456,7 @@ test('a name too long for its room leaves out the details that matter least', ()
   const many = {
     formats: ['modern', 'pioneer', 'pauper'],
     formatsLeftOut: [],
+    sets: [],
     colorFields: [field('W', 'R'), field('U', 'R'), field('B', 'R')],
     ...types(typeField('creature', 'land'), typeField('sorcery', 'land')),
     typeLines: [[]],

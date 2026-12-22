@@ -11,6 +11,7 @@ import pytest
 import requests
 from pytest import MonkeyPatch
 
+from meta_morphis.models.card import PrintedIn
 from meta_morphis.models.meta import MetaEntry
 from meta_morphis.scryfall import bulk
 from meta_morphis.scryfall.bulk import (
@@ -420,6 +421,49 @@ def test_a_named_card_has_the_day_of_its_first_printing_too(tmp_path: Path) -> N
         "ponder": "2007-10-01",
         "mystery": None,
     }
+
+
+def _printings_in_sets() -> list[dict[str, Any]]:
+    """Printings of Lightning Bolt, as the tests of the sets it was printed
+    in read"""
+
+    def bolt(code: str, name: str, day: str, set_type: str) -> dict[str, Any]:
+        return _printing(
+            "Lightning Bolt",
+            "bolt",
+            id=f"bolt-{code}-{day}",
+            set=code,
+            set_name=name,
+            set_type=set_type,
+            released_at=day,
+        )
+
+    return [
+        bolt("m10", "Magic 2010", "2009-07-17", "core"),
+        # Again in the same set, later: the set keeps the first one's day
+        bolt("m10", "Magic 2010", "2010-01-01", "core"),
+        bolt("2xm", "Double Masters", "2020-08-07", "masters"),
+        # A promo set says nothing of which sets the card is in
+        bolt("pm10", "Magic 2010 Promos", "2009-07-17", "promo"),
+    ]
+
+
+# Sorted by code
+BOLT_PRINTED_IN = [
+    PrintedIn("2xm", "Double Masters", "2020-08-07", main=False),
+    PrintedIn("m10", "Magic 2010", "2009-07-17", main=True),
+]
+
+
+def test_every_card_has_the_sets_it_was_printed_in(tmp_path: Path) -> None:
+    path = _bulk_file(tmp_path / "cards.jsonl.gz", _printings_in_sets())
+    assert read_every_card(path)["bolt"].printed_in == BOLT_PRINTED_IN
+
+
+def test_a_named_card_has_the_sets_it_was_printed_in_too(tmp_path: Path) -> None:
+    path = _bulk_file(tmp_path / "cards.jsonl.gz", _printings_in_sets())
+    cards = read_cards(path, ["Lightning Bolt"])
+    assert cards["lightning bolt"].printed_in == BOLT_PRINTED_IN
 
 
 def test_a_card_that_melds_gets_half_the_melded_card_as_its_back(

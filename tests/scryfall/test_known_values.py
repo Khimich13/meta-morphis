@@ -1,7 +1,7 @@
 from typing import Any
 
 from meta_morphis import card_layout, export_card
-from meta_morphis.scryfall.bulk import NOT_CARDS
+from meta_morphis.scryfall.bulk import NOT_CARDS, SET_TYPES_LEFT_OUT
 from meta_morphis.scryfall.known_values import (
     KNOWN_VALUES,
     TYPE_WORDS,
@@ -28,7 +28,7 @@ def _every_known_value() -> list[dict[str, Any]]:
         _printing(frame_effects=sorted(KNOWN_VALUES["frame_effects"])),
         *(
             _printing(**{field: value})
-            for field in ("layout", "frame", "border_color")
+            for field in ("layout", "frame", "border_color", "set_type")
             for value in KNOWN_VALUES[field]
         ),
     ]
@@ -103,3 +103,4 @@ def test_the_values_the_code_decides_by_are_known() -> None:
     effects = card_layout.LEFT_ICON_BACKS | card_layout.NAME_AFTER_ICON.keys()
     assert effects <= KNOWN_VALUES["frame_effects"]
     assert set(export_card.MAIN_TYPES) <= TYPE_WORDS
+    assert SET_TYPES_LEFT_OUT <= KNOWN_VALUES["set_type"]
