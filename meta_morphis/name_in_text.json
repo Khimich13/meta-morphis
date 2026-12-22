@@ -15593,6 +15593,12 @@
       ]
     ]
   },
+  "0d94c1d6-1b61-4b3e-9b15-f7a35154c5ac": {
+    "name": "Palace Jailer",
+    "picture": "https://cards.scryfall.io/png/front/0/d/0d94c1d6-1b61-4b3e-9b15-f7a35154c5ac.png?1797736560",
+    "reader": 17,
+    "boxes": []
+  },
   "0d95d1f3-7ec1-4279-ade7-3f339f2f33da": {
     "name": "Goblin Ruinblaster",
     "picture": "https://cards.scryfall.io/png/front/0/d/0d95d1f3-7ec1-4279-ade7-3f339f2f33da.png?1783942144",
@@ -50484,7 +50490,7 @@
   },
   "2c695df6-6bf2-4e6b-8500-e3116137ca27": {
     "name": "Jacked Rabbit",
-    "picture": "https://cards.scryfall.io/png/front/2/c/2c695df6-6bf2-4e6b-8500-e3116137ca27.png?1796744445",
+    "picture": "https://cards.scryfall.io/png/front/2/c/2c695df6-6bf2-4e6b-8500-e3116137ca27.png?1797747317",
     "reader": 17,
     "boxes": [
       [
@@ -50516,7 +50522,7 @@
   },
   "2c723fc9-d5c9-4126-a9a6-f80c247a4b6b": {
     "name": "Baloth Prime",
-    "picture": "https://cards.scryfall.io/png/front/2/c/2c723fc9-d5c9-4126-a9a6-f80c247a4b6b.png?1796744454",
+    "picture": "https://cards.scryfall.io/png/front/2/c/2c723fc9-d5c9-4126-a9a6-f80c247a4b6b.png?1797747331",
     "reader": 17,
     "boxes": []
   },
@@ -158817,7 +158823,7 @@
   },
   "8ca58965-1dfa-40ac-b6c8-f957167ff066": {
     "name": "Hero of Bladehold",
-    "picture": "https://cards.scryfall.io/png/front/8/c/8ca58965-1dfa-40ac-b6c8-f957167ff066.png?1792505964",
+    "picture": "https://cards.scryfall.io/png/front/8/c/8ca58965-1dfa-40ac-b6c8-f957167ff066.png?1797747337",
     "reader": 17,
     "boxes": []
   },
@@ -229079,6 +229085,12 @@
     "reader": 17,
     "boxes": []
   },
+  "c9ef569e-91e7-45f5-83b0-5a820242c628": {
+    "name": "Apprentice Wizard",
+    "picture": "https://cards.scryfall.io/png/front/c/9/c9ef569e-91e7-45f5-83b0-5a820242c628.png?1783947862",
+    "reader": 17,
+    "boxes": []
+  },
   "c9f30b7a-75bb-44e6-b1a2-726df1b5b1f3": {
     "name": "Leonin Den-Guard",
     "picture": "https://cards.scryfall.io/png/front/c/9/c9f30b7a-75bb-44e6-b1a2-726df1b5b1f3.png?1783944561",
@@ -243981,6 +243993,19 @@
         0.6326,
         0.1399,
         0.0339
+      ]
+    ]
+  },
+  "d618f5d6-8133-4c3a-a558-04be1c3854b2": {
+    "name": "Soul Warden",
+    "picture": "https://cards.scryfall.io/png/front/d/6/d618f5d6-8133-4c3a-a558-04be1c3854b2.png?1797817604",
+    "reader": 17,
+    "boxes": [
+      [
+        0.5215,
+        0.7302,
+        0.108,
+        0.0397
       ]
     ]
   },
@@ -279975,7 +280000,7 @@
   },
   "f7113ddc-cb3c-46da-a6c7-2567bd0affa9": {
     "name": "Dawnfeather Eagle",
-    "picture": "https://cards.scryfall.io/png/front/f/7/f7113ddc-cb3c-46da-a6c7-2567bd0affa9.png?1783936780",
+    "picture": "https://cards.scryfall.io/png/front/f/7/f7113ddc-cb3c-46da-a6c7-2567bd0affa9.png?1797818925",
     "reader": 17,
     "boxes": [
       [
