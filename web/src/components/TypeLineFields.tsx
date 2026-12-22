@@ -10,7 +10,7 @@
 // the other filters, each with how many. Each word is only chosen,
 // never left out.
 
-import { useMemo, useState } from 'react';
+import { useMemo } from 'react';
 
 import {
   type Filters,
@@ -22,7 +22,7 @@ import {
 } from '../lib/filters';
 import { type SearchRow } from '../lib/search';
 import { Dropdown } from './Dropdown';
-import './TypeLineFields.css';
+import FindRows from './FindRows';
 
 export default function TypeLineFields({
   all,
@@ -71,8 +71,8 @@ export default function TypeLineFields({
               ) : undefined
             }
           >
-            {/* A component of its own, so what is typed starts empty each
-                time the list opens */}
+            {/* Made anew each time the list opens, so what is typed
+                starts empty (see FindRows) */}
             {() => (
               <WordRows
                 all={all}
@@ -92,11 +92,10 @@ export default function TypeLineFields({
 }
 
 /**
- * The box, and a row for each word the field can still add: the field's
- * words first, ticked, then the others on the cards they and the other
- * filters leave, the most cards first, each with how many it would
- * leave. A word on none of those cards shows only as its letters are
- * typed, dimmed, so the player sees why it isn't offered.
+ * The box, and a row for each word the field can still add (see
+ * FindRows): the field's words first, ticked, then the others on the
+ * cards they and the other filters leave, the most cards first, each
+ * with how many it would leave
  */
 function WordRows({
   all,
@@ -112,7 +111,6 @@ function WordRows({
   field: number;
   onChange: (line: TypeLineWord[]) => void;
 }) {
-  const [typed, setTyped] = useState('');
   const line = filters.typeLines[field];
   // Counted again at each tap, here or in another filter: some 0.05 s
   const counted = useMemo(
@@ -120,75 +118,29 @@ function WordRows({
     [rows, filters, field],
   );
   const chosen = (word: string) => line.some((each) => each.word === word);
-  const count = (word: string) => counted?.counts.get(word) ?? 0;
+  const count = ({ word }: TypeLineWord) => counted?.counts.get(word) ?? 0;
   const others = all?.filter(({ word }) => !chosen(word)) ?? [];
   // A copy sorted: toSorted is missing before iOS 16. Kept in the order
   // of all, the most cards overall first, among words of the same count.
-  const offered = others
-    .filter(({ word }) => count(word) > 0)
-    .sort((a, b) => count(b.word) - count(a.word));
-  const shownChosen = findTypeLineWords(line, typed);
-  const shownOffered = findTypeLineWords(offered, typed);
-  const shownNone =
-    typed.trim() === ''
-      ? []
-      : findTypeLineWords(
-          others.filter(({ word }) => count(word) === 0),
-          typed,
-        );
-  const nothing = shownChosen.length + shownOffered.length + shownNone.length === 0;
-
-  function tap(tapped: TypeLineWord) {
-    // Once a word is picked, the box is ready for the next one's letters
-    if (!chosen(tapped.word)) setTyped('');
-    onChange(toggleTypeLineWord(line, tapped));
-  }
-
+  const offered = others.filter((each) => count(each) > 0).sort((a, b) => count(b) - count(a));
   return (
-    <>
-      <div className="find-type-line-word">
-        <input
-          type="search"
-          value={typed}
-          placeholder="Find a word"
-          aria-label="Find a word of the type line"
-          autoCapitalize="off"
-          autoCorrect="off"
-          spellCheck={false}
-          enterKeyHint="done"
-          onChange={(event) => setTyped(event.target.value)}
-        />
-      </div>
-      {(all === null || counted === null) && <p className="dropdown-hint">Loading…</p>}
-      {/* The other filters changed since the words were chosen */}
-      {counted !== null && line.length > 0 && counted.cards === 0 && (
-        <p className="dropdown-hint">No card has all these words with the other filters</p>
-      )}
-      {counted !== null && nothing && typed.trim() !== '' && (
-        <p className="dropdown-hint">No word of a type line starts with “{typed.trim()}”</p>
-      )}
-      {shownChosen.map((each) => (
-        <button key={each.word} aria-pressed="true" className="chosen" onClick={() => tap(each)}>
-          <span className="mark" aria-hidden="true">
-            ✓
-          </span>
-          {each.word}
-        </button>
-      ))}
-      {shownOffered.map((each) => (
-        <button key={each.word} aria-pressed="false" onClick={() => tap(each)}>
-          <span className="mark" aria-hidden="true" />
-          {each.word}
-          <span className="word-count">{count(each.word).toLocaleString()}</span>
-        </button>
-      ))}
-      {shownNone.map((each) => (
-        <button key={each.word} aria-pressed="false" disabled>
-          <span className="mark" aria-hidden="true" />
-          {each.word}
-          <span className="word-count">no cards</span>
-        </button>
-      ))}
-    </>
+    <FindRows
+      chosen={line}
+      offered={offered}
+      none={others.filter((each) => count(each) === 0)}
+      find={findTypeLineWords}
+      label={({ word }) => word}
+      count={count}
+      onTap={(tapped) => onChange(toggleTypeLineWord(line, tapped))}
+      placeholder="Find a word"
+      boxLabel="Find a word of the type line"
+      loading={all === null || counted === null}
+      noCards={
+        line.length > 0 && counted?.cards === 0
+          ? 'No card has all these words with the other filters'
+          : null
+      }
+      notFound={(typed) => `No word of a type line starts with “${typed}”`}
+    />
   );
 }

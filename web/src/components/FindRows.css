@@ -1,0 +1,19 @@
+/* The box that narrows a dropdown's rows (see FindRows), at their top,
+   inset from the list's frame. It stays there while the rows scroll
+   under it, on the list's own color so they don't show through. A form
+   screen's text field otherwise (see .form-screen input in App.css). */
+.find-rows-box {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  padding: 8px;
+  background: color-mix(in srgb, var(--page) 50%, Canvas);
+}
+
+/* How many cards a row would leave, at its end, fainter than its
+   words; "no cards" on a row dimmed as it can't be chosen */
+.dropdown-list .row-count {
+  margin-left: auto;
+  font-size: 0.9rem;
+  opacity: 0.6;
+}
