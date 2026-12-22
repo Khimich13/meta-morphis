@@ -23,7 +23,7 @@ import { type SearchRow } from './search';
 
 /** A row of the search file whose oracle id is its name, an instant legal in Modern */
 function row(name: string, legalIn = ['modern'], alsoNamed: string[] = []): SearchRow {
-  return [name, name, '', 1, 'Instant', legalIn, null, null, {}, alsoNamed, []];
+  return [name, name, '', 1, 'Instant', legalIn, null, null, {}, alsoNamed, [], []];
 }
 
 test('a single name is one card', () => {

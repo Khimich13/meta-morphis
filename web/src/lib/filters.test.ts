@@ -14,6 +14,8 @@ import {
   formatsSummary,
   manaValuesSummary,
   matchCount,
+  raritiesSummary,
+  rarityLabel,
   matches,
   matchingIds,
   newFilters,
@@ -42,15 +44,31 @@ function row(
     typeLine = 'Instant',
     legalIn = ['pauper', 'modern'],
     printedIn = [],
+    rarities = printedIn.map(() => 'c'),
   }: {
     colors?: string;
     manaValue?: number;
     typeLine?: string;
     legalIn?: string[];
     printedIn?: string[];
+    /** The card's in each set of printedIn: common in all of them unless given */
+    rarities?: string[];
   } = {},
 ): SearchRow {
-  return [name, name, colors, manaValue, typeLine, legalIn, null, null, {}, [], printedIn];
+  return [
+    name,
+    name,
+    colors,
+    manaValue,
+    typeLine,
+    legalIn,
+    null,
+    null,
+    {},
+    [],
+    printedIn,
+    rarities,
+  ];
 }
 
 /** Every card, with the filters given and none of the others */
@@ -377,6 +395,61 @@ test('a list of sets is named after them last', () => {
   expect(describe(elves, 40)).toBe('Elf cards');
 });
 
+// Common in Magic 2010 and Bloomburrow, uncommon in Double Masters
+const BOLT = row('Lightning Bolt', {
+  colors: 'R',
+  printedIn: ['2xm', 'blb', 'm10'],
+  rarities: ['u', 'c', 'c'],
+});
+
+test('a card shows when it has any chosen rarity in any set', () => {
+  expect(matches(BOLT, only({ rarities: ['c'] }))).toBe(true);
+  expect(matches(BOLT, only({ rarities: ['u'] }))).toBe(true);
+  expect(matches(BOLT, only({ rarities: ['r', 'u'] }))).toBe(true);
+  expect(matches(BOLT, only({ rarities: ['r'] }))).toBe(false);
+  // Printed in no set the filter by set offers
+  expect(matches(row('Opt'), only({ rarities: ['c'] }))).toBe(false);
+});
+
+test('with a set chosen, a card shows when it has a chosen rarity in that set', () => {
+  expect(matches(BOLT, only({ sets: [BLB], rarities: ['c'] }))).toBe(true);
+  expect(matches(BOLT, only({ sets: [BLB], rarities: ['u'] }))).toBe(false);
+  expect(matches(BOLT, only({ sets: [FDN, BLB], rarities: ['u', 'c'] }))).toBe(true);
+  // Rare and mythic in one set, as some of The List's cards are
+  const both = row('Both', { printedIn: ['plst'], rarities: ['rm'] });
+  expect(matches(both, only({ rarities: ['m'] }))).toBe(true);
+});
+
+test('with a rarity chosen, each set counts its cards of that rarity there', () => {
+  const rows = [BOLT, row('Shock', { colors: 'R', printedIn: ['blb'], rarities: ['u'] })];
+  const counts = setCounts(rows, { ...newFilters(null), rarities: ['u'] });
+  expect([...counts]).toEqual([
+    ['2xm', 1],
+    ['blb', 1],
+  ]);
+});
+
+test('the rarity dropdown shows each rarity and sums up those chosen', () => {
+  expect(rarityLabel('m')).toBe('Mythic');
+  expect(raritiesSummary([])).toBe('Any');
+  expect(raritiesSummary(['r', 'm'])).toBe('Rare or mythic');
+});
+
+test('a list is named after its rarities first', () => {
+  expect(describe(only({ rarities: ['r', 'm'] }))).toBe('Rare or mythic cards');
+  expect(describe({ ...colors('G'), ...types('creature'), sets: [BLB], rarities: ['u'] })).toBe(
+    'Uncommon green creatures from Bloomburrow',
+  );
+  expect(describe(only({ formats: ['pauper'], rarities: ['c'] }))).toBe(
+    'Pauper-legal common cards',
+  );
+  // Too long, the rarities are left out after the types, before the sets
+  const rares: Filters = { ...colors('G'), ...types('creature'), sets: [DSK], rarities: ['r'] };
+  expect(describe(rares)).toBe('Rare green creatures from Duskmourn: House of Horror');
+  expect(describe(rares, 45)).toBe('Rare cards from Duskmourn: House of Horror');
+  expect(describe(rares, 41)).toBe('Cards from Duskmourn: House of Horror');
+});
+
 test('a list is named after its filters', () => {
   expect(
     describe({ ...newFilters('pauper'), colorFields: [field('U')], ...types('instant') }),
@@ -386,6 +459,7 @@ test('a list is named after its filters', () => {
       formats: ['pioneer'],
       formatsLeftOut: [],
       sets: [],
+      rarities: [],
       colorFields: [field('W'), field('U'), field('B')],
       ...types('creature', 'sorcery'),
       typeLines: [[]],
@@ -457,6 +531,7 @@ test('a name too long for its room leaves out the details that matter least', ()
     formats: ['modern', 'pioneer', 'pauper'],
     formatsLeftOut: [],
     sets: [],
+    rarities: [],
     colorFields: [field('W', 'R'), field('U', 'R'), field('B', 'R')],
     ...types(typeField('creature', 'land'), typeField('sorcery', 'land')),
     typeLines: [[]],

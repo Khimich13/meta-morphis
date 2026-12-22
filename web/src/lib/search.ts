@@ -32,6 +32,10 @@ export type SearchRow = [
   /** The code of each set it was printed in (see SearchSet), sorted: not
    * promo or token sets, and paper printings only */
   printed_in: string[],
+  /** The card's rarities in each of those sets, in the same order: a
+   * letter each, "c", "u", "r", "m" or "s" for special, nearly always
+   * one ("rm" when one printing there is rare and another mythic) */
+  rarities: string[],
 ];
 
 /** A set the filter by set offers: one that some card was printed in */

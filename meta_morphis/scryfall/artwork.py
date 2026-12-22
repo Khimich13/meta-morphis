@@ -83,8 +83,10 @@ CHOICE_FIELDS = (
     "collector_number",
     "released_at",
     # Not read by choose_printing, but kept for the sets a card was
-    # printed in (see _printed_in in bulk.py), as set and set_type are
+    # printed in and its rarities there (see _printed_in in bulk.py), as
+    # set and set_type are
     "set_name",
+    "rarity",
 )
 FACE_CHOICE_FIELDS = ("illustration_id", "image_uris")
 

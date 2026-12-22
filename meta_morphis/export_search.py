@@ -3,10 +3,9 @@ files of every card (see export_every_card in export.py), with what
 the app's filters pick and order cards by - colors, mana value,
 type line, the formats it is legal in, when it was first printed,
 EDHREC's rank, how much each format plays it and the sets it was
-printed in - and the other names a player may enter it by. Each card
-in the
-every-card files has these too, but the files are split in 256, so a
-filter would load them all.
+printed in, with its rarity in each - and the other names a player may
+enter it by. Each card in the every-card files has these too, but the
+files are split in 256, so a filter would load them all.
 
 Each row is an array rather than an object, so the field names aren't
 repeated on 32,000 cards: a NamedTuple here, which json writes as an
@@ -32,7 +31,7 @@ log = logging.getLogger(__name__)
 
 class SearchRow(NamedTuple):
     """One card of the search file: each field as ExportCard's of the
-    same name, but also_named and printed_in"""
+    same name, but also_named, printed_in and rarities"""
 
     oracle_id: str
     name: str
@@ -49,6 +48,10 @@ class SearchRow(NamedTuple):
     # the filter by set. Not in the every-card files, which have no use
     # for it.
     printed_in: list[str]
+    # The card's rarities in each of those sets, in the same order: a
+    # letter each, "c", "u", "r", "m" or "s" for special, nearly always
+    # one (see PrintedIn.rarities). The filter by rarity.
+    rarities: list[str]
 
 
 class SearchSet(TypedDict):
@@ -113,6 +116,7 @@ def search_row(built: ExportCard, card: Card) -> SearchRow:
         played=built["played"],
         also_named=also_named(built["name"]),
         printed_in=[printed.code for printed in card.printed_in],
+        rarities=[printed.rarities for printed in card.printed_in],
     )
 
 

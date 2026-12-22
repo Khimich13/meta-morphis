@@ -15,8 +15,8 @@ from meta_morphis.export_search import (
 from meta_morphis.models.card import Card, PrintedIn
 from tests.cards import _raw
 
-BLB = PrintedIn("blb", "Bloomburrow", "2024-08-02", main=True)
-M10 = PrintedIn("m10", "Magic 2010", "2009-07-17", main=True)
+BLB = PrintedIn("blb", "Bloomburrow", "2024-08-02", main=True, rarities="rm")
+M10 = PrintedIn("m10", "Magic 2010", "2009-07-17", main=True, rarities="c")
 
 
 def _card(
@@ -56,6 +56,7 @@ def test_a_row_is_what_the_card_has_for_filters() -> None:
         played={"modern": Played(12, 30.1)},
         also_named=[],
         printed_in=["blb", "m10"],
+        rarities=["rm", "c"],
     )
 
 
@@ -105,22 +106,26 @@ def test_a_set_is_as_old_as_the_day_most_of_its_cards_came_out() -> None:
     # Commander came out in between, but it is older than most of Secret
     # Lair's cards.
     sld = [
-        PrintedIn("sld", "Secret Lair Drop", day, main=False)
+        PrintedIn("sld", "Secret Lair Drop", day, main=False, rarities="c")
         for day in ["2019-12-02"] * 2 + ["2024-10-01"] * 3
     ]
-    blc = PrintedIn("blc", "Bloomburrow Commander", "2024-08-02", main=False)
+    blc = PrintedIn(
+        "blc", "Bloomburrow Commander", "2024-08-02", main=False, rarities="c"
+    )
     assert [each["code"] for each in search_sets([blc, *sld])] == ["sld", "blc"]
 
 
 def test_sets_of_the_same_day_are_from_a_to_z() -> None:
-    a = PrintedIn("aaa", "Alpha Set", "2024-08-02", main=False)
-    b = PrintedIn("bbb", "Beta Set", "2024-08-02", main=False)
+    a = PrintedIn("aaa", "Alpha Set", "2024-08-02", main=False, rarities="c")
+    b = PrintedIn("bbb", "Beta Set", "2024-08-02", main=False, rarities="c")
     assert [each["code"] for each in search_sets([b, a])] == ["aaa", "bbb"]
 
 
 def test_the_regular_sets_come_first_each_kind_newest_first() -> None:
-    commander = PrintedIn("blc", "Bloomburrow Commander", "2024-08-02", main=False)
-    masters = PrintedIn("2xm", "Double Masters", "2020-08-07", main=False)
+    commander = PrintedIn(
+        "blc", "Bloomburrow Commander", "2024-08-02", main=False, rarities="c"
+    )
+    masters = PrintedIn("2xm", "Double Masters", "2020-08-07", main=False, rarities="c")
     assert [each["code"] for each in search_sets([masters, M10, commander, BLB])] == [
         "blb",
         "m10",
@@ -140,15 +145,28 @@ def test_the_search_file_has_a_card_a_line(tmp_path: Path) -> None:
     assert text.splitlines() == [
         '{"sets": [{"code":"m10","name":"Magic 2010"}],',
         '"cards": [',
-        '["bolt","Lightning Bolt","R",1,"Instant",[],null,5,{},[],["m10"]],',
+        '["bolt","Lightning Bolt","R",1,"Instant",[],null,5,{},[],["m10"],["c"]],',
         '["lorien","Lórien Revealed","U",5,"Instant",[],null,null,'
-        + '{"modern":[12,30.1]},[],[]]',
+        + '{"modern":[12,30.1]},[],[],[]]',
         "]}",
     ]
     assert json.loads(text) == {
         "sets": [{"code": "m10", "name": "Magic 2010"}],
         "cards": [
-            ["bolt", "Lightning Bolt", "R", 1, "Instant", [], None, 5, {}, [], ["m10"]],
+            [
+                "bolt",
+                "Lightning Bolt",
+                "R",
+                1,
+                "Instant",
+                [],
+                None,
+                5,
+                {},
+                [],
+                ["m10"],
+                ["c"],
+            ],
             [
                 "lorien",
                 "Lórien Revealed",
@@ -159,6 +177,7 @@ def test_the_search_file_has_a_card_a_line(tmp_path: Path) -> None:
                 None,
                 None,
                 {"modern": [12, 30.1]},
+                [],
                 [],
                 [],
             ],

@@ -427,7 +427,9 @@ def _printings_in_sets() -> list[dict[str, Any]]:
     """Printings of Lightning Bolt, as the tests of the sets it was printed
     in read"""
 
-    def bolt(code: str, name: str, day: str, set_type: str) -> dict[str, Any]:
+    def bolt(
+        code: str, name: str, day: str, set_type: str, rarity: str
+    ) -> dict[str, Any]:
         return _printing(
             "Lightning Bolt",
             "bolt",
@@ -436,22 +438,24 @@ def _printings_in_sets() -> list[dict[str, Any]]:
             set_name=name,
             set_type=set_type,
             released_at=day,
+            rarity=rarity,
         )
 
     return [
-        bolt("m10", "Magic 2010", "2009-07-17", "core"),
-        # Again in the same set, later: the set keeps the first one's day
-        bolt("m10", "Magic 2010", "2010-01-01", "core"),
-        bolt("2xm", "Double Masters", "2020-08-07", "masters"),
+        bolt("m10", "Magic 2010", "2009-07-17", "core", "uncommon"),
+        # Again in the same set, later: the set keeps the first one's day,
+        # and both rarities, common first
+        bolt("m10", "Magic 2010", "2010-01-01", "core", "common"),
+        bolt("2xm", "Double Masters", "2020-08-07", "masters", "uncommon"),
         # A promo set says nothing of which sets the card is in
-        bolt("pm10", "Magic 2010 Promos", "2009-07-17", "promo"),
+        bolt("pm10", "Magic 2010 Promos", "2009-07-17", "promo", "rare"),
     ]
 
 
 # Sorted by code
 BOLT_PRINTED_IN = [
-    PrintedIn("2xm", "Double Masters", "2020-08-07", main=False),
-    PrintedIn("m10", "Magic 2010", "2009-07-17", main=True),
+    PrintedIn("2xm", "Double Masters", "2020-08-07", main=False, rarities="u"),
+    PrintedIn("m10", "Magic 2010", "2009-07-17", main=True, rarities="cu"),
 ]
 
 

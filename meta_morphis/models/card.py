@@ -53,6 +53,11 @@ class PrintedIn:
     # An expansion or a core set (MAIN_SET_TYPES in scryfall/bulk.py):
     # the filter offers these first
     main: bool
+    # The card's rarities in it, for the filter by rarity: a letter each
+    # (RARITY_LETTERS in scryfall/bulk.py), in that order. Nearly always
+    # one; "rm" when one printing is rare and another mythic, as some of
+    # The List's and Secret Lair's are.
+    rarities: str
 
 
 @dataclass

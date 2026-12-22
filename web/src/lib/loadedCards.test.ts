@@ -88,6 +88,7 @@ function searchFile(rowIds: string[]) {
     {},
     [],
     [],
+    [],
   ]);
   const load = (): Promise<SearchFile> => {
     loads.count++;

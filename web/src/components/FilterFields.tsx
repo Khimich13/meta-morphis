@@ -7,6 +7,9 @@ import {
   type TypeLineWord,
   manaValueLabel,
   manaValuesSummary,
+  RARITIES,
+  raritiesSummary,
+  rarityLabel,
 } from '../lib/filters';
 import { type SearchRow, type SearchSet } from '../lib/search';
 import { PickSome } from './Dropdown';
@@ -59,6 +62,16 @@ export default function FilterFields({
         rows={rows}
         filters={filters}
         onChange={(chosen) => onChange({ ...filters, sets: chosen })}
+      />
+
+      {/* After the sets, as with one chosen it is the rarity there */}
+      <PickSome
+        name="Rarity"
+        values={RARITIES}
+        chosen={filters.rarities}
+        onChange={(rarities) => onChange({ ...filters, rarities })}
+        summary={raritiesSummary(filters.rarities)}
+        show={rarityLabel}
       />
 
       <ColorFields choice={filters} onChange={(colors) => onChange({ ...filters, ...colors })} />

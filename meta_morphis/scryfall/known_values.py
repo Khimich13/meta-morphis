@@ -103,6 +103,9 @@ KNOWN_VALUES: dict[str, set[str]] = {
         "token",
         "vanguard",
     },
+    # Each one has a letter in the search file (RARITY_LETTERS in bulk.py),
+    # so a new one must be given one there. No paper card is "bonus".
+    "rarity": {"common", "mythic", "rare", "special", "uncommon"},
 }
 
 # The words the code looks for on type lines. Only checked to be still

@@ -16,6 +16,7 @@ import os
 import time
 import zlib
 from collections.abc import Iterable, Iterator
+from dataclasses import replace
 from datetime import datetime
 from pathlib import Path
 from typing import Any
@@ -60,6 +61,18 @@ SET_TYPES_LEFT_OUT = {"promo", "token", "memorabilia", "minigame", "vanguard"}
 # (Commander decks, Masters reprints, Secret Lair...): the expansions,
 # and the core sets, Foundations and Magic 2010 to Core Set 2021
 MAIN_SET_TYPES = {"expansion", "core"}
+# Each rarity as the search file writes it, a letter, in this order (see
+# PrintedIn.rarities). The filter by rarity offers the first four:
+# "special" is the timeshifted cards of Time Spiral and the Masterpieces,
+# which Scryfall's r:rare doesn't find either. A new rarity is reported
+# by known_values.py.
+RARITY_LETTERS = {
+    "common": "c",
+    "uncommon": "u",
+    "rare": "r",
+    "mythic": "m",
+    "special": "s",
+}
 
 # How a name on a list matched a card: its full name ("Fire // Ice"),
 # its front face (a decklist may name a double-faced card by its front),
@@ -337,8 +350,12 @@ def _first_printed(printings: Iterable[dict[str, Any]]) -> str | None:
 def _printed_in(printings: Iterable[dict[str, Any]]) -> list[PrintedIn]:
     """The sets of a card's printings, sorted by code, but those of
     SET_TYPES_LEFT_OUT: each with the day of the card's earliest printing
-    in it. A printing without a set's code, name or day is passed over."""
+    in it and the rarities of all its printings there. A printing without
+    a set's code, name or day is passed over; one of a rarity not in
+    RARITY_LETTERS still counts for its set."""
     found: dict[str, PrintedIn] = {}
+    # The rarity of each printing in a set, as Scryfall names it
+    rarities: dict[str, set[Any]] = {}
     for printing in printings:
         if printing.get("set_type") in SET_TYPES_LEFT_OUT:
             continue
@@ -354,11 +371,22 @@ def _printed_in(printings: Iterable[dict[str, Any]]) -> list[PrintedIn]:
             and day
         ):
             continue
+        rarities.setdefault(code, set()).add(printing.get("rarity"))
         before = found.get(code)
         if before is None or day < before.released_at:
             main = printing.get("set_type") in MAIN_SET_TYPES
-            found[code] = PrintedIn(code, name, day, main)
-    return [found[code] for code in sorted(found)]
+            found[code] = PrintedIn(code, name, day, main, rarities="")
+    return [
+        replace(
+            found[code],
+            rarities="".join(
+                letter
+                for rarity, letter in RARITY_LETTERS.items()
+                if rarity in rarities[code]
+            ),
+        )
+        for code in sorted(found)
+    ]
 
 
 def read_edhrec_ranks(path: Path, format_name: str, limit: int) -> list[MetaEntry]:
