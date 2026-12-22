@@ -30,7 +30,7 @@ import statistics
 import subprocess
 import tempfile
 import time
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -64,7 +64,7 @@ log = logging.getLogger(__name__)
 ReadText = Callable[[Card], list[list[float]] | None]
 
 # Raise it when the reading changes, so every printing is read again
-READER_VERSION = 15
+READER_VERSION = 16
 
 # Where the type starts on a "Summon" type line (see
 # card_layout.SUMMON_TYPE_LINES): "Summon", or "Creature" on
@@ -121,6 +121,11 @@ MIN_WORDS_READ = 0.5
 # Boxes overlapping over more than this share of the smaller one, across
 # and down, are over the same word (see add_boxes)
 SAME_PLACE = 0.5
+# How far, as a share of the card's width or height, a box over a word may
+# reach past another reading's box over it, over another word, and still
+# be kept whole (see add_boxes): a pixel or two is Tesseract's boxes
+# differing, not a box over the word beside it
+MAX_REACH = 0.005
 # How much of a word another reading took for the name read badly must be
 # covered across for that doubt to be passed over (see name_in_text)
 COVERED = 0.9
@@ -149,6 +154,11 @@ REMINDER = re.compile(r"\([^)]*\)")
 # box in pixels from find_name, in shares of the picture from
 # name_in_reading
 Doubt = tuple[str, list[float]]
+
+# A word one reading read, of the name or of the card's text (see
+# seen_words): whether it may be a word of the name, and where, as [left,
+# top, width, height] shares of the picture (see add_boxes)
+Seen = tuple[bool, list[float]]
 
 
 class LeftOut(Exception):
@@ -325,6 +335,18 @@ def matches(read: str, wanted: str) -> bool:
         return sum(a != b for a, b in zip(read, wanted)) <= 1
     shorter, longer = sorted((read, wanted), key=len)
     return any(longer[:i] + longer[i + 1 :] == shorter for i in range(len(longer)))
+
+
+def is_name_word(text: str, name: str) -> bool:
+    """A word read may be a word of the name: one of its words as matches()
+    allows, a piece of it ("Spider-" of Superior Spider-Man, "in" of
+    "Leering" too, as letters can't tell), or one of its words run on into
+    the next word ("Sunto" for "Sun to" on Lady Sun)"""
+    read = normalize(text)
+    parts = [part for part in (normalize(part) for part in name.split()) if part]
+    return read in "".join(parts) or any(
+        matches(read, part) or read.startswith(part) for part in parts
+    )
 
 
 def edits(a: str, b: str) -> int:
@@ -917,22 +939,33 @@ def name_in_text(
     reasons: list[str] = []
     all_doubts: list[tuple[str, Doubt]] = []
     run_together: list[list[float]] = []
+    each_reading: list[list[list[float]]] = []
+    seen: list[Seen] = []
     trusted = False
     for reading in frame_readings(card):
         unsure: list[str] = []
         doubts: list[Doubt] = []
+        words: list[Seen] = []
         try:
             boxes = name_in_reading(
-                card, picture, game_words, reading, unsure, doubts, run_together
+                card, picture, game_words, reading, unsure, doubts, run_together, words
             )
         except LeftOut as e:
             reason = f"{reading}: {e}"
             log.info(f"Not covering the name of '{card.name}' - {reason}")
             raise LeftOut(reason) from None
-        add_boxes(found, boxes)
+        each_reading.append(boxes)
         all_doubts += [(reading, doubt) for doubt in doubts]
         reasons += [f"{reading}: {why}" for why in unsure]
         trusted = trusted or not unsure
+        # The words of a reading Tesseract is unsure of may be out of place:
+        # Hornet Cobra's in color put "spread" over "cobra" a line below
+        if not unsure:
+            seen += words
+    # Merged once every reading's words are known: the word showing that a
+    # box reaches too far may be read only by a later reading
+    for boxes in each_reading:
+        add_boxes(found, boxes, seen)
     add_run_together(found, run_together, [box for _, (_, box) in all_doubts])
     if is_summon_printing(card):
         boxes = summon_type_line(card, picture, game_words)
@@ -948,22 +981,113 @@ def name_in_text(
     return [turned_around(box) for box in found] if is_flipped_half(card) else found
 
 
-def add_boxes(found: list[list[float]], boxes: list[list[float]]) -> None:
+def add_boxes(
+    found: list[list[float]], boxes: list[list[float]], seen: Sequence[Seen] = ()
+) -> None:
     """Adds boxes, as [left, top, width, height], to those `found`: one
     over the same word as another, read in another way and a little
-    wider or higher, is merged with it into one box around both"""
+    wider or higher, is merged with it into one box around both.
+
+    But Tesseract sometimes gives a word a box reaching over the words
+    beside it, or the line under it: "Leering Gargoyle" read in gray
+    reaches over "gets -2/+2" and "loses flying until end of turn", read
+    in color with boxes of their own. So where one box reaches past the
+    other over a word of the card's text that is no word of the name, as
+    any reading read it among the words `seen`, that edge stops at the
+    other box's (see reaches_over)."""
     for box in boxes:
         for i, other in enumerate(found):
             if same_place(box, other):
-                left, top = min(box[0], other[0]), min(box[1], other[1])
-                right = max(box[0] + box[2], other[0] + other[2])
-                bottom = max(box[1] + box[3], other[1] + other[3])
-                found[i] = [
-                    round(value, 4) for value in (left, top, right - left, bottom - top)
-                ]
+                found[i] = [round(value, 4) for value in merged(box, other, seen)]
                 break
         else:
             found.append(box)
+
+
+def merged(a: list[float], b: list[float], seen: Sequence[Seen]) -> list[float]:
+    """Two boxes over the same word, as [left, top, width, height], as one
+    (see add_boxes)"""
+    edges = []
+    for axis in (0, 1):
+        other = 1 - axis
+        # What both boxes span the other way: the line, for the edges
+        # across, or the columns, for the edges down
+        span = (
+            max(a[other], b[other]),
+            min(a[other] + a[other + 2], b[other] + b[other + 2]),
+        )
+        # The box whose edge reaches further, at each end
+        first = a if a[axis] <= b[axis] else b
+        last = a if a[axis] + a[axis + 2] >= b[axis] + b[axis + 2] else b
+        starts = sorted((a[axis], b[axis]))
+        ends = sorted((a[axis] + a[axis + 2], b[axis] + b[axis + 2]))
+        if reaches_over(starts[::-1], first, axis, span, seen):
+            starts.reverse()
+        if reaches_over(ends, last, axis, span, seen):
+            ends.reverse()
+        edges.append((starts[0], ends[1]))
+    (left, right), (top, bottom) = edges
+    return [left, top, right - left, bottom - top]
+
+
+def reaches_over(
+    edges: list[float],
+    box: list[float],
+    axis: int,
+    span: tuple[float, float],
+    seen: Sequence[Seen],
+) -> bool:
+    """Whether the outer of two edges, [inner, outer], the edge of `box`,
+    reaches past the inner one along `axis` (0 across, 1 down) over a word
+    of the card's text that is no word of the name, most of it within
+    `span` the other way. Not when stopping at the inner edge would leave
+    a word of the name under `box` sticking out: "Pup" past "Jackal" found
+    alone, where another reading finds "Jackal Pup", or a name on the
+    next line, under a box over two lines. A box over a word of the name
+    that reaches over a word of the text itself, like "Gargoyle" in gray,
+    is passed over there."""
+    inner, outer = edges
+    step = 1 if outer > inner else -1
+    if abs(outer - inner) <= MAX_REACH:
+        return False
+    other = 1 - axis
+
+    def near(word: list[float]) -> float:
+        return word[axis] if step > 0 else word[axis] + word[axis + 2]
+
+    def far(word: list[float]) -> float:
+        return word[axis] + word[axis + 2] if step > 0 else word[axis]
+
+    def beyond(word: list[float]) -> bool:
+        # Most of the word within the span, its middle past the inner edge
+        # and its near side short of the outer one
+        inside = min(word[other] + word[other + 2], span[1]) - max(word[other], span[0])
+        middle = word[axis] + word[axis + 2] / 2
+        return (
+            inside > word[other + 2] / 2
+            and (middle - inner) * step > 0
+            and (outer - near(word)) * step > 0
+        )
+
+    text = [word for is_name, word in seen if not is_name]
+    if not any(beyond(word) for word in text):
+        return False
+    of_name = [
+        word
+        for is_name, word in seen
+        if is_name
+        and mostly_in(word, box)
+        and not any(mostly_in(other_word, word) for other_word in text)
+    ]
+    return not any((far(word) - inner) * step > MAX_REACH for word in of_name)
+
+
+def mostly_in(word: list[float], box: list[float]) -> bool:
+    """Most of a word's box, as [left, top, width, height], is inside
+    another box: across and down"""
+    across = min(word[0] + word[2], box[0] + box[2]) - max(word[0], box[0])
+    down = min(word[1] + word[3], box[1] + box[3]) - max(word[1], box[1])
+    return across > word[2] / 2 and down > word[3] / 2
 
 
 def add_run_together(
@@ -1079,12 +1203,14 @@ def name_in_reading(
     unsure: list[str] | None = None,
     doubts: list[Doubt] | None = None,
     run_together: list[list[float]] | None = None,
+    seen: list[Seen] | None = None,
 ) -> list[list[float]]:
     """One reading of the picture for name_in_text. A reading that may
     have missed the name - read unsure, or too few words - is LeftOut; or,
     given `unsure`, noted there, and its finds still given. So is a word
     it takes for the name read badly, given `doubts`, and a word that only
-    starts like the name, given `run_together` (see find_name)."""
+    starts like the name, given `run_together` (see find_name). The
+    words read go in `seen`, when given (see seen_words)."""
 
     def doubt(why: str) -> None:
         if unsure is None:
@@ -1096,6 +1222,8 @@ def name_in_reading(
         words, confidence, (width, height) = picture.read(
             area, reading, is_flipped_half(card)
         )
+        if seen is not None:
+            seen += seen_words(card, words, width, height)
         if confidence < MIN_CONFIDENCE:
             doubt(f"its text was read only {confidence:.0f}% sure")
         oracle_text = REMINDER.sub("", card.raw.get("oracle_text") or "")
@@ -1136,6 +1264,29 @@ def name_in_reading(
             found += line_found
         boxes.extend(shares(found, width, height))
     return boxes
+
+
+def seen_words(card: Card, words: list[Word], width: int, height: int) -> list[Seen]:
+    """The words read that may be words of the name, and those of the
+    card's Oracle text or flavor text, for add_boxes: not the specks of a
+    textured text box Tesseract reads as words ("SRSA", "eee"), which may
+    lie over the name's own letters"""
+    flavor = card.raw.get("flavor_text") or ""
+    text = words_of_text(card) | {
+        normalize(word) for word in re.split(r"[^\w'’]+", flavor)
+    }
+    found: list[Seen] = []
+    for word in words:
+        is_name = is_name_word(word.text, card.name)
+        if is_name or normalize(word.text) in text:
+            box = [
+                word.left / width,
+                word.top / height,
+                (word.right - word.left) / width,
+                (word.bottom - word.top) / height,
+            ]
+            found.append((is_name, box))
+    return found
 
 
 def shares(found: list[list[float]], width: int, height: int) -> list[list[float]]:

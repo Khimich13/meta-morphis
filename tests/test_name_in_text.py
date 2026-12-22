@@ -1258,6 +1258,103 @@ def test_boxes_over_the_same_word_are_merged() -> None:
     assert found == [[0.1, 0.6, 0.19, 0.026], [0.1, 0.7, 0.18, 0.025]]
 
 
+def test_a_box_reaching_over_the_words_beside_the_name_stops_at_the_other() -> None:
+    # One reading's box over the name reaches over "gets" after it, and
+    # over the line under it, where another reading read words of their own
+    name = [0.1, 0.6, 0.2, 0.03]
+    gets = (False, [0.32, 0.6, 0.06, 0.03])
+    under = (False, [0.1, 0.635, 0.12, 0.03])
+    found = [name.copy()]
+    name_in_text.add_boxes(found, [[0.1, 0.6, 0.5, 0.065]], [gets, under])
+    assert found == [name]
+    # The same, the other way round
+    found = [[0.1, 0.6, 0.5, 0.065]]
+    name_in_text.add_boxes(found, [name.copy()], [gets, under])
+    assert found == [name]
+    # Kept whole where no reading read a word there
+    found = [name.copy()]
+    name_in_text.add_boxes(found, [[0.1, 0.6, 0.5, 0.03]], [under])
+    assert found == [[0.1, 0.6, 0.5, 0.03]]
+
+
+def test_a_box_reaching_over_a_word_of_the_name_is_kept_whole() -> None:
+    # "Jackal" found alone by one reading, "Jackal Pup" by another, and
+    # "Pup" read by itself as well as a word after it
+    jackal, jackal_pup = [0.1, 0.6, 0.15, 0.03], [0.1, 0.6, 0.3, 0.03]
+    pup = (True, [0.27, 0.6, 0.1, 0.03])
+    after = (False, [0.39, 0.6, 0.1, 0.03])
+    found = [jackal.copy()]
+    name_in_text.add_boxes(found, [jackal_pup.copy()], [pup, after])
+    assert found == [jackal_pup]
+
+
+def test_a_box_over_two_lines_is_not_cut_into_the_name_on_either() -> None:
+    # A box over "Orcish Mine," and the line under it, merged with a box
+    # over "Orcish Mine" on that line further right: stopping its left edge
+    # at the other's, past "enchants;", would cut into "Orcish" above
+    two_lines, under = [0.49, 0.75, 0.2, 0.06], [0.55, 0.78, 0.18, 0.03]
+    orcish = (True, [0.5, 0.755, 0.09, 0.025])
+    enchants = (False, [0.41, 0.785, 0.12, 0.025])
+    found = [two_lines.copy()]
+    name_in_text.add_boxes(found, [under.copy()], [orcish, enchants])
+    assert found[0][0] == 0.49
+
+
+def test_seen_words_leave_out_specks_read_as_words() -> None:
+    card = _card(oracle_text="Masticore deals damage", flavor_text="Run, now.")
+    words = _reading("SRSA", "Masticore", "deals", "now.", "eee")[0]
+    seen = name_in_text.seen_words(card, words, 745, 1040)
+    assert [is_name for is_name, _ in seen] == [True, False, False]
+
+
+def test_a_box_a_little_wider_than_the_other_is_kept_whole() -> None:
+    # Tesseract's boxes differing by a pixel or two, onto the next word
+    found = [[0.1, 0.6, 0.2, 0.03]]
+    beside = (False, [0.303, 0.6, 0.06, 0.03])
+    name_in_text.add_boxes(found, [[0.1, 0.6, 0.204, 0.03]], [beside])
+    assert found == [[0.1, 0.6, 0.204, 0.03]]
+
+
+def test_a_box_read_too_wide_is_cut_back_by_another_reading(
+    monkeypatch: MonkeyPatch,
+) -> None:
+    def read_words(
+        picture: bytes, area: Any, reading: str = "color", turned: bool = False
+    ) -> Any:
+        words, confidence, size = _reading("Masticore", "deals", "2", "damage")
+        if reading == "gray":
+            # The name's box reaching over "deals 2", which gray misses
+            wide = Word("Masticore", 0.0, 700.0, 290.0, 730.0, ("1", "1", "1"))
+            words = [wide, words[3]]
+        return words, confidence, size
+
+    monkeypatch.setattr(name_in_text, "read_words", read_words)
+    card = _card(oracle_text="Masticore deals 2 damage")
+    boxes = name_in_text.name_in_text(card, b"png")
+    # Color's box alone: from the name's left to past its 90 pixels
+    assert boxes is not None and len(boxes) == 1
+    assert boxes[0][0] + boxes[0][2] == pytest.approx(
+        90 / 745 + name_in_text.PAD_RIGHT, abs=0.0001
+    )
+
+
+@pytest.mark.parametrize(
+    "text, of_name",
+    [
+        ("Gargoyle,", True),
+        # One letter read wrong
+        ("Gargoylc", True),
+        # A piece of the name, or run on into the next word
+        ("Gar-", True),
+        ("Sunto", True),
+        ("gets", False),
+        ("-2/+2", False),
+    ],
+)
+def test_is_name_word(text: str, of_name: bool) -> None:
+    assert name_in_text.is_name_word(text, "Leering Gargoyle Sun") == of_name
+
+
 def _counting_reader(monkeypatch: MonkeyPatch) -> tuple[list[str], list[str]]:
     """Stands in for downloading and Tesseract, counting each: one word,
     "Masticore", wherever it reads"""
