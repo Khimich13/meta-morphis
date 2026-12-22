@@ -64,7 +64,7 @@ log = logging.getLogger(__name__)
 ReadText = Callable[[Card], list[list[float]] | None]
 
 # Raise it when the reading changes, so every printing is read again
-READER_VERSION = 16
+READER_VERSION = 17
 
 # Where the type starts on a "Summon" type line (see
 # card_layout.SUMMON_TYPE_LINES): "Summon", or "Creature" on
@@ -136,6 +136,34 @@ MAX_RUN_ON = 2
 # card's width, the name read alone may start and still be its start (see
 # add_run_together)
 SAME_START = 0.01
+# Rough widths of the text box's letters, as shares of the type's size
+# (Times's, near enough to the cards' Plantin), to tell where in a word's
+# box a piece of it ends (see name_part): an "m" takes three times the
+# room of an "i". Any other letter is LETTER_WIDTH.
+LETTER_WIDTHS = {
+    letter: width
+    for letters, width in (
+        (".,:;'’", 0.25),
+        ("ijlt", 0.28),
+        ('frI-()!"“”', 0.33),
+        ("sJ", 0.39),
+        ("acez?", 0.44),
+        ("FPS", 0.56),
+        ("ELTZ", 0.61),
+        ("BCR", 0.67),
+        ("wADGHKNOQUVXY", 0.72),
+        ("m", 0.78),
+        ("M", 0.89),
+        ("W", 0.94),
+        ("—", 1.0),
+    )
+    for letter in letters
+}
+LETTER_WIDTH = 0.5
+# Room left after the name where a cover stops inside a word, as a share
+# of the type's size: the widths above are a guess, and a letter of the
+# name left in sight is worse than one of the next word covered
+PART_MARGIN = 0.25
 # Words found next to any other: "The rings" in Shang-Chi and the Ten
 # Rings' flavor text is no piece of the name read badly. Next to a word
 # run together it may be: "Avatar of the Resoluteenters"
@@ -150,9 +178,8 @@ EDGE_WORDS = frozenset(
 REMINDER = re.compile(r"\([^)]*\)")
 
 
-# A word one reading takes for the name read badly: why, and where, as a
-# box in pixels from find_name, in shares of the picture from
-# name_in_reading
+# A word one reading takes for the name read badly: why, and where, as
+# [left, top, width, height] shares of the picture (see name_in_reading)
 Doubt = tuple[str, list[float]]
 
 # A word one reading read, of the name or of the card's text (see
@@ -379,6 +406,13 @@ def words_of_text(card: Card) -> frozenset[str]:
     return frozenset(word for word in words if word)
 
 
+def card_words(card: Card) -> frozenset[str]:
+    """The words of the card's Oracle text and flavor text, normalized"""
+    flavor = card.raw.get("flavor_text") or ""
+    words = (normalize(word) for word in re.split(r"[^\w'’]+", flavor))
+    return words_of_text(card) | {word for word in words if word}
+
+
 # A named ability or an ability word at a line's start, before its dash:
 # "Wasp's Sting — When this creature enters"
 ABILITY_NAME = re.compile(r"^[^\n—]* — ", re.MULTILINE)
@@ -458,9 +492,9 @@ def find_name(
     name: str,
     game_words: frozenset[str] = frozenset(),
     text_words: frozenset[str] = frozenset(),
-    doubts: list[Doubt] | None = None,
+    doubts: list[tuple[str, Word]] | None = None,
     short: str | None = None,
-    run_together: list[list[float]] | None = None,
+    run_together: list[Word] | None = None,
 ) -> list[list[float]]:
     """Boxes in pixels, [left, top, right, bottom], around each time the
     name is printed among the words: one box per line it runs over. The
@@ -489,7 +523,7 @@ def find_name(
 
     A word to cover that only starts like one of the name's, "coastline"
     or "Rasputinoradd", goes in `run_together` when given, not among the
-    boxes returned (see add_run_together).
+    boxes returned (see name_part and add_run_together).
     """
     read = [normalize(word.text) for word in words]
     used: set[int] = set()
@@ -634,8 +668,7 @@ def find_name(
             )
             if doubts is None:
                 raise LeftOut(reason)
-            word = words[i]
-            doubts.append((reason, [word.left, word.top, word.right, word.bottom]))
+            doubts.append((reason, words[i]))
             continue
         if i in in_runs or like and all(part in plain for part in like):
             continue
@@ -649,9 +682,7 @@ def find_name(
         raise LeftOut(f"too many words like it are left: {listed}")
     if run_together is not None:
         like_name = [word for word in like_name if word not in starts_like_name]
-        run_together += [
-            [word.left, word.top, word.right, word.bottom] for word in starts_like_name
-        ]
+        run_together += starts_like_name
     return boxes + [
         [word.left, word.top, word.right, word.bottom] for word in like_name
     ]
@@ -967,6 +998,7 @@ def name_in_text(
     for boxes in each_reading:
         add_boxes(found, boxes, seen)
     add_run_together(found, run_together, [box for _, (_, box) in all_doubts])
+    found[:] = [ended_before_text(box, seen) for box in found]
     if is_summon_printing(card):
         boxes = summon_type_line(card, picture, game_words)
         add_boxes(found, boxes)
@@ -1082,6 +1114,36 @@ def reaches_over(
     return not any((far(word) - inner) * step > MAX_REACH for word in of_name)
 
 
+def ended_before_text(box: list[float], seen: Sequence[Seen]) -> list[float]:
+    """A box, as [left, top, width, height], ending where a word of the
+    card's text inside its end starts, among the words `seen` (see
+    add_boxes): Tesseract read "Lembas: You" on Lembas as "Lembas:" and
+    "You", with a box around both for "Lembas:", in every reading, so no
+    other reading's box tells where the name ends. Not where that would
+    leave a word of the name sticking out (see reaches_over), nor at a
+    word another reading took for the name in the same place, a word read
+    in two ways rather than a box reaching past it: "each" read as "cach"
+    on Mana Cache. Only a word of the text more than one reading read
+    there: one reading took a speck inside "Saprazzan" on Saprazzan Heir
+    for "is"."""
+    right = box[0] + box[2]
+    span = (box[1], box[1] + box[3])
+    of_name = [word for is_name, word in seen if is_name]
+    of_text = [word for is_name, word in seen if not is_name]
+    inside = [
+        word[0]
+        for word in of_text
+        if sum(same_place(word, other) for other in of_text) > 1
+        and box[0] < word[0]
+        and word[0] + word[2] / 2 < right
+        and min(word[1] + word[3], span[1]) - max(word[1], span[0]) > word[3] / 2
+        and not any(mostly_in(name_word, word) for name_word in of_name)
+    ]
+    if not inside or not reaches_over([min(inside), right], box, 0, span, seen):
+        return box
+    return [box[0], box[1], round(min(inside) - box[0], 4), box[3]]
+
+
 def mostly_in(word: list[float], box: list[float]) -> bool:
     """Most of a word's box, as [left, top, width, height], is inside
     another box: across and down"""
@@ -1110,6 +1172,80 @@ def add_run_together(
         )
         if not read_alone or settles_doubt:
             add_boxes(found, [box])
+
+
+def name_part(
+    word: Word, name: str, known: frozenset[str], margin: float = PART_MARGIN
+) -> Word:
+    """A word that only starts like one of the name's, cut where the name
+    ends when the name is run together with the words after it: "Kudzu"
+    of "Kudzuis", "Pest" of "Pest.creature", "Phantasmal.Bear" of
+    "Phantasmal.Bear.becomes". Covered whole, they would hide those words.
+
+    The piece of the name is all of it, or one of its words, or a word of
+    the card's text starting like one ("bandits" in "banditstosurvive"),
+    each read right; the rest must be words of the card's text, among
+    `known`, normalized, and none of the name's. Otherwise the word is
+    given whole: one of the card's own words ("coastline", "wished")
+    gives the name away, and a name read badly ("Simi€-Cluestone" for
+    Simic Cluestone) may run on past the piece found.
+
+    Where the piece ends in the box is told by the letters' widths
+    (LETTER_WIDTHS), with `margin` after it, as a share of the type's
+    size."""
+    text = normalize(word.text)
+    parts = [part for part in (normalize(part) for part in name.split()) if part]
+    if text in known or not parts:
+        return word
+    whole = "".join(parts)
+    pieces = {whole, whole + "s", *parts, *(part + "s" for part in parts)}
+    pieces |= {
+        other
+        for other in known
+        if any(other.startswith(part) for part in parts if len(part) >= 4)
+    }
+    # Not "Forerunners's" after "Kolaghan" in "Kolaghan Forerunners's"
+    rest_words = frozenset(
+        other
+        for other in known
+        if other not in parts
+        and not any(
+            other.startswith(part) or matches(other, part)
+            for part in parts
+            if len(part) >= 4
+        )
+    )
+    # The longest piece first: "Phantasmal.Bear", not "Phantasmal"
+    lengths = {len(piece) for piece in pieces if text.startswith(piece)}
+    for length in sorted(lengths, reverse=True):
+        if length < len(text) and is_made_of(text[length:], rest_words):
+            break
+    else:
+        return word
+    # Where the piece ends in the word as read, punctuation and all
+    letters = 0
+    cut = 0
+    while letters < length:
+        letters += len(normalize(word.text[cut]))
+        cut += 1
+    widths = [LETTER_WIDTHS.get(letter, LETTER_WIDTH) for letter in word.text]
+    size = (word.right - word.left) / sum(widths)
+    right = word.left + size * (sum(widths[:cut]) + margin)
+    if right >= word.right:
+        return word
+    return Word(word.text[:cut], word.left, word.top, right, word.bottom, word.line)
+
+
+def is_made_of(text: str, words: frozenset[str]) -> bool:
+    """Whether some words, normalized, put one after another make up the
+    text: "arearedcreature" of "are", "red" and "creature\""""
+    # Whether the text up to each place is made of them
+    made = [True] + [False] * len(text)
+    for end in range(1, len(text) + 1):
+        made[end] = any(
+            made[start] and text[start:end] in words for start in range(end)
+        )
+    return made[-1]
 
 
 def covered(box: list[float], found: list[list[float]]) -> bool:
@@ -1218,6 +1354,7 @@ def name_in_reading(
         unsure.append(why)
 
     boxes: list[list[float]] = []
+    known = card_words(card)
     for number, area in enumerate(areas_to_read(card)):
         words, confidence, (width, height) = picture.read(
             area, reading, is_flipped_half(card)
@@ -1240,16 +1377,31 @@ def name_in_reading(
         plain = game_words | rules_words(card)
         if walker_type:
             plain -= {walker_type}
-        in_pixels: list[Doubt] | None = None if doubts is None else []
+        in_pixels: list[tuple[str, Word]] | None = None if doubts is None else []
         text_words, short = words_of_text(card), short_name(card)
-        together: list[list[float]] | None = None if run_together is None else []
+        together: list[Word] | None = None if run_together is None else []
         found = find_name(
             words, card.name, plain, text_words, in_pixels, short, together
         )
+        # Only the name's part of a word run together with the words after
+        # it, both to cover and to doubt: "Star" of "Starlands,". Doubted
+        # without the margin a cover is given, so a cover over the same
+        # word settles the doubt.
         if run_together is not None and together:
-            run_together += shares(together, width, height)
+            parts = [name_part(word, card.name, known) for word in together]
+            run_together += shares(
+                [[part.left, part.top, part.right, part.bottom] for part in parts],
+                width,
+                height,
+            )
         if doubts is not None and in_pixels:
-            doubts += [(why, shares([box], width, height)[0]) for why, box in in_pixels]
+            parts = [name_part(word, card.name, known, 0) for _, word in in_pixels]
+            boxes_in_doubt = shares(
+                [[part.left, part.top, part.right, part.bottom] for part in parts],
+                width,
+                height,
+            )
+            doubts += [(why, box) for (why, _), box in zip(in_pixels, boxes_in_doubt)]
         if walker_type and not type_covered(words, found, walker_type):
             line_words, line_confidence, _ = picture.read(planeswalker_type_line(area))
             line_found = (
@@ -1271,10 +1423,7 @@ def seen_words(card: Card, words: list[Word], width: int, height: int) -> list[S
     card's Oracle text or flavor text, for add_boxes: not the specks of a
     textured text box Tesseract reads as words ("SRSA", "eee"), which may
     lie over the name's own letters"""
-    flavor = card.raw.get("flavor_text") or ""
-    text = words_of_text(card) | {
-        normalize(word) for word in re.split(r"[^\w'’]+", flavor)
-    }
+    text = card_words(card)
     found: list[Seen] = []
     for word in words:
         is_name = is_name_word(word.text, card.name)

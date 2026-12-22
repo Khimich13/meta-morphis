@@ -315,13 +315,10 @@ def test_find_name_covers_words_of_the_name_side_by_side() -> None:
 
 def test_find_name_does_not_cover_words_side_by_side_beside_a_doubt() -> None:
     # Covered, they would pass over the doubt and leave "Guarcl" in sight
-    doubts: list[name_in_text.Doubt] = []
+    doubts: list[tuple[str, Word]] = []
     words = _words("The Kyoshi Warrior Guarcl stood")
     assert find_name(words, "Kyoshi Warrior Guard", GAME_WORDS, doubts=doubts) == []
-    assert [box for _, box in doubts] == [
-        [40.0, 0.0, 100.0, 15.0],
-        [110.0, 0.0, 180.0, 15.0],
-    ]
+    assert [word.text for _, word in doubts] == ["Kyoshi", "Warrior"]
 
 
 def test_find_name_leaves_game_words_side_by_side_in_sight() -> None:
@@ -1298,6 +1295,89 @@ def test_a_box_over_two_lines_is_not_cut_into_the_name_on_either() -> None:
     found = [two_lines.copy()]
     name_in_text.add_boxes(found, [under.copy()], [orcish, enchants])
     assert found[0][0] == 0.49
+
+
+def test_a_box_reaching_over_the_next_word_in_every_reading_ends_before_it() -> None:
+    # "Lembas:" read with a box over "You" too, by both readings, which
+    # read "You" by itself as well
+    lembas = [0.37, 0.7, 0.23, 0.03]
+    you = (False, [0.53, 0.7, 0.05, 0.03])
+    seen = [(True, lembas), you, (True, lembas), you]
+    assert name_in_text.ended_before_text(lembas, seen) == [0.37, 0.7, 0.16, 0.03]
+    # Not at a word one reading alone read there: a speck read as "is"
+    assert name_in_text.ended_before_text(lembas, seen[:3]) == lembas
+    # Nor where another reading took that word for the name: "each" on
+    # Mana Cache, read as "cach" in smooth
+    cach = (True, [0.53, 0.7, 0.05, 0.03])
+    assert name_in_text.ended_before_text(lembas, [*seen, cach]) == lembas
+
+
+@pytest.mark.parametrize(
+    "read, name, known, part",
+    [
+        # The name run together with the words after it
+        ("Kudzuis", "Kudzu", {"is"}, "Kudzu"),
+        ("Pest.creature", "Pest Rescuer", {"creature"}, "Pest"),
+        ("Phantasmal.Bear.becomes", "Phantasmal Bear", {"becomes"}, "Phantasmal.Bear"),
+        ("djinn—and", "Benthic Djinn", {"and"}, "djinn"),
+        # A word of the text starting like the name's
+        (
+            "banditstosurvive.",
+            "Mountain Bandit",
+            {"bandits", "to", "survive"},
+            "bandits",
+        ),
+        # One of the card's own words, which gives the name away
+        ("coastline,", "Stormcarved Coast", {"coastline"}, "coastline,"),
+        # The name read badly, past "Simic"
+        ("Simi€-Cluestone:", "Simic Cluestone", {"luestone"}, "Simi€-Cluestone:"),
+        # The rest a word of the name: "Forerunners" would be left in sight
+        (
+            "Kolaghan)Forerunners’s",
+            "Kolaghan Forerunners",
+            {"forerunnerss"},
+            "Kolaghan)Forerunners’s",
+        ),
+    ],
+)
+def test_name_part(read: str, name: str, known: set[str], part: str) -> None:
+    [word] = _words(read)
+    found = name_in_text.name_part(word, name, frozenset(known))
+    assert found.text == part
+    if part == read:
+        assert found == word
+    else:
+        assert word.left < found.right < word.right
+
+
+def test_name_part_ends_by_the_letters_widths() -> None:
+    # "Mm" takes far more room than "il": past the middle of "Mmil"
+    [word] = _words("Mmil")
+    found = name_in_text.name_part(word, "Mm", frozenset({"il"}), margin=0)
+    assert found.right == pytest.approx(40 * (0.89 + 0.78) / (0.89 + 0.78 + 0.56))
+
+
+def test_a_word_of_the_name_run_together_is_doubted_only_for_its_part(
+    monkeypatch: MonkeyPatch,
+) -> None:
+    def read_words(
+        picture: bytes, area: Any, reading: str = "color", turned: bool = False
+    ) -> Any:
+        if reading == "color":
+            return _reading("When", "Squadron", "Hawkenters", "the")
+        return _reading("When", "Squadron", "Hawk", "enters", "the")
+
+    monkeypatch.setattr(name_in_text, "read_words", read_words)
+    card = _card(
+        name="Squadron Hawk", oracle_text="When Squadron Hawk enters the battlefield"
+    )
+    # "Hawk" of color's "Hawkenters" is under gray's cover over the name:
+    # the card isn't left out, and "enters" stays in sight
+    boxes = name_in_text.name_in_text(card, b"png")
+    assert boxes is not None and len(boxes) == 1
+    assert boxes[0][0] + boxes[0][2] == pytest.approx(
+        290 / 745 + name_in_text.PAD_RIGHT, abs=0.0001
+    )
 
 
 def test_seen_words_leave_out_specks_read_as_words() -> None:
