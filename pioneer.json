@@ -1,0 +1,6240 @@
+{
+  "counted_at": 1798087665,
+  "decks_to": "2026-12-23",
+  "cards": [
+    {
+      "name": "Island",
+      "rank": 1,
+      "percent": 40.5,
+      "avg_copies": 3.0
+    },
+    {
+      "name": "Thoughtseize",
+      "rank": 2,
+      "percent": 35.3,
+      "avg_copies": 3.9
+    },
+    {
+      "name": "Mountain",
+      "rank": 3,
+      "percent": 34.4,
+      "avg_copies": 3.5
+    },
+    {
+      "name": "Ashiok, Dream Render",
+      "rank": 4,
+      "percent": 33.9,
+      "avg_copies": 2.1
+    },
+    {
+      "name": "Mystical Dispute",
+      "rank": 5,
+      "percent": 33.8,
+      "avg_copies": 2.5
+    },
+    {
+      "name": "Swamp",
+      "rank": 6,
+      "percent": 33.1,
+      "avg_copies": 1.8
+    },
+    {
+      "name": "Steam Vents",
+      "rank": 7,
+      "percent": 32.7,
+      "avg_copies": 4.0
+    },
+    {
+      "name": "Spirebluff Canal",
+      "rank": 8,
+      "percent": 32.6,
+      "avg_copies": 3.3
+    },
+    {
+      "name": "Fatal Push",
+      "rank": 9,
+      "percent": 31.3,
+      "avg_copies": 3.7
+    },
+    {
+      "name": "Riverglide Pathway",
+      "rank": 10,
+      "percent": 30.8,
+      "avg_copies": 3.7
+    },
+    {
+      "name": "Otawara, Soaring City",
+      "rank": 11,
+      "percent": 29.0,
+      "avg_copies": 1.0
+    },
+    {
+      "name": "Boseiju, Who Endures",
+      "rank": 12,
+      "percent": 27.7,
+      "avg_copies": 1.3
+    },
+    {
+      "name": "Blooming Marsh",
+      "rank": 13,
+      "percent": 25.3,
+      "avg_copies": 3.9
+    },
+    {
+      "name": "Riverpyre Verge",
+      "rank": 14,
+      "percent": 24.7,
+      "avg_copies": 2.2
+    },
+    {
+      "name": "Forest",
+      "rank": 15,
+      "percent": 24.1,
+      "avg_copies": 2.6
+    },
+    {
+      "name": "Boomerang Basics",
+      "rank": 16,
+      "percent": 23.1,
+      "avg_copies": 2.6
+    },
+    {
+      "name": "Mutavault",
+      "rank": 17,
+      "percent": 22.9,
+      "avg_copies": 3.7
+    },
+    {
+      "name": "Duress",
+      "rank": 18,
+      "percent": 22.8,
+      "avg_copies": 2.8
+    },
+    {
+      "name": "Abrupt Decay",
+      "rank": 19,
+      "percent": 22.2,
+      "avg_copies": 2.9
+    },
+    {
+      "name": "Plains",
+      "rank": 20,
+      "percent": 22.1,
+      "avg_copies": 3.1
+    },
+    {
+      "name": "Bitter Triumph",
+      "rank": 21,
+      "percent": 21.4,
+      "avg_copies": 1.9
+    },
+    {
+      "name": "Overgrown Tomb",
+      "rank": 22,
+      "percent": 20.9,
+      "avg_copies": 3.8
+    },
+    {
+      "name": "Origin of Metalbending",
+      "rank": 23,
+      "percent": 20.7,
+      "avg_copies": 1.5
+    },
+    {
+      "name": "Change the Equation",
+      "rank": 24,
+      "percent": 20.5,
+      "avg_copies": 1.9
+    },
+    {
+      "name": "Takenuma, Abandoned Mire",
+      "rank": 25,
+      "percent": 20.1,
+      "avg_copies": 1.0
+    },
+    {
+      "name": "Firebending Lesson",
+      "rank": 26,
+      "percent": 20.0,
+      "avg_copies": 3.3
+    },
+    {
+      "name": "Iroh's Demonstration",
+      "rank": 27,
+      "percent": 19.4,
+      "avg_copies": 1.6
+    },
+    {
+      "name": "It'll Quench Ya!",
+      "rank": 28,
+      "percent": 18.8,
+      "avg_copies": 3.1
+    },
+    {
+      "name": "Spell Pierce",
+      "rank": 29,
+      "percent": 18.7,
+      "avg_copies": 1.9
+    },
+    {
+      "name": "Starting Town",
+      "rank": 30,
+      "percent": 18.4,
+      "avg_copies": 3.3
+    },
+    {
+      "name": "Improvisation Capstone",
+      "rank": 31,
+      "percent": 18.4,
+      "avg_copies": 1.0
+    },
+    {
+      "name": "Urborg, Tomb of Yawgmoth",
+      "rank": 32,
+      "percent": 17.0,
+      "avg_copies": 1.0
+    },
+    {
+      "name": "Unlicensed Hearse",
+      "rank": 33,
+      "percent": 16.8,
+      "avg_copies": 2.1
+    },
+    {
+      "name": "Spell Snare",
+      "rank": 34,
+      "percent": 16.8,
+      "avg_copies": 1.6
+    },
+    {
+      "name": "Gran-Gran",
+      "rank": 35,
+      "percent": 16.2,
+      "avg_copies": 3.9
+    },
+    {
+      "name": "Sheoldred, the Apocalypse",
+      "rank": 36,
+      "percent": 16.1,
+      "avg_copies": 2.9
+    },
+    {
+      "name": "Abandon Attachments",
+      "rank": 37,
+      "percent": 15.6,
+      "avg_copies": 3.7
+    },
+    {
+      "name": "Accumulate Wisdom",
+      "rank": 38,
+      "percent": 15.2,
+      "avg_copies": 3.9
+    },
+    {
+      "name": "Combustion Technique",
+      "rank": 39,
+      "percent": 15.1,
+      "avg_copies": 4.0
+    },
+    {
+      "name": "Professor Dellian Fel",
+      "rank": 40,
+      "percent": 15.1,
+      "avg_copies": 3.2
+    },
+    {
+      "name": "Divide by Zero",
+      "rank": 41,
+      "percent": 15.0,
+      "avg_copies": 4.0
+    },
+    {
+      "name": "Tablet of Discovery",
+      "rank": 42,
+      "percent": 15.0,
+      "avg_copies": 3.9
+    },
+    {
+      "name": "Strategic Betrayal",
+      "rank": 43,
+      "percent": 14.9,
+      "avg_copies": 2.6
+    },
+    {
+      "name": "Thor, God of Thunder",
+      "rank": 44,
+      "percent": 14.8,
+      "avg_copies": 2.6
+    },
+    {
+      "name": "Culling Ritual",
+      "rank": 45,
+      "percent": 14.6,
+      "avg_copies": 2.5
+    },
+    {
+      "name": "Unholy Annex // Ritual Chamber",
+      "rank": 46,
+      "percent": 14.2,
+      "avg_copies": 3.8
+    },
+    {
+      "name": "Eiganjo, Seat of the Empire",
+      "rank": 47,
+      "percent": 13.7,
+      "avg_copies": 1.4
+    },
+    {
+      "name": "Salt Vampire",
+      "rank": 48,
+      "percent": 13.3,
+      "avg_copies": 3.4
+    },
+    {
+      "name": "Torch the Tower",
+      "rank": 49,
+      "percent": 13.3,
+      "avg_copies": 2.7
+    },
+    {
+      "name": "Sokenzan, Crucible of Defiance",
+      "rank": 50,
+      "percent": 13.0,
+      "avg_copies": 1.1
+    },
+    {
+      "name": "Stormchaser's Talent",
+      "rank": 51,
+      "percent": 12.9,
+      "avg_copies": 4.0
+    },
+    {
+      "name": "Mox Amber",
+      "rank": 52,
+      "percent": 11.9,
+      "avg_copies": 3.4
+    },
+    {
+      "name": "Willowrush Verge",
+      "rank": 53,
+      "percent": 11.8,
+      "avg_copies": 3.6
+    },
+    {
+      "name": "Rest in Peace",
+      "rank": 54,
+      "percent": 11.8,
+      "avg_copies": 2.4
+    },
+    {
+      "name": "Sokka's Haiku",
+      "rank": 55,
+      "percent": 11.8,
+      "avg_copies": 1.0
+    },
+    {
+      "name": "Soul-Guide Lantern",
+      "rank": 56,
+      "percent": 11.7,
+      "avg_copies": 2.0
+    },
+    {
+      "name": "Castle Locthwain",
+      "rank": 57,
+      "percent": 11.7,
+      "avg_copies": 1.1
+    },
+    {
+      "name": "Consider",
+      "rank": 58,
+      "percent": 11.5,
+      "avg_copies": 4.0
+    },
+    {
+      "name": "True Ancestry",
+      "rank": 59,
+      "percent": 11.3,
+      "avg_copies": 1.0
+    },
+    {
+      "name": "Sleight of Hand",
+      "rank": 60,
+      "percent": 11.2,
+      "avg_copies": 3.9
+    },
+    {
+      "name": "Graveyard Trespasser",
+      "rank": 61,
+      "percent": 11.1,
+      "avg_copies": 3.7
+    },
+    {
+      "name": "Pop Quiz",
+      "rank": 62,
+      "percent": 11.1,
+      "avg_copies": 2.5
+    },
+    {
+      "name": "Tormod's Crypt",
+      "rank": 63,
+      "percent": 11.1,
+      "avg_copies": 2.1
+    },
+    {
+      "name": "Llanowar Wastes",
+      "rank": 64,
+      "percent": 11.0,
+      "avg_copies": 3.9
+    },
+    {
+      "name": "Temple Garden",
+      "rank": 65,
+      "percent": 11.0,
+      "avg_copies": 3.9
+    },
+    {
+      "name": "Something Worth Saving",
+      "rank": 66,
+      "percent": 10.6,
+      "avg_copies": 3.2
+    },
+    {
+      "name": "Extinction Event",
+      "rank": 67,
+      "percent": 10.5,
+      "avg_copies": 1.9
+    },
+    {
+      "name": "Burst Lightning",
+      "rank": 68,
+      "percent": 10.4,
+      "avg_copies": 3.0
+    },
+    {
+      "name": "Thornspire Verge",
+      "rank": 69,
+      "percent": 10.4,
+      "avg_copies": 2.9
+    },
+    {
+      "name": "Lively Dirge",
+      "rank": 70,
+      "percent": 10.2,
+      "avg_copies": 3.2
+    },
+    {
+      "name": "Blackcleave Cliffs",
+      "rank": 71,
+      "percent": 10.0,
+      "avg_copies": 3.9
+    },
+    {
+      "name": "Seam Rip",
+      "rank": 72,
+      "percent": 10.0,
+      "avg_copies": 2.7
+    },
+    {
+      "name": "Restless Cottage",
+      "rank": 73,
+      "percent": 10.0,
+      "avg_copies": 1.9
+    },
+    {
+      "name": "Abrade",
+      "rank": 74,
+      "percent": 10.0,
+      "avg_copies": 1.7
+    },
+    {
+      "name": "Fiery Impulse",
+      "rank": 75,
+      "percent": 9.9,
+      "avg_copies": 3.5
+    },
+    {
+      "name": "Stomping Ground",
+      "rank": 76,
+      "percent": 9.8,
+      "avg_copies": 2.2
+    },
+    {
+      "name": "Shivan Reef",
+      "rank": 77,
+      "percent": 9.6,
+      "avg_copies": 1.8
+    },
+    {
+      "name": "Fire Magic",
+      "rank": 78,
+      "percent": 9.6,
+      "avg_copies": 1.6
+    },
+    {
+      "name": "The Theorist, Jace Beleren",
+      "rank": 79,
+      "percent": 9.3,
+      "avg_copies": 2.4
+    },
+    {
+      "name": "Essence Burn",
+      "rank": 80,
+      "percent": 9.0,
+      "avg_copies": 2.0
+    },
+    {
+      "name": "Biotech Specialist",
+      "rank": 81,
+      "percent": 8.9,
+      "avg_copies": 4.0
+    },
+    {
+      "name": "Deadly Dispute",
+      "rank": 82,
+      "percent": 8.9,
+      "avg_copies": 4.0
+    },
+    {
+      "name": "The Sackville-Bagginses",
+      "rank": 83,
+      "percent": 8.9,
+      "avg_copies": 4.0
+    },
+    {
+      "name": "Greedy Freebooter",
+      "rank": 84,
+      "percent": 8.6,
+      "avg_copies": 4.0
+    },
+    {
+      "name": "Anger of the Gods",
+      "rank": 85,
+      "percent": 8.6,
+      "avg_copies": 1.5
+    },
+    {
+      "name": "Vivi Ornitier",
+      "rank": 86,
+      "percent": 8.5,
+      "avg_copies": 3.9
+    },
+    {
+      "name": "Shambling Ghast",
+      "rank": 87,
+      "percent": 8.4,
+      "avg_copies": 4.0
+    },
+    {
+      "name": "Concealed Courtyard",
+      "rank": 88,
+      "percent": 8.4,
+      "avg_copies": 3.7
+    },
+    {
+      "name": "Anthropological Mission",
+      "rank": 89,
+      "percent": 8.4,
+      "avg_copies": 3.5
+    },
+    {
+      "name": "Thalia, Guardian of Thraben",
+      "rank": 90,
+      "percent": 8.3,
+      "avg_copies": 3.4
+    },
+    {
+      "name": "Environmental Sciences",
+      "rank": 91,
+      "percent": 8.3,
+      "avg_copies": 1.0
+    },
+    {
+      "name": "Erode",
+      "rank": 92,
+      "percent": 8.1,
+      "avg_copies": 2.5
+    },
+    {
+      "name": "Stormcarved Coast",
+      "rank": 93,
+      "percent": 8.1,
+      "avg_copies": 1.9
+    },
+    {
+      "name": "Great Hall of the Biblioplex",
+      "rank": 94,
+      "percent": 8.0,
+      "avg_copies": 2.6
+    },
+    {
+      "name": "Blazemire Verge",
+      "rank": 95,
+      "percent": 8.0,
+      "avg_copies": 2.0
+    },
+    {
+      "name": "Skyclave Apparition",
+      "rank": 96,
+      "percent": 7.9,
+      "avg_copies": 2.9
+    },
+    {
+      "name": "This Town Ain't Big Enough",
+      "rank": 97,
+      "percent": 7.9,
+      "avg_copies": 1.8
+    },
+    {
+      "name": "Tear Asunder",
+      "rank": 98,
+      "percent": 7.9,
+      "avg_copies": 1.2
+    },
+    {
+      "name": "Professor of Symbology",
+      "rank": 99,
+      "percent": 7.8,
+      "avg_copies": 3.6
+    },
+    {
+      "name": "Into the Flood Maw",
+      "rank": 100,
+      "percent": 7.8,
+      "avg_copies": 1.6
+    },
+    {
+      "name": "Llanowar Elves",
+      "rank": 101,
+      "percent": 7.6,
+      "avg_copies": 3.7
+    },
+    {
+      "name": "Clarion Conqueror",
+      "rank": 102,
+      "percent": 7.6,
+      "avg_copies": 2.5
+    },
+    {
+      "name": "Mayhem Devil",
+      "rank": 103,
+      "percent": 7.6,
+      "avg_copies": 2.0
+    },
+    {
+      "name": "Vanishing Verse",
+      "rank": 104,
+      "percent": 7.6,
+      "avg_copies": 1.8
+    },
+    {
+      "name": "Monastery Swiftspear",
+      "rank": 105,
+      "percent": 7.4,
+      "avg_copies": 4.0
+    },
+    {
+      "name": "Badgermole Cub",
+      "rank": 106,
+      "percent": 7.3,
+      "avg_copies": 4.0
+    },
+    {
+      "name": "Elvish Mystic",
+      "rank": 107,
+      "percent": 7.3,
+      "avg_copies": 3.7
+    },
+    {
+      "name": "Redcap Melee",
+      "rank": 108,
+      "percent": 7.3,
+      "avg_copies": 2.0
+    },
+    {
+      "name": "Jennifer Walters",
+      "rank": 109,
+      "percent": 7.3,
+      "avg_copies": 1.4
+    },
+    {
+      "name": "Get Out",
+      "rank": 110,
+      "percent": 7.2,
+      "avg_copies": 1.5
+    },
+    {
+      "name": "Arid Archway",
+      "rank": 111,
+      "percent": 7.2,
+      "avg_copies": 1.1
+    },
+    {
+      "name": "Lotus Field",
+      "rank": 112,
+      "percent": 7.1,
+      "avg_copies": 4.0
+    },
+    {
+      "name": "Go Blank",
+      "rank": 113,
+      "percent": 7.1,
+      "avg_copies": 1.6
+    },
+    {
+      "name": "Den of the Bugbear",
+      "rank": 114,
+      "percent": 7.1,
+      "avg_copies": 1.5
+    },
+    {
+      "name": "Lumra, Bellow of the Woods",
+      "rank": 115,
+      "percent": 7.0,
+      "avg_copies": 3.9
+    },
+    {
+      "name": "Multiversal Passage",
+      "rank": 116,
+      "percent": 7.0,
+      "avg_copies": 3.3
+    },
+    {
+      "name": "Cavern of Souls",
+      "rank": 117,
+      "percent": 7.0,
+      "avg_copies": 3.0
+    },
+    {
+      "name": "Arboreal Grazer",
+      "rank": 118,
+      "percent": 6.8,
+      "avg_copies": 4.0
+    },
+    {
+      "name": "Spelunking",
+      "rank": 119,
+      "percent": 6.8,
+      "avg_copies": 4.0
+    },
+    {
+      "name": "Scapeshift",
+      "rank": 120,
+      "percent": 6.8,
+      "avg_copies": 4.0
+    },
+    {
+      "name": "Port of Karfell",
+      "rank": 121,
+      "percent": 6.8,
+      "avg_copies": 3.4
+    },
+    {
+      "name": "Fable of the Mirror-Breaker",
+      "rank": 122,
+      "percent": 6.8,
+      "avg_copies": 3.2
+    },
+    {
+      "name": "Aftermath Analyst",
+      "rank": 123,
+      "percent": 6.8,
+      "avg_copies": 1.9
+    },
+    {
+      "name": "Ral, Crackling Wit",
+      "rank": 124,
+      "percent": 6.8,
+      "avg_copies": 1.5
+    },
+    {
+      "name": "Godless Shrine",
+      "rank": 125,
+      "percent": 6.7,
+      "avg_copies": 2.5
+    },
+    {
+      "name": "Springleaf Drum",
+      "rank": 126,
+      "percent": 6.7,
+      "avg_copies": 2.5
+    },
+    {
+      "name": "Crumbling Vestige",
+      "rank": 127,
+      "percent": 6.6,
+      "avg_copies": 3.9
+    },
+    {
+      "name": "Warp Speed",
+      "rank": 128,
+      "percent": 6.6,
+      "avg_copies": 3.7
+    },
+    {
+      "name": "Screaming Nemesis",
+      "rank": 129,
+      "percent": 6.6,
+      "avg_copies": 3.2
+    },
+    {
+      "name": "Hallowed Fountain",
+      "rank": 130,
+      "percent": 6.6,
+      "avg_copies": 3.0
+    },
+    {
+      "name": "Snow-Covered Forest",
+      "rank": 131,
+      "percent": 6.6,
+      "avg_copies": 1.0
+    },
+    {
+      "name": "Magebane Lizard",
+      "rank": 132,
+      "percent": 6.5,
+      "avg_copies": 3.3
+    },
+    {
+      "name": "Temporal Trespass",
+      "rank": 133,
+      "percent": 6.5,
+      "avg_copies": 1.1
+    },
+    {
+      "name": "Flow State",
+      "rank": 134,
+      "percent": 6.4,
+      "avg_copies": 3.8
+    },
+    {
+      "name": "Negate",
+      "rank": 135,
+      "percent": 6.4,
+      "avg_copies": 1.5
+    },
+    {
+      "name": "Voldaren Epicure",
+      "rank": 136,
+      "percent": 6.3,
+      "avg_copies": 3.9
+    },
+    {
+      "name": "Engineered Explosives",
+      "rank": 137,
+      "percent": 6.3,
+      "avg_copies": 2.0
+    },
+    {
+      "name": "Greasefang, Okiba Boss",
+      "rank": 138,
+      "percent": 6.1,
+      "avg_copies": 4.0
+    },
+    {
+      "name": "Parhelion II",
+      "rank": 139,
+      "percent": 6.1,
+      "avg_copies": 4.0
+    },
+    {
+      "name": "Watery Grave",
+      "rank": 140,
+      "percent": 6.1,
+      "avg_copies": 3.7
+    },
+    {
+      "name": "Quantum Riddler",
+      "rank": 141,
+      "percent": 6.1,
+      "avg_copies": 3.0
+    },
+    {
+      "name": "Ramunap Ruins",
+      "rank": 142,
+      "percent": 6.1,
+      "avg_copies": 2.7
+    },
+    {
+      "name": "Aven Interrupter",
+      "rank": 143,
+      "percent": 6.1,
+      "avg_copies": 2.1
+    },
+    {
+      "name": "Kumano Faces Kakkazan",
+      "rank": 144,
+      "percent": 5.9,
+      "avg_copies": 4.0
+    },
+    {
+      "name": "Hedge Maze",
+      "rank": 145,
+      "percent": 5.9,
+      "avg_copies": 3.4
+    },
+    {
+      "name": "Sunspine Lynx",
+      "rank": 146,
+      "percent": 5.9,
+      "avg_copies": 2.9
+    },
+    {
+      "name": "Genesis Device",
+      "rank": 147,
+      "percent": 5.9,
+      "avg_copies": 2.0
+    },
+    {
+      "name": "Echoing Deeps",
+      "rank": 148,
+      "percent": 5.9,
+      "avg_copies": 1.6
+    },
+    {
+      "name": "Wild Ride",
+      "rank": 149,
+      "percent": 5.9,
+      "avg_copies": 1.4
+    },
+    {
+      "name": "Shrapnel Blast",
+      "rank": 150,
+      "percent": 5.8,
+      "avg_copies": 3.8
+    },
+    {
+      "name": "Stock Up",
+      "rank": 151,
+      "percent": 5.8,
+      "avg_copies": 2.2
+    },
+    {
+      "name": "Invoke Despair",
+      "rank": 152,
+      "percent": 5.7,
+      "avg_copies": 2.2
+    },
+    {
+      "name": "Temporal Anomaly",
+      "rank": 153,
+      "percent": 5.7,
+      "avg_copies": 1.3
+    },
+    {
+      "name": "The Unicomplex",
+      "rank": 154,
+      "percent": 5.7,
+      "avg_copies": 1.0
+    },
+    {
+      "name": "Haywire Mite",
+      "rank": 155,
+      "percent": 5.5,
+      "avg_copies": 1.9
+    },
+    {
+      "name": "Emptiness",
+      "rank": 156,
+      "percent": 5.5,
+      "avg_copies": 1.5
+    },
+    {
+      "name": "Razorverge Thicket",
+      "rank": 157,
+      "percent": 5.4,
+      "avg_copies": 3.7
+    },
+    {
+      "name": "Opt",
+      "rank": 158,
+      "percent": 5.4,
+      "avg_copies": 3.6
+    },
+    {
+      "name": "March of Otherworldly Light",
+      "rank": 159,
+      "percent": 5.4,
+      "avg_copies": 1.8
+    },
+    {
+      "name": "Fountainport",
+      "rank": 160,
+      "percent": 5.4,
+      "avg_copies": 1.7
+    },
+    {
+      "name": "Lush Portico",
+      "rank": 161,
+      "percent": 5.4,
+      "avg_copies": 1.7
+    },
+    {
+      "name": "Darkslick Shores",
+      "rank": 162,
+      "percent": 5.3,
+      "avg_copies": 3.6
+    },
+    {
+      "name": "Brushland",
+      "rank": 163,
+      "percent": 5.3,
+      "avg_copies": 3.0
+    },
+    {
+      "name": "Formidable Speaker",
+      "rank": 164,
+      "percent": 5.2,
+      "avg_copies": 3.6
+    },
+    {
+      "name": "Thassa's Oracle",
+      "rank": 165,
+      "percent": 5.1,
+      "avg_copies": 1.0
+    },
+    {
+      "name": "Enduring Innocence",
+      "rank": 166,
+      "percent": 5.0,
+      "avg_copies": 3.6
+    },
+    {
+      "name": "Scorching Shot",
+      "rank": 167,
+      "percent": 5.0,
+      "avg_copies": 2.4
+    },
+    {
+      "name": "Questing Druid",
+      "rank": 168,
+      "percent": 5.0,
+      "avg_copies": 2.3
+    },
+    {
+      "name": "Rending Volley",
+      "rank": 169,
+      "percent": 5.0,
+      "avg_copies": 1.5
+    },
+    {
+      "name": "Pompous Battlemage",
+      "rank": 170,
+      "percent": 4.8,
+      "avg_copies": 3.7
+    },
+    {
+      "name": "Collected Company",
+      "rank": 171,
+      "percent": 4.7,
+      "avg_copies": 4.0
+    },
+    {
+      "name": "Academic Dispute",
+      "rank": 172,
+      "percent": 4.7,
+      "avg_copies": 3.9
+    },
+    {
+      "name": "Emberheart Challenger",
+      "rank": 173,
+      "percent": 4.7,
+      "avg_copies": 3.9
+    },
+    {
+      "name": "Esika's Chariot",
+      "rank": 174,
+      "percent": 4.7,
+      "avg_copies": 3.9
+    },
+    {
+      "name": "Gloomlake Verge",
+      "rank": 175,
+      "percent": 4.7,
+      "avg_copies": 3.8
+    },
+    {
+      "name": "Proft's Eidetic Memory",
+      "rank": 176,
+      "percent": 4.7,
+      "avg_copies": 2.7
+    },
+    {
+      "name": "Thundering Broodwagon",
+      "rank": 177,
+      "percent": 4.7,
+      "avg_copies": 2.2
+    },
+    {
+      "name": "Brazen Borrower",
+      "rank": 178,
+      "percent": 4.7,
+      "avg_copies": 1.8
+    },
+    {
+      "name": "Emrakul, the Promised End",
+      "rank": 179,
+      "percent": 4.7,
+      "avg_copies": 1.2
+    },
+    {
+      "name": "Stubborn Denial",
+      "rank": 180,
+      "percent": 4.6,
+      "avg_copies": 3.7
+    },
+    {
+      "name": "Get Lost",
+      "rank": 181,
+      "percent": 4.6,
+      "avg_copies": 2.5
+    },
+    {
+      "name": "Annul",
+      "rank": 182,
+      "percent": 4.6,
+      "avg_copies": 1.5
+    },
+    {
+      "name": "Disdainful Stroke",
+      "rank": 183,
+      "percent": 4.6,
+      "avg_copies": 1.1
+    },
+    {
+      "name": "Octopus Form",
+      "rank": 184,
+      "percent": 4.6,
+      "avg_copies": 1.1
+    },
+    {
+      "name": "Enter the Avatar State",
+      "rank": 185,
+      "percent": 4.6,
+      "avg_copies": 1.0
+    },
+    {
+      "name": "Fear of Missing Out",
+      "rank": 186,
+      "percent": 4.5,
+      "avg_copies": 3.9
+    },
+    {
+      "name": "Blood Crypt",
+      "rank": 187,
+      "percent": 4.5,
+      "avg_copies": 2.9
+    },
+    {
+      "name": "Archon of Emeria",
+      "rank": 188,
+      "percent": 4.5,
+      "avg_copies": 2.8
+    },
+    {
+      "name": "Pyroclasm",
+      "rank": 189,
+      "percent": 4.5,
+      "avg_copies": 2.1
+    },
+    {
+      "name": "The Queen of Dale",
+      "rank": 190,
+      "percent": 4.5,
+      "avg_copies": 1.7
+    },
+    {
+      "name": "Sunderflock",
+      "rank": 191,
+      "percent": 4.4,
+      "avg_copies": 3.9
+    },
+    {
+      "name": "Zack Fair",
+      "rank": 192,
+      "percent": 4.4,
+      "avg_copies": 2.8
+    },
+    {
+      "name": "Sheltered by Ghosts",
+      "rank": 193,
+      "percent": 4.4,
+      "avg_copies": 2.3
+    },
+    {
+      "name": "Elspeth, Storm Slayer",
+      "rank": 194,
+      "percent": 4.4,
+      "avg_copies": 2.1
+    },
+    {
+      "name": "Abandoned Air Temple",
+      "rank": 195,
+      "percent": 4.4,
+      "avg_copies": 1.8
+    },
+    {
+      "name": "Collective Brutality",
+      "rank": 196,
+      "percent": 4.4,
+      "avg_copies": 1.3
+    },
+    {
+      "name": "Ghost Vacuum",
+      "rank": 197,
+      "percent": 4.4,
+      "avg_copies": 1.3
+    },
+    {
+      "name": "Coppercoat Vanguard",
+      "rank": 198,
+      "percent": 4.3,
+      "avg_copies": 3.8
+    },
+    {
+      "name": "Adeline, Resplendent Cathar",
+      "rank": 199,
+      "percent": 4.3,
+      "avg_copies": 3.8
+    },
+    {
+      "name": "Kytheon, Hero of Akros",
+      "rank": 200,
+      "percent": 4.3,
+      "avg_copies": 2.8
+    },
+    {
+      "name": "Caves of Koilos",
+      "rank": 201,
+      "percent": 4.3,
+      "avg_copies": 1.8
+    },
+    {
+      "name": "Thalia's Lieutenant",
+      "rank": 202,
+      "percent": 4.1,
+      "avg_copies": 4.0
+    },
+    {
+      "name": "Soul-Scar Mage",
+      "rank": 203,
+      "percent": 4.1,
+      "avg_copies": 3.8
+    },
+    {
+      "name": "Prismari Charm",
+      "rank": 204,
+      "percent": 4.1,
+      "avg_copies": 3.5
+    },
+    {
+      "name": "Yathan Roadwatcher",
+      "rank": 205,
+      "percent": 4.1,
+      "avg_copies": 1.8
+    },
+    {
+      "name": "Ob Nixilis, the Adversary",
+      "rank": 206,
+      "percent": 4.0,
+      "avg_copies": 2.6
+    },
+    {
+      "name": "Beza, the Bounding Spring",
+      "rank": 207,
+      "percent": 4.0,
+      "avg_copies": 1.9
+    },
+    {
+      "name": "The Wandering Minstrel",
+      "rank": 208,
+      "percent": 4.0,
+      "avg_copies": 1.8
+    },
+    {
+      "name": "Mistrise Village",
+      "rank": 209,
+      "percent": 4.0,
+      "avg_copies": 1.2
+    },
+    {
+      "name": "Hall of Storm Giants",
+      "rank": 210,
+      "percent": 4.0,
+      "avg_copies": 1.1
+    },
+    {
+      "name": "Solarium Sentry",
+      "rank": 211,
+      "percent": 3.9,
+      "avg_copies": 3.3
+    },
+    {
+      "name": "Sacred Foundry",
+      "rank": 212,
+      "percent": 3.9,
+      "avg_copies": 3.0
+    },
+    {
+      "name": "Sunken Citadel",
+      "rank": 213,
+      "percent": 3.9,
+      "avg_copies": 2.8
+    },
+    {
+      "name": "Basri, Tomorrow's Champion",
+      "rank": 214,
+      "percent": 3.9,
+      "avg_copies": 2.2
+    },
+    {
+      "name": "Germination Practicum",
+      "rank": 215,
+      "percent": 3.9,
+      "avg_copies": 1.0
+    },
+    {
+      "name": "Ipnu Rivulet",
+      "rank": 216,
+      "percent": 3.9,
+      "avg_copies": 1.0
+    },
+    {
+      "name": "Eddymurk Crab",
+      "rank": 217,
+      "percent": 3.8,
+      "avg_copies": 4.0
+    },
+    {
+      "name": "Deduce",
+      "rank": 218,
+      "percent": 3.8,
+      "avg_copies": 3.9
+    },
+    {
+      "name": "Volcanic Spite",
+      "rank": 219,
+      "percent": 3.8,
+      "avg_copies": 3.1
+    },
+    {
+      "name": "Dauntless Bodyguard",
+      "rank": 220,
+      "percent": 3.8,
+      "avg_copies": 2.8
+    },
+    {
+      "name": "Prismari Command",
+      "rank": 221,
+      "percent": 3.8,
+      "avg_copies": 2.2
+    },
+    {
+      "name": "Avengers Disassembled",
+      "rank": 222,
+      "percent": 3.8,
+      "avg_copies": 2.2
+    },
+    {
+      "name": "Atraxa, Grand Unifier",
+      "rank": 223,
+      "percent": 3.8,
+      "avg_copies": 1.0
+    },
+    {
+      "name": "Indomitable Creativity",
+      "rank": 224,
+      "percent": 3.7,
+      "avg_copies": 4.0
+    },
+    {
+      "name": "Reckless Rage",
+      "rank": 225,
+      "percent": 3.7,
+      "avg_copies": 3.5
+    },
+    {
+      "name": "Botanical Sanctum",
+      "rank": 226,
+      "percent": 3.7,
+      "avg_copies": 2.8
+    },
+    {
+      "name": "Arachne, Psionic Weaver",
+      "rank": 227,
+      "percent": 3.7,
+      "avg_copies": 2.1
+    },
+    {
+      "name": "Darkbore Pathway",
+      "rank": 228,
+      "percent": 3.7,
+      "avg_copies": 1.7
+    },
+    {
+      "name": "Pest Control",
+      "rank": 229,
+      "percent": 3.7,
+      "avg_copies": 1.7
+    },
+    {
+      "name": "Q Continuum",
+      "rank": 230,
+      "percent": 3.7,
+      "avg_copies": 1.2
+    },
+    {
+      "name": "Raph & Mikey, Troublemakers",
+      "rank": 231,
+      "percent": 3.7,
+      "avg_copies": 1.0
+    },
+    {
+      "name": "Valgavoth, Terror Eater",
+      "rank": 232,
+      "percent": 3.7,
+      "avg_copies": 1.0
+    },
+    {
+      "name": "Hearth Elemental",
+      "rank": 233,
+      "percent": 3.5,
+      "avg_copies": 3.9
+    },
+    {
+      "name": "Seasoned Cryomancer",
+      "rank": 234,
+      "percent": 3.5,
+      "avg_copies": 2.1
+    },
+    {
+      "name": "Test of Courage",
+      "rank": 235,
+      "percent": 3.4,
+      "avg_copies": 1.9
+    },
+    {
+      "name": "Price of Freedom",
+      "rank": 236,
+      "percent": 3.4,
+      "avg_copies": 1.5
+    },
+    {
+      "name": "Go for the Throat",
+      "rank": 237,
+      "percent": 3.3,
+      "avg_copies": 1.7
+    },
+    {
+      "name": "Memorial to Folly",
+      "rank": 238,
+      "percent": 3.3,
+      "avg_copies": 1.0
+    },
+    {
+      "name": "Ouroboroid",
+      "rank": 239,
+      "percent": 3.2,
+      "avg_copies": 3.0
+    },
+    {
+      "name": "Mana Confluence",
+      "rank": 240,
+      "percent": 3.2,
+      "avg_copies": 2.4
+    },
+    {
+      "name": "The Legend of Roku",
+      "rank": 241,
+      "percent": 3.2,
+      "avg_copies": 2.0
+    },
+    {
+      "name": "Recruitment Officer",
+      "rank": 242,
+      "percent": 3.2,
+      "avg_copies": 1.1
+    },
+    {
+      "name": "Agatha's Soul Cauldron",
+      "rank": 243,
+      "percent": 3.1,
+      "avg_copies": 3.6
+    },
+    {
+      "name": "Wedding Announcement",
+      "rank": 244,
+      "percent": 3.1,
+      "avg_copies": 3.1
+    },
+    {
+      "name": "Damping Sphere",
+      "rank": 245,
+      "percent": 3.1,
+      "avg_copies": 1.7
+    },
+    {
+      "name": "Chandra's Defeat",
+      "rank": 246,
+      "percent": 3.1,
+      "avg_copies": 1.2
+    },
+    {
+      "name": "Cauldron Familiar",
+      "rank": 247,
+      "percent": 3.0,
+      "avg_copies": 4.0
+    },
+    {
+      "name": "Witch's Oven",
+      "rank": 248,
+      "percent": 3.0,
+      "avg_copies": 4.0
+    },
+    {
+      "name": "Brave the Elements",
+      "rank": 249,
+      "percent": 3.0,
+      "avg_copies": 2.9
+    },
+    {
+      "name": "Make Disappear",
+      "rank": 250,
+      "percent": 3.0,
+      "avg_copies": 2.6
+    },
+    {
+      "name": "Voice of Victory",
+      "rank": 251,
+      "percent": 3.0,
+      "avg_copies": 1.7
+    },
+    {
+      "name": "Shadowy Backstreet",
+      "rank": 252,
+      "percent": 3.0,
+      "avg_copies": 1.5
+    },
+    {
+      "name": "Hushwood Verge",
+      "rank": 253,
+      "percent": 2.8,
+      "avg_copies": 3.4
+    },
+    {
+      "name": "Narset, Parter of Veils",
+      "rank": 254,
+      "percent": 2.8,
+      "avg_copies": 2.3
+    },
+    {
+      "name": "Fresh Start",
+      "rank": 255,
+      "percent": 2.8,
+      "avg_copies": 1.9
+    },
+    {
+      "name": "Extraction Specialist",
+      "rank": 256,
+      "percent": 2.8,
+      "avg_copies": 1.8
+    },
+    {
+      "name": "Aether Gust",
+      "rank": 257,
+      "percent": 2.8,
+      "avg_copies": 1.4
+    },
+    {
+      "name": "Quark's Bar",
+      "rank": 258,
+      "percent": 2.8,
+      "avg_copies": 1.0
+    },
+    {
+      "name": "Eidolon of the Great Revel",
+      "rank": 259,
+      "percent": 2.7,
+      "avg_copies": 3.6
+    },
+    {
+      "name": "Kaito, Bane of Nightmares",
+      "rank": 260,
+      "percent": 2.7,
+      "avg_copies": 3.3
+    },
+    {
+      "name": "Igneous Inspiration",
+      "rank": 261,
+      "percent": 2.7,
+      "avg_copies": 2.5
+    },
+    {
+      "name": "Brightclimb Pathway",
+      "rank": 262,
+      "percent": 2.7,
+      "avg_copies": 2.4
+    },
+    {
+      "name": "The Meathook Massacre",
+      "rank": 263,
+      "percent": 2.7,
+      "avg_copies": 1.4
+    },
+    {
+      "name": "Earth, Sector 001",
+      "rank": 264,
+      "percent": 2.7,
+      "avg_copies": 1.0
+    },
+    {
+      "name": "Nykthos, Shrine to Nyx",
+      "rank": 265,
+      "percent": 2.6,
+      "avg_copies": 3.6
+    },
+    {
+      "name": "Monstrous Rage",
+      "rank": 266,
+      "percent": 2.6,
+      "avg_copies": 3.5
+    },
+    {
+      "name": "Seachrome Coast",
+      "rank": 267,
+      "percent": 2.6,
+      "avg_copies": 3.0
+    },
+    {
+      "name": "Temporary Lockdown",
+      "rank": 268,
+      "percent": 2.6,
+      "avg_copies": 2.7
+    },
+    {
+      "name": "Brutal Cathar",
+      "rank": 269,
+      "percent": 2.6,
+      "avg_copies": 2.0
+    },
+    {
+      "name": "Loran of the Third Path",
+      "rank": 270,
+      "percent": 2.6,
+      "avg_copies": 1.6
+    },
+    {
+      "name": "Urban Retreat",
+      "rank": 271,
+      "percent": 2.6,
+      "avg_copies": 1.0
+    },
+    {
+      "name": "Dovin's Veto",
+      "rank": 272,
+      "percent": 2.5,
+      "avg_copies": 2.7
+    },
+    {
+      "name": "Witherbloom Charm",
+      "rank": 273,
+      "percent": 2.5,
+      "avg_copies": 2.5
+    },
+    {
+      "name": "Petrified Hamlet",
+      "rank": 274,
+      "percent": 2.5,
+      "avg_copies": 2.5
+    },
+    {
+      "name": "Winternight Stories",
+      "rank": 275,
+      "percent": 2.5,
+      "avg_copies": 1.9
+    },
+    {
+      "name": "Flashback",
+      "rank": 276,
+      "percent": 2.5,
+      "avg_copies": 1.8
+    },
+    {
+      "name": "Witherbloom Command",
+      "rank": 277,
+      "percent": 2.5,
+      "avg_copies": 1.5
+    },
+    {
+      "name": "Umbral Collar Zealot",
+      "rank": 278,
+      "percent": 2.5,
+      "avg_copies": 1.0
+    },
+    {
+      "name": "Jeskai Revelation",
+      "rank": 279,
+      "percent": 2.4,
+      "avg_copies": 3.5
+    },
+    {
+      "name": "Leyline of the Void",
+      "rank": 280,
+      "percent": 2.4,
+      "avg_copies": 3.2
+    },
+    {
+      "name": "Leyline of Sanctity",
+      "rank": 281,
+      "percent": 2.4,
+      "avg_copies": 3.0
+    },
+    {
+      "name": "Clearwater Pathway",
+      "rank": 282,
+      "percent": 2.4,
+      "avg_copies": 2.9
+    },
+    {
+      "name": "Deserted Beach",
+      "rank": 283,
+      "percent": 2.4,
+      "avg_copies": 2.4
+    },
+    {
+      "name": "Lair of the Hydra",
+      "rank": 284,
+      "percent": 2.4,
+      "avg_copies": 1.9
+    },
+    {
+      "name": "Overlord of the Balemurk",
+      "rank": 285,
+      "percent": 2.4,
+      "avg_copies": 1.8
+    },
+    {
+      "name": "Flashfreeze",
+      "rank": 286,
+      "percent": 2.4,
+      "avg_copies": 1.8
+    },
+    {
+      "name": "Hive of the Eye Tyrant",
+      "rank": 287,
+      "percent": 2.4,
+      "avg_copies": 1.6
+    },
+    {
+      "name": "Surrak, Elusive Hunter",
+      "rank": 288,
+      "percent": 2.4,
+      "avg_copies": 1.4
+    },
+    {
+      "name": "Vibrant Outburst",
+      "rank": 289,
+      "percent": 2.4,
+      "avg_copies": 1.2
+    },
+    {
+      "name": "Cavalier of Thorns",
+      "rank": 290,
+      "percent": 2.2,
+      "avg_copies": 4.0
+    },
+    {
+      "name": "Slickshot Show-Off",
+      "rank": 291,
+      "percent": 2.2,
+      "avg_copies": 4.0
+    },
+    {
+      "name": "Inspiring Vantage",
+      "rank": 292,
+      "percent": 2.2,
+      "avg_copies": 3.8
+    },
+    {
+      "name": "Cecil, Dark Knight",
+      "rank": 293,
+      "percent": 2.2,
+      "avg_copies": 2.9
+    },
+    {
+      "name": "The Stone Brain",
+      "rank": 294,
+      "percent": 2.2,
+      "avg_copies": 2.3
+    },
+    {
+      "name": "Necromentia",
+      "rank": 295,
+      "percent": 2.2,
+      "avg_copies": 1.5
+    },
+    {
+      "name": "Voldaren Thrillseeker",
+      "rank": 296,
+      "percent": 2.2,
+      "avg_copies": 1.2
+    },
+    {
+      "name": "Ba Sing Se",
+      "rank": 297,
+      "percent": 2.2,
+      "avg_copies": 1.1
+    },
+    {
+      "name": "Broadside Barrage",
+      "rank": 298,
+      "percent": 2.2,
+      "avg_copies": 1.1
+    },
+    {
+      "name": "Kaheera, the Orphanguard",
+      "rank": 299,
+      "percent": 2.2,
+      "avg_copies": 1.0
+    },
+    {
+      "name": "Underground Mortuary",
+      "rank": 300,
+      "percent": 2.1,
+      "avg_copies": 2.7
+    },
+    {
+      "name": "Ygra, Eater of All",
+      "rank": 301,
+      "percent": 2.1,
+      "avg_copies": 1.9
+    },
+    {
+      "name": "Scout for Survivors",
+      "rank": 302,
+      "percent": 2.1,
+      "avg_copies": 1.3
+    },
+    {
+      "name": "Rockface Village",
+      "rank": 303,
+      "percent": 2.1,
+      "avg_copies": 1.2
+    },
+    {
+      "name": "High Noon",
+      "rank": 304,
+      "percent": 2.0,
+      "avg_copies": 2.6
+    },
+    {
+      "name": "Lightning Axe",
+      "rank": 305,
+      "percent": 2.0,
+      "avg_copies": 2.2
+    },
+    {
+      "name": "Grim Bauble",
+      "rank": 306,
+      "percent": 2.0,
+      "avg_copies": 2.1
+    },
+    {
+      "name": "Heritage Reclamation",
+      "rank": 307,
+      "percent": 2.0,
+      "avg_copies": 2.1
+    },
+    {
+      "name": "Ray of Enfeeblement",
+      "rank": 308,
+      "percent": 2.0,
+      "avg_copies": 1.8
+    },
+    {
+      "name": "Castle Garenbrig",
+      "rank": 309,
+      "percent": 2.0,
+      "avg_copies": 1.6
+    },
+    {
+      "name": "Weathered Runestone",
+      "rank": 310,
+      "percent": 2.0,
+      "avg_copies": 1.3
+    },
+    {
+      "name": "Waterbending Lesson",
+      "rank": 311,
+      "percent": 2.0,
+      "avg_copies": 1.0
+    },
+    {
+      "name": "Battlefield Forge",
+      "rank": 312,
+      "percent": 1.9,
+      "avg_copies": 4.0
+    },
+    {
+      "name": "Kiora, Behemoth Beckoner",
+      "rank": 313,
+      "percent": 1.9,
+      "avg_copies": 4.0
+    },
+    {
+      "name": "Storm the Festival",
+      "rank": 314,
+      "percent": 1.9,
+      "avg_copies": 4.0
+    },
+    {
+      "name": "Old-Growth Troll",
+      "rank": 315,
+      "percent": 1.9,
+      "avg_copies": 3.9
+    },
+    {
+      "name": "Floodfarm Verge",
+      "rank": 316,
+      "percent": 1.9,
+      "avg_copies": 2.9
+    },
+    {
+      "name": "Outcaster Trailblazer",
+      "rank": 317,
+      "percent": 1.9,
+      "avg_copies": 2.9
+    },
+    {
+      "name": "The Wandering Emperor",
+      "rank": 318,
+      "percent": 1.9,
+      "avg_copies": 2.6
+    },
+    {
+      "name": "Setessan Petitioner",
+      "rank": 319,
+      "percent": 1.9,
+      "avg_copies": 2.4
+    },
+    {
+      "name": "Deafening Silence",
+      "rank": 320,
+      "percent": 1.9,
+      "avg_copies": 2.2
+    },
+    {
+      "name": "Garruk, Curse Breaker",
+      "rank": 321,
+      "percent": 1.9,
+      "avg_copies": 1.9
+    },
+    {
+      "name": "Ulvenwald Oddity",
+      "rank": 322,
+      "percent": 1.9,
+      "avg_copies": 1.9
+    },
+    {
+      "name": "Bleachbone Verge",
+      "rank": 323,
+      "percent": 1.9,
+      "avg_copies": 1.8
+    },
+    {
+      "name": "Liliana of the Veil",
+      "rank": 324,
+      "percent": 1.9,
+      "avg_copies": 1.7
+    },
+    {
+      "name": "The Ooze",
+      "rank": 325,
+      "percent": 1.9,
+      "avg_copies": 1.5
+    },
+    {
+      "name": "Cityscape Leveler",
+      "rank": 326,
+      "percent": 1.9,
+      "avg_copies": 1.1
+    },
+    {
+      "name": "Mockingbird",
+      "rank": 327,
+      "percent": 1.8,
+      "avg_copies": 4.0
+    },
+    {
+      "name": "Up the Beanstalk",
+      "rank": 328,
+      "percent": 1.8,
+      "avg_copies": 4.0
+    },
+    {
+      "name": "Bonecrusher Giant",
+      "rank": 329,
+      "percent": 1.8,
+      "avg_copies": 3.3
+    },
+    {
+      "name": "Vibrance",
+      "rank": 330,
+      "percent": 1.8,
+      "avg_copies": 3.1
+    },
+    {
+      "name": "Treasure Cruise",
+      "rank": 331,
+      "percent": 1.8,
+      "avg_copies": 2.8
+    },
+    {
+      "name": "Doorkeeper Thrull",
+      "rank": 332,
+      "percent": 1.8,
+      "avg_copies": 2.7
+    },
+    {
+      "name": "Field of Ruin",
+      "rank": 333,
+      "percent": 1.8,
+      "avg_copies": 2.5
+    },
+    {
+      "name": "Scrapshooter",
+      "rank": 334,
+      "percent": 1.8,
+      "avg_copies": 2.0
+    },
+    {
+      "name": "Aang, Swift Savior",
+      "rank": 335,
+      "percent": 1.8,
+      "avg_copies": 1.9
+    },
+    {
+      "name": "Traumatic Critique",
+      "rank": 336,
+      "percent": 1.8,
+      "avg_copies": 1.3
+    },
+    {
+      "name": "Faerie Miscreant",
+      "rank": 337,
+      "percent": 1.7,
+      "avg_copies": 4.0
+    },
+    {
+      "name": "Floodpits Drowner",
+      "rank": 338,
+      "percent": 1.7,
+      "avg_copies": 4.0
+    },
+    {
+      "name": "Moon-Circuit Hacker",
+      "rank": 339,
+      "percent": 1.7,
+      "avg_copies": 4.0
+    },
+    {
+      "name": "Hengegate Pathway",
+      "rank": 340,
+      "percent": 1.7,
+      "avg_copies": 3.9
+    },
+    {
+      "name": "No More Lies",
+      "rank": 341,
+      "percent": 1.7,
+      "avg_copies": 3.8
+    },
+    {
+      "name": "Stormwing Entity",
+      "rank": 342,
+      "percent": 1.7,
+      "avg_copies": 3.8
+    },
+    {
+      "name": "Invasion of Ixalan",
+      "rank": 343,
+      "percent": 1.7,
+      "avg_copies": 3.0
+    },
+    {
+      "name": "Supreme Verdict",
+      "rank": 344,
+      "percent": 1.7,
+      "avg_copies": 2.3
+    },
+    {
+      "name": "Teferi, Hero of Dominaria",
+      "rank": 345,
+      "percent": 1.7,
+      "avg_copies": 2.1
+    },
+    {
+      "name": "Path of Peril",
+      "rank": 346,
+      "percent": 1.7,
+      "avg_copies": 2.0
+    },
+    {
+      "name": "Shefet Dunes",
+      "rank": 347,
+      "percent": 1.7,
+      "avg_copies": 1.1
+    },
+    {
+      "name": "Monument to Endurance",
+      "rank": 348,
+      "percent": 1.5,
+      "avg_copies": 3.9
+    },
+    {
+      "name": "Consult the Star Charts",
+      "rank": 349,
+      "percent": 1.5,
+      "avg_copies": 3.8
+    },
+    {
+      "name": "Plaza of Heroes",
+      "rank": 350,
+      "percent": 1.5,
+      "avg_copies": 3.5
+    },
+    {
+      "name": "The Naked Time",
+      "rank": 351,
+      "percent": 1.5,
+      "avg_copies": 3.5
+    },
+    {
+      "name": "Practiced Offense",
+      "rank": 352,
+      "percent": 1.5,
+      "avg_copies": 3.5
+    },
+    {
+      "name": "Iron-Shield Elf",
+      "rank": 353,
+      "percent": 1.5,
+      "avg_copies": 3.3
+    },
+    {
+      "name": "Tail Swipe",
+      "rank": 354,
+      "percent": 1.5,
+      "avg_copies": 3.0
+    },
+    {
+      "name": "Chandra, Awakened Inferno",
+      "rank": 355,
+      "percent": 1.5,
+      "avg_copies": 2.2
+    },
+    {
+      "name": "Deanna Troi, Psychic Counsel",
+      "rank": 356,
+      "percent": 1.5,
+      "avg_copies": 1.3
+    },
+    {
+      "name": "Rampaging Ferocidon",
+      "rank": 357,
+      "percent": 1.5,
+      "avg_copies": 1.2
+    },
+    {
+      "name": "Fleeting Spirit",
+      "rank": 358,
+      "percent": 1.4,
+      "avg_copies": 4.0
+    },
+    {
+      "name": "The Mycosynth Gardens",
+      "rank": 359,
+      "percent": 1.4,
+      "avg_copies": 4.0
+    },
+    {
+      "name": "Kayla's Reconstruction",
+      "rank": 360,
+      "percent": 1.4,
+      "avg_copies": 3.8
+    },
+    {
+      "name": "Lightning Strike",
+      "rank": 361,
+      "percent": 1.4,
+      "avg_copies": 3.3
+    },
+    {
+      "name": "Portable Hole",
+      "rank": 362,
+      "percent": 1.4,
+      "avg_copies": 3.2
+    },
+    {
+      "name": "Guardian of New Benalia",
+      "rank": 363,
+      "percent": 1.4,
+      "avg_copies": 3.0
+    },
+    {
+      "name": "Lightning Helix",
+      "rank": 364,
+      "percent": 1.4,
+      "avg_copies": 3.0
+    },
+    {
+      "name": "Restless Anchorage",
+      "rank": 365,
+      "percent": 1.4,
+      "avg_copies": 2.2
+    },
+    {
+      "name": "Requiting Hex",
+      "rank": 366,
+      "percent": 1.4,
+      "avg_copies": 2.1
+    },
+    {
+      "name": "Arasta of the Endless Web",
+      "rank": 367,
+      "percent": 1.4,
+      "avg_copies": 1.9
+    },
+    {
+      "name": "Dark Betrayal",
+      "rank": 368,
+      "percent": 1.4,
+      "avg_copies": 1.9
+    },
+    {
+      "name": "Test of Talents",
+      "rank": 369,
+      "percent": 1.4,
+      "avg_copies": 1.2
+    },
+    {
+      "name": "Enduring Curiosity",
+      "rank": 370,
+      "percent": 1.4,
+      "avg_copies": 1.2
+    },
+    {
+      "name": "Drown in the Loch",
+      "rank": 371,
+      "percent": 1.4,
+      "avg_copies": 1.1
+    },
+    {
+      "name": "Geier Reach Sanitarium",
+      "rank": 372,
+      "percent": 1.4,
+      "avg_copies": 1.0
+    },
+    {
+      "name": "Bishop of Wings",
+      "rank": 373,
+      "percent": 1.3,
+      "avg_copies": 4.0
+    },
+    {
+      "name": "Boltwave",
+      "rank": 374,
+      "percent": 1.3,
+      "avg_copies": 4.0
+    },
+    {
+      "name": "Giada, Font of Hope",
+      "rank": 375,
+      "percent": 1.3,
+      "avg_copies": 4.0
+    },
+    {
+      "name": "Resplendent Angel",
+      "rank": 376,
+      "percent": 1.3,
+      "avg_copies": 4.0
+    },
+    {
+      "name": "Righteous Valkyrie",
+      "rank": 377,
+      "percent": 1.3,
+      "avg_copies": 4.0
+    },
+    {
+      "name": "Light Up the Stage",
+      "rank": 378,
+      "percent": 1.3,
+      "avg_copies": 3.7
+    },
+    {
+      "name": "Stingcaster Mage",
+      "rank": 379,
+      "percent": 1.3,
+      "avg_copies": 3.5
+    },
+    {
+      "name": "Boros Charm",
+      "rank": 380,
+      "percent": 1.3,
+      "avg_copies": 3.0
+    },
+    {
+      "name": "Breeding Pool",
+      "rank": 381,
+      "percent": 1.3,
+      "avg_copies": 3.0
+    },
+    {
+      "name": "Skewer the Critics",
+      "rank": 382,
+      "percent": 1.3,
+      "avg_copies": 3.0
+    },
+    {
+      "name": "Three Steps Ahead",
+      "rank": 383,
+      "percent": 1.3,
+      "avg_copies": 2.0
+    },
+    {
+      "name": "Inspiring Overseer",
+      "rank": 384,
+      "percent": 1.3,
+      "avg_copies": 1.8
+    },
+    {
+      "name": "Artificial Anomaly",
+      "rank": 385,
+      "percent": 1.3,
+      "avg_copies": 1.5
+    },
+    {
+      "name": "Spikefield Hazard",
+      "rank": 386,
+      "percent": 1.3,
+      "avg_copies": 1.0
+    },
+    {
+      "name": "Yorion, Sky Nomad",
+      "rank": 387,
+      "percent": 1.3,
+      "avg_copies": 1.0
+    },
+    {
+      "name": "Tarmogoyf",
+      "rank": 388,
+      "percent": 1.2,
+      "avg_copies": 4.0
+    },
+    {
+      "name": "Lessons from Life",
+      "rank": 389,
+      "percent": 1.2,
+      "avg_copies": 3.6
+    },
+    {
+      "name": "Federation Outpost",
+      "rank": 390,
+      "percent": 1.2,
+      "avg_copies": 3.0
+    },
+    {
+      "name": "First Contact",
+      "rank": 391,
+      "percent": 1.2,
+      "avg_copies": 2.9
+    },
+    {
+      "name": "Redirect Lightning",
+      "rank": 392,
+      "percent": 1.2,
+      "avg_copies": 1.9
+    },
+    {
+      "name": "Day of Judgment",
+      "rank": 393,
+      "percent": 1.2,
+      "avg_copies": 1.7
+    },
+    {
+      "name": "Precise Redaction",
+      "rank": 394,
+      "percent": 1.2,
+      "avg_copies": 1.6
+    },
+    {
+      "name": "Cling to Dust",
+      "rank": 395,
+      "percent": 1.2,
+      "avg_copies": 1.5
+    },
+    {
+      "name": "Fanatical Offering",
+      "rank": 396,
+      "percent": 1.2,
+      "avg_copies": 1.5
+    },
+    {
+      "name": "Mirrex",
+      "rank": 397,
+      "percent": 1.2,
+      "avg_copies": 1.5
+    },
+    {
+      "name": "Emeritus of Abundance",
+      "rank": 398,
+      "percent": 1.2,
+      "avg_copies": 1.1
+    },
+    {
+      "name": "Knight of Autumn",
+      "rank": 399,
+      "percent": 1.2,
+      "avg_copies": 1.1
+    },
+    {
+      "name": "Branchloft Pathway",
+      "rank": 400,
+      "percent": 1.2,
+      "avg_copies": 1.0
+    },
+    {
+      "name": "Castle Ardenvale",
+      "rank": 401,
+      "percent": 1.2,
+      "avg_copies": 1.0
+    },
+    {
+      "name": "Ghitu Lavarunner",
+      "rank": 402,
+      "percent": 1.1,
+      "avg_copies": 4.0
+    },
+    {
+      "name": "Secluded Courtyard",
+      "rank": 403,
+      "percent": 1.1,
+      "avg_copies": 4.0
+    },
+    {
+      "name": "Wizard's Lightning",
+      "rank": 404,
+      "percent": 1.1,
+      "avg_copies": 4.0
+    },
+    {
+      "name": "Ledger Shredder",
+      "rank": 405,
+      "percent": 1.1,
+      "avg_copies": 3.9
+    },
+    {
+      "name": "Bloodtithe Harvester",
+      "rank": 406,
+      "percent": 1.1,
+      "avg_copies": 3.6
+    },
+    {
+      "name": "Wistfulness",
+      "rank": 407,
+      "percent": 1.1,
+      "avg_copies": 3.4
+    },
+    {
+      "name": "Raffine, Scheming Seer",
+      "rank": 408,
+      "percent": 1.1,
+      "avg_copies": 3.2
+    },
+    {
+      "name": "Copperline Gorge",
+      "rank": 409,
+      "percent": 1.1,
+      "avg_copies": 2.7
+    },
+    {
+      "name": "Kutzil's Flanker",
+      "rank": 410,
+      "percent": 1.1,
+      "avg_copies": 2.4
+    },
+    {
+      "name": "Dreadmaw's Ire",
+      "rank": 411,
+      "percent": 1.1,
+      "avg_copies": 2.2
+    },
+    {
+      "name": "Oath of Nissa",
+      "rank": 412,
+      "percent": 1.1,
+      "avg_copies": 2.0
+    },
+    {
+      "name": "Underground River",
+      "rank": 413,
+      "percent": 1.1,
+      "avg_copies": 1.6
+    },
+    {
+      "name": "Valakut Awakening",
+      "rank": 414,
+      "percent": 1.1,
+      "avg_copies": 1.4
+    },
+    {
+      "name": "Skrelv, Defector Mite",
+      "rank": 415,
+      "percent": 1.1,
+      "avg_copies": 1.3
+    },
+    {
+      "name": "Ni'Var Science Academy",
+      "rank": 416,
+      "percent": 1.1,
+      "avg_copies": 1.0
+    },
+    {
+      "name": "Splendid Reclamation",
+      "rank": 417,
+      "percent": 1.1,
+      "avg_copies": 1.0
+    },
+    {
+      "name": "Ancestral Anger",
+      "rank": 418,
+      "percent": 0.9,
+      "avg_copies": 4.0
+    },
+    {
+      "name": "Picklock Prankster",
+      "rank": 419,
+      "percent": 0.9,
+      "avg_copies": 4.0
+    },
+    {
+      "name": "Warden of the Inner Sky",
+      "rank": 420,
+      "percent": 0.9,
+      "avg_copies": 4.0
+    },
+    {
+      "name": "Unclaimed Territory",
+      "rank": 421,
+      "percent": 0.9,
+      "avg_copies": 3.8
+    },
+    {
+      "name": "Momentum Breaker",
+      "rank": 422,
+      "percent": 0.9,
+      "avg_copies": 3.6
+    },
+    {
+      "name": "Artist's Talent",
+      "rank": 423,
+      "percent": 0.9,
+      "avg_copies": 3.4
+    },
+    {
+      "name": "Titan's Strength",
+      "rank": 424,
+      "percent": 0.9,
+      "avg_copies": 3.2
+    },
+    {
+      "name": "Deceit",
+      "rank": 425,
+      "percent": 0.9,
+      "avg_copies": 3.0
+    },
+    {
+      "name": "Sulfurous Springs",
+      "rank": 426,
+      "percent": 0.9,
+      "avg_copies": 2.9
+    },
+    {
+      "name": "Demolition Field",
+      "rank": 427,
+      "percent": 0.9,
+      "avg_copies": 2.8
+    },
+    {
+      "name": "Meticulous Archive",
+      "rank": 428,
+      "percent": 0.9,
+      "avg_copies": 2.6
+    },
+    {
+      "name": "Shark Typhoon",
+      "rank": 429,
+      "percent": 0.9,
+      "avg_copies": 2.4
+    },
+    {
+      "name": "Archdruid's Charm",
+      "rank": 430,
+      "percent": 0.9,
+      "avg_copies": 2.2
+    },
+    {
+      "name": "Nowhere to Run",
+      "rank": 431,
+      "percent": 0.9,
+      "avg_copies": 2.2
+    },
+    {
+      "name": "Obsessive Pursuit",
+      "rank": 432,
+      "percent": 0.9,
+      "avg_copies": 2.2
+    },
+    {
+      "name": "Shapers' Sanctuary",
+      "rank": 433,
+      "percent": 0.9,
+      "avg_copies": 2.1
+    },
+    {
+      "name": "Captain James T. Kirk",
+      "rank": 434,
+      "percent": 0.9,
+      "avg_copies": 2.0
+    },
+    {
+      "name": "Urza's Ruinous Blast",
+      "rank": 435,
+      "percent": 0.9,
+      "avg_copies": 2.0
+    },
+    {
+      "name": "Ral Zarek, Guest Lecturer",
+      "rank": 436,
+      "percent": 0.9,
+      "avg_copies": 1.9
+    },
+    {
+      "name": "The Wondrous Wasp",
+      "rank": 437,
+      "percent": 0.9,
+      "avg_copies": 1.9
+    },
+    {
+      "name": "Torpor Orb",
+      "rank": 438,
+      "percent": 0.9,
+      "avg_copies": 1.8
+    },
+    {
+      "name": "Urabrask's Forge",
+      "rank": 439,
+      "percent": 0.9,
+      "avg_copies": 1.4
+    },
+    {
+      "name": "Reidane, God of the Worthy",
+      "rank": 440,
+      "percent": 0.9,
+      "avg_copies": 1.2
+    },
+    {
+      "name": "Farewell",
+      "rank": 441,
+      "percent": 0.9,
+      "avg_copies": 1.1
+    },
+    {
+      "name": "Elesh Norn, Mother of Machines",
+      "rank": 442,
+      "percent": 0.9,
+      "avg_copies": 1.0
+    },
+    {
+      "name": "Intimidation Tactics",
+      "rank": 443,
+      "percent": 0.9,
+      "avg_copies": 1.0
+    },
+    {
+      "name": "Pit of Offerings",
+      "rank": 444,
+      "percent": 0.9,
+      "avg_copies": 1.0
+    },
+    {
+      "name": "The End",
+      "rank": 445,
+      "percent": 0.9,
+      "avg_copies": 1.0
+    },
+    {
+      "name": "Arclight Phoenix",
+      "rank": 446,
+      "percent": 0.8,
+      "avg_copies": 4.0
+    },
+    {
+      "name": "Beanstalk Giant",
+      "rank": 447,
+      "percent": 0.8,
+      "avg_copies": 4.0
+    },
+    {
+      "name": "Callous Sell-Sword",
+      "rank": 448,
+      "percent": 0.8,
+      "avg_copies": 4.0
+    },
+    {
+      "name": "Flamebraider",
+      "rank": 449,
+      "percent": 0.8,
+      "avg_copies": 4.0
+    },
+    {
+      "name": "Hopeless Nightmare",
+      "rank": 450,
+      "percent": 0.8,
+      "avg_copies": 4.0
+    },
+    {
+      "name": "Omnath, Locus of Creation",
+      "rank": 451,
+      "percent": 0.8,
+      "avg_copies": 4.0
+    },
+    {
+      "name": "Quintorius Kand",
+      "rank": 452,
+      "percent": 0.8,
+      "avg_copies": 4.0
+    },
+    {
+      "name": "Risen Reef",
+      "rank": 453,
+      "percent": 0.8,
+      "avg_copies": 4.0
+    },
+    {
+      "name": "Trumpeting Carnosaur",
+      "rank": 454,
+      "percent": 0.8,
+      "avg_copies": 4.0
+    },
+    {
+      "name": "Cacophony Scamp",
+      "rank": 455,
+      "percent": 0.8,
+      "avg_copies": 3.9
+    },
+    {
+      "name": "Thraben Inspector",
+      "rank": 456,
+      "percent": 0.8,
+      "avg_copies": 3.9
+    },
+    {
+      "name": "Deep Space 9",
+      "rank": 457,
+      "percent": 0.8,
+      "avg_copies": 3.7
+    },
+    {
+      "name": "Fear of Isolation",
+      "rank": 458,
+      "percent": 0.8,
+      "avg_copies": 3.7
+    },
+    {
+      "name": "Haliya, Guided by Light",
+      "rank": 459,
+      "percent": 0.8,
+      "avg_copies": 3.6
+    },
+    {
+      "name": "Rockfall Vale",
+      "rank": 460,
+      "percent": 0.8,
+      "avg_copies": 3.6
+    },
+    {
+      "name": "Turn Inside Out",
+      "rank": 461,
+      "percent": 0.8,
+      "avg_copies": 3.4
+    },
+    {
+      "name": "Curious Obsession",
+      "rank": 462,
+      "percent": 0.8,
+      "avg_copies": 3.0
+    },
+    {
+      "name": "Nashi, Searcher in the Dark",
+      "rank": 463,
+      "percent": 0.8,
+      "avg_copies": 2.7
+    },
+    {
+      "name": "Liliana the Faultless",
+      "rank": 464,
+      "percent": 0.8,
+      "avg_copies": 2.1
+    },
+    {
+      "name": "Viggo, Enforcer of Ig's Crossing",
+      "rank": 465,
+      "percent": 0.8,
+      "avg_copies": 2.0
+    },
+    {
+      "name": "Samut, Hazoret's Champion",
+      "rank": 466,
+      "percent": 0.8,
+      "avg_copies": 1.9
+    },
+    {
+      "name": "Uldaros Theorix",
+      "rank": 467,
+      "percent": 0.8,
+      "avg_copies": 1.4
+    },
+    {
+      "name": "The Soul Stone",
+      "rank": 468,
+      "percent": 0.8,
+      "avg_copies": 1.3
+    },
+    {
+      "name": "Yasharn, Implacable Earth",
+      "rank": 469,
+      "percent": 0.8,
+      "avg_copies": 1.3
+    },
+    {
+      "name": "Languish",
+      "rank": 470,
+      "percent": 0.8,
+      "avg_copies": 1.1
+    },
+    {
+      "name": "Ruinous Waterbending",
+      "rank": 471,
+      "percent": 0.8,
+      "avg_copies": 1.0
+    },
+    {
+      "name": "Amalia Benavides Aguirre",
+      "rank": 472,
+      "percent": 0.7,
+      "avg_copies": 4.0
+    },
+    {
+      "name": "Case of the Uneaten Feast",
+      "rank": 473,
+      "percent": 0.7,
+      "avg_copies": 4.0
+    },
+    {
+      "name": "Cleansing Wildfire",
+      "rank": 474,
+      "percent": 0.7,
+      "avg_copies": 4.0
+    },
+    {
+      "name": "Enlightened Confidant",
+      "rank": 475,
+      "percent": 0.7,
+      "avg_copies": 4.0
+    },
+    {
+      "name": "Hired Claw",
+      "rank": 476,
+      "percent": 0.7,
+      "avg_copies": 4.0
+    },
+    {
+      "name": "Leyline of the Guildpact",
+      "rank": 477,
+      "percent": 0.7,
+      "avg_copies": 4.0
+    },
+    {
+      "name": "Madcap Experiment",
+      "rank": 478,
+      "percent": 0.7,
+      "avg_copies": 4.0
+    },
+    {
+      "name": "Rona, Herald of Invasion",
+      "rank": 479,
+      "percent": 0.7,
+      "avg_copies": 4.0
+    },
+    {
+      "name": "U.S.S. Discovery, at Black Alert",
+      "rank": 480,
+      "percent": 0.7,
+      "avg_copies": 4.0
+    },
+    {
+      "name": "Leyline of Resonance",
+      "rank": 481,
+      "percent": 0.7,
+      "avg_copies": 3.8
+    },
+    {
+      "name": "Momo, Friendly Flier",
+      "rank": 482,
+      "percent": 0.7,
+      "avg_copies": 3.8
+    },
+    {
+      "name": "Dark Confidant",
+      "rank": 483,
+      "percent": 0.7,
+      "avg_copies": 3.7
+    },
+    {
+      "name": "Emrakul, the Exigent Doom",
+      "rank": 484,
+      "percent": 0.7,
+      "avg_copies": 3.7
+    },
+    {
+      "name": "Tinybones, the Pickpocket",
+      "rank": 485,
+      "percent": 0.7,
+      "avg_copies": 3.3
+    },
+    {
+      "name": "Moseo, Vein's New Dean",
+      "rank": 486,
+      "percent": 0.7,
+      "avg_copies": 3.2
+    },
+    {
+      "name": "Knight-Errant of Eos",
+      "rank": 487,
+      "percent": 0.7,
+      "avg_copies": 2.7
+    },
+    {
+      "name": "Tasha Yar, Out of Time",
+      "rank": 488,
+      "percent": 0.7,
+      "avg_copies": 2.7
+    },
+    {
+      "name": "Young Pyromancer",
+      "rank": 489,
+      "percent": 0.7,
+      "avg_copies": 2.7
+    },
+    {
+      "name": "Metropolis Reformer",
+      "rank": 490,
+      "percent": 0.7,
+      "avg_copies": 2.5
+    },
+    {
+      "name": "Starscape Cleric",
+      "rank": 491,
+      "percent": 0.7,
+      "avg_copies": 2.2
+    },
+    {
+      "name": "Titan of Industry",
+      "rank": 492,
+      "percent": 0.7,
+      "avg_copies": 2.2
+    },
+    {
+      "name": "Novice Inspector",
+      "rank": 493,
+      "percent": 0.7,
+      "avg_copies": 2.0
+    },
+    {
+      "name": "Ultima",
+      "rank": 494,
+      "percent": 0.7,
+      "avg_copies": 1.7
+    },
+    {
+      "name": "Jadzi, Steward of Fate",
+      "rank": 495,
+      "percent": 0.7,
+      "avg_copies": 1.5
+    },
+    {
+      "name": "Chainsaw",
+      "rank": 496,
+      "percent": 0.7,
+      "avg_copies": 1.3
+    },
+    {
+      "name": "Georgiou, Terran Emperor",
+      "rank": 497,
+      "percent": 0.7,
+      "avg_copies": 1.3
+    },
+    {
+      "name": "Hazoret the Fervent",
+      "rank": 498,
+      "percent": 0.7,
+      "avg_copies": 1.3
+    },
+    {
+      "name": "Galvanic Iteration",
+      "rank": 499,
+      "percent": 0.7,
+      "avg_copies": 1.0
+    },
+    {
+      "name": "Omnath, Locus of the Roil",
+      "rank": 500,
+      "percent": 0.7,
+      "avg_copies": 1.0
+    },
+    {
+      "name": "Seasoned Hallowblade",
+      "rank": 501,
+      "percent": 0.7,
+      "avg_copies": 1.0
+    },
+    {
+      "name": "Thrun, Breaker of Silence",
+      "rank": 502,
+      "percent": 0.7,
+      "avg_copies": 1.0
+    },
+    {
+      "name": "All That Glitters",
+      "rank": 503,
+      "percent": 0.6,
+      "avg_copies": 4.0
+    },
+    {
+      "name": "Audacity",
+      "rank": 504,
+      "percent": 0.6,
+      "avg_copies": 4.0
+    },
+    {
+      "name": "Dark Matter Manipulator",
+      "rank": 505,
+      "percent": 0.6,
+      "avg_copies": 4.0
+    },
+    {
+      "name": "Ethereal Armor",
+      "rank": 506,
+      "percent": 0.6,
+      "avg_copies": 4.0
+    },
+    {
+      "name": "Extrapolate the Impossible",
+      "rank": 507,
+      "percent": 0.6,
+      "avg_copies": 4.0
+    },
+    {
+      "name": "Gix, Yawgmoth Praetor",
+      "rank": 508,
+      "percent": 0.6,
+      "avg_copies": 4.0
+    },
+    {
+      "name": "Gladecover Scout",
+      "rank": 509,
+      "percent": 0.6,
+      "avg_copies": 4.0
+    },
+    {
+      "name": "Light-Paws, Emperor's Voice",
+      "rank": 510,
+      "percent": 0.6,
+      "avg_copies": 4.0
+    },
+    {
+      "name": "Lunarch Veteran",
+      "rank": 511,
+      "percent": 0.6,
+      "avg_copies": 4.0
+    },
+    {
+      "name": "Marauding Mako",
+      "rank": 512,
+      "percent": 0.6,
+      "avg_copies": 4.0
+    },
+    {
+      "name": "Saiba Cryptomancer",
+      "rank": 513,
+      "percent": 0.6,
+      "avg_copies": 4.0
+    },
+    {
+      "name": "Twinmaw Stormbrood",
+      "rank": 514,
+      "percent": 0.6,
+      "avg_copies": 4.0
+    },
+    {
+      "name": "Voice of Resurgence",
+      "rank": 515,
+      "percent": 0.6,
+      "avg_copies": 4.0
+    },
+    {
+      "name": "Bloodghast",
+      "rank": 516,
+      "percent": 0.6,
+      "avg_copies": 3.8
+    },
+    {
+      "name": "Spinewoods Armadillo",
+      "rank": 517,
+      "percent": 0.6,
+      "avg_copies": 3.8
+    },
+    {
+      "name": "Cori Mountain Monastery",
+      "rank": 518,
+      "percent": 0.6,
+      "avg_copies": 3.6
+    },
+    {
+      "name": "The Misty Mountains Cold",
+      "rank": 519,
+      "percent": 0.6,
+      "avg_copies": 3.6
+    },
+    {
+      "name": "Daydream",
+      "rank": 520,
+      "percent": 0.6,
+      "avg_copies": 3.2
+    },
+    {
+      "name": "Elite Spellbinder",
+      "rank": 521,
+      "percent": 0.6,
+      "avg_copies": 3.0
+    },
+    {
+      "name": "Slip Out the Back",
+      "rank": 522,
+      "percent": 0.6,
+      "avg_copies": 3.0
+    },
+    {
+      "name": "Might of the Meek",
+      "rank": 523,
+      "percent": 0.6,
+      "avg_copies": 2.8
+    },
+    {
+      "name": "Raffine's Informant",
+      "rank": 524,
+      "percent": 0.6,
+      "avg_copies": 2.8
+    },
+    {
+      "name": "Bothersome Noisemaker",
+      "rank": 525,
+      "percent": 0.6,
+      "avg_copies": 2.4
+    },
+    {
+      "name": "Crackling Drake",
+      "rank": 526,
+      "percent": 0.6,
+      "avg_copies": 2.0
+    },
+    {
+      "name": "Dispel",
+      "rank": 527,
+      "percent": 0.6,
+      "avg_copies": 2.0
+    },
+    {
+      "name": "Gryff's Boon",
+      "rank": 528,
+      "percent": 0.6,
+      "avg_copies": 2.0
+    },
+    {
+      "name": "Withering Torment",
+      "rank": 529,
+      "percent": 0.6,
+      "avg_copies": 1.8
+    },
+    {
+      "name": "Yera and Oski, Weaver and Guide",
+      "rank": 530,
+      "percent": 0.6,
+      "avg_copies": 1.8
+    },
+    {
+      "name": "Crystal Barricade",
+      "rank": 531,
+      "percent": 0.6,
+      "avg_copies": 1.6
+    },
+    {
+      "name": "Dromoka's Command",
+      "rank": 532,
+      "percent": 0.6,
+      "avg_copies": 1.6
+    },
+    {
+      "name": "Hidetsugu Consumes All",
+      "rank": 533,
+      "percent": 0.6,
+      "avg_copies": 1.6
+    },
+    {
+      "name": "Lithomantic Barrage",
+      "rank": 534,
+      "percent": 0.6,
+      "avg_copies": 1.6
+    },
+    {
+      "name": "Sundown Pass",
+      "rank": 535,
+      "percent": 0.6,
+      "avg_copies": 1.4
+    },
+    {
+      "name": "Grafdigger's Cage",
+      "rank": 536,
+      "percent": 0.6,
+      "avg_copies": 1.2
+    },
+    {
+      "name": "Karn, Argent Defender",
+      "rank": 537,
+      "percent": 0.6,
+      "avg_copies": 1.2
+    },
+    {
+      "name": "Aang's Journey",
+      "rank": 538,
+      "percent": 0.6,
+      "avg_copies": 1.0
+    },
+    {
+      "name": "Agent Maria Hill",
+      "rank": 539,
+      "percent": 0.6,
+      "avg_copies": 1.0
+    },
+    {
+      "name": "Alpha Authority",
+      "rank": 540,
+      "percent": 0.6,
+      "avg_copies": 1.0
+    },
+    {
+      "name": "Captain Jean-Luc Picard",
+      "rank": 541,
+      "percent": 0.6,
+      "avg_copies": 1.0
+    },
+    {
+      "name": "Cartouche of Solidarity",
+      "rank": 542,
+      "percent": 0.6,
+      "avg_copies": 1.0
+    },
+    {
+      "name": "Claim the Firstborn",
+      "rank": 543,
+      "percent": 0.6,
+      "avg_copies": 1.0
+    },
+    {
+      "name": "Cryptic Caves",
+      "rank": 544,
+      "percent": 0.6,
+      "avg_copies": 1.0
+    },
+    {
+      "name": "Dennick, Pious Apprentice",
+      "rank": 545,
+      "percent": 0.6,
+      "avg_copies": 1.0
+    },
+    {
+      "name": "Glissa Sunslayer",
+      "rank": 546,
+      "percent": 0.6,
+      "avg_copies": 1.0
+    },
+    {
+      "name": "Kaya's Ghostform",
+      "rank": 547,
+      "percent": 0.6,
+      "avg_copies": 1.0
+    },
+    {
+      "name": "Kenrith, the Returned King",
+      "rank": 548,
+      "percent": 0.6,
+      "avg_copies": 1.0
+    },
+    {
+      "name": "Mystic Sanctuary",
+      "rank": 549,
+      "percent": 0.6,
+      "avg_copies": 1.0
+    },
+    {
+      "name": "Nick Fury, Agent of S.H.I.E.L.D.",
+      "rank": 550,
+      "percent": 0.6,
+      "avg_copies": 1.0
+    },
+    {
+      "name": "Q, Stacking the Deck",
+      "rank": 551,
+      "percent": 0.6,
+      "avg_copies": 1.0
+    },
+    {
+      "name": "Sentinel's Eyes",
+      "rank": 552,
+      "percent": 0.6,
+      "avg_copies": 1.0
+    },
+    {
+      "name": "Staggering Insight",
+      "rank": 553,
+      "percent": 0.6,
+      "avg_copies": 1.0
+    },
+    {
+      "name": "War Squeak",
+      "rank": 554,
+      "percent": 0.6,
+      "avg_copies": 1.0
+    },
+    {
+      "name": "Fortified Beachhead",
+      "rank": 555,
+      "percent": 0.5,
+      "avg_copies": 4.0
+    },
+    {
+      "name": "Sunbillow Verge",
+      "rank": 556,
+      "percent": 0.5,
+      "avg_copies": 4.0
+    },
+    {
+      "name": "Adarkar Wastes",
+      "rank": 557,
+      "percent": 0.5,
+      "avg_copies": 3.8
+    },
+    {
+      "name": "Cryogen Relic",
+      "rank": 558,
+      "percent": 0.5,
+      "avg_copies": 3.5
+    },
+    {
+      "name": "Dragonlord Dromoka",
+      "rank": 559,
+      "percent": 0.5,
+      "avg_copies": 3.5
+    },
+    {
+      "name": "Inti, Seneschal of the Sun",
+      "rank": 560,
+      "percent": 0.5,
+      "avg_copies": 3.2
+    },
+    {
+      "name": "Krenko's Buzzcrusher",
+      "rank": 561,
+      "percent": 0.5,
+      "avg_copies": 3.2
+    },
+    {
+      "name": "Portal to Phyrexia",
+      "rank": 562,
+      "percent": 0.5,
+      "avg_copies": 3.2
+    },
+    {
+      "name": "Ephara's Dispersal",
+      "rank": 563,
+      "percent": 0.5,
+      "avg_copies": 3.0
+    },
+    {
+      "name": "Omen of the Sea",
+      "rank": 564,
+      "percent": 0.5,
+      "avg_copies": 3.0
+    },
+    {
+      "name": "Steamcore Scholar",
+      "rank": 565,
+      "percent": 0.5,
+      "avg_copies": 3.0
+    },
+    {
+      "name": "Gilded Goose",
+      "rank": 566,
+      "percent": 0.5,
+      "avg_copies": 2.8
+    },
+    {
+      "name": "Hexhaven Invigorator",
+      "rank": 567,
+      "percent": 0.5,
+      "avg_copies": 2.8
+    },
+    {
+      "name": "Needleverge Pathway",
+      "rank": 568,
+      "percent": 0.5,
+      "avg_copies": 2.5
+    },
+    {
+      "name": "Sylvan Caryatid",
+      "rank": 569,
+      "percent": 0.5,
+      "avg_copies": 2.5
+    },
+    {
+      "name": "Loki, God of Mischief",
+      "rank": 570,
+      "percent": 0.5,
+      "avg_copies": 2.2
+    },
+    {
+      "name": "Razorkin Needlehead",
+      "rank": 571,
+      "percent": 0.5,
+      "avg_copies": 2.2
+    },
+    {
+      "name": "Curse-Marred Demon",
+      "rank": 572,
+      "percent": 0.5,
+      "avg_copies": 2.0
+    },
+    {
+      "name": "Glacial Fortress",
+      "rank": 573,
+      "percent": 0.5,
+      "avg_copies": 2.0
+    },
+    {
+      "name": "Growth Spiral",
+      "rank": 574,
+      "percent": 0.5,
+      "avg_copies": 2.0
+    },
+    {
+      "name": "Irrigated Farmland",
+      "rank": 575,
+      "percent": 0.5,
+      "avg_copies": 2.0
+    },
+    {
+      "name": "Monica Rambeau",
+      "rank": 576,
+      "percent": 0.5,
+      "avg_copies": 2.0
+    },
+    {
+      "name": "Pick Your Poison",
+      "rank": 577,
+      "percent": 0.5,
+      "avg_copies": 2.0
+    },
+    {
+      "name": "Pyrrhic Strike",
+      "rank": 578,
+      "percent": 0.5,
+      "avg_copies": 2.0
+    },
+    {
+      "name": "Third Path Iconoclast",
+      "rank": 579,
+      "percent": 0.5,
+      "avg_copies": 2.0
+    },
+    {
+      "name": "Thought Distortion",
+      "rank": 580,
+      "percent": 0.5,
+      "avg_copies": 2.0
+    },
+    {
+      "name": "Containment Priest",
+      "rank": 581,
+      "percent": 0.5,
+      "avg_copies": 1.8
+    },
+    {
+      "name": "Essence Flux",
+      "rank": 582,
+      "percent": 0.5,
+      "avg_copies": 1.8
+    },
+    {
+      "name": "Leatherhead, Swamp Stalker",
+      "rank": 583,
+      "percent": 0.5,
+      "avg_copies": 1.8
+    },
+    {
+      "name": "Phyrexian Obliterator",
+      "rank": 584,
+      "percent": 0.5,
+      "avg_copies": 1.8
+    },
+    {
+      "name": "Wear/Tear",
+      "rank": 585,
+      "percent": 0.5,
+      "avg_copies": 1.8
+    },
+    {
+      "name": "Chandra, Torch of Defiance",
+      "rank": 586,
+      "percent": 0.5,
+      "avg_copies": 1.5
+    },
+    {
+      "name": "Pinnacle Starcage",
+      "rank": 587,
+      "percent": 0.5,
+      "avg_copies": 1.5
+    },
+    {
+      "name": "Sheoldred's Edict",
+      "rank": 588,
+      "percent": 0.5,
+      "avg_copies": 1.5
+    },
+    {
+      "name": "Hullbreaker Horror",
+      "rank": 589,
+      "percent": 0.5,
+      "avg_copies": 1.2
+    },
+    {
+      "name": "Kalitas, Traitor of Ghet",
+      "rank": 590,
+      "percent": 0.5,
+      "avg_copies": 1.2
+    },
+    {
+      "name": "Ox of Agonas",
+      "rank": 591,
+      "percent": 0.5,
+      "avg_copies": 1.2
+    },
+    {
+      "name": "Shadowspear",
+      "rank": 592,
+      "percent": 0.5,
+      "avg_copies": 1.2
+    },
+    {
+      "name": "Dig Through Time",
+      "rank": 593,
+      "percent": 0.5,
+      "avg_copies": 1.0
+    },
+    {
+      "name": "Dread Presence",
+      "rank": 594,
+      "percent": 0.5,
+      "avg_copies": 1.0
+    },
+    {
+      "name": "Ferenginar",
+      "rank": 595,
+      "percent": 0.5,
+      "avg_copies": 1.0
+    },
+    {
+      "name": "Keruga, the Macrosage",
+      "rank": 596,
+      "percent": 0.5,
+      "avg_copies": 1.0
+    },
+    {
+      "name": "Knight of the White Orchid",
+      "rank": 597,
+      "percent": 0.5,
+      "avg_copies": 1.0
+    },
+    {
+      "name": "Kroxa, Titan of Death's Hunger",
+      "rank": 598,
+      "percent": 0.5,
+      "avg_copies": 1.0
+    },
+    {
+      "name": "Maelstrom of the Spirit Dragon",
+      "rank": 599,
+      "percent": 0.5,
+      "avg_copies": 1.0
+    },
+    {
+      "name": "Maelstrom Pulse",
+      "rank": 600,
+      "percent": 0.5,
+      "avg_copies": 1.0
+    },
+    {
+      "name": "North Wind Avatar",
+      "rank": 601,
+      "percent": 0.5,
+      "avg_copies": 1.0
+    },
+    {
+      "name": "Progenitus",
+      "rank": 602,
+      "percent": 0.5,
+      "avg_copies": 1.0
+    },
+    {
+      "name": "Seismic Sense",
+      "rank": 603,
+      "percent": 0.5,
+      "avg_copies": 1.0
+    },
+    {
+      "name": "Bedeck/Bedazzle",
+      "rank": 604,
+      "percent": 0.4,
+      "avg_copies": 4.0
+    },
+    {
+      "name": "Blightstep Pathway",
+      "rank": 605,
+      "percent": 0.4,
+      "avg_copies": 4.0
+    },
+    {
+      "name": "Blossoming Defense",
+      "rank": 606,
+      "percent": 0.4,
+      "avg_copies": 4.0
+    },
+    {
+      "name": "Bushwhack",
+      "rank": 607,
+      "percent": 0.4,
+      "avg_copies": 4.0
+    },
+    {
+      "name": "Cloud, Midgar Mercenary",
+      "rank": 608,
+      "percent": 0.4,
+      "avg_copies": 4.0
+    },
+    {
+      "name": "Colossus Hammer",
+      "rank": 609,
+      "percent": 0.4,
+      "avg_copies": 4.0
+    },
+    {
+      "name": "Jetmir's Garden",
+      "rank": 610,
+      "percent": 0.4,
+      "avg_copies": 4.0
+    },
+    {
+      "name": "Kíli the Resourceful",
+      "rank": 611,
+      "percent": 0.4,
+      "avg_copies": 4.0
+    },
+    {
+      "name": "Leyline Binding",
+      "rank": 612,
+      "percent": 0.4,
+      "avg_copies": 4.0
+    },
+    {
+      "name": "Masked Meower",
+      "rank": 613,
+      "percent": 0.4,
+      "avg_copies": 4.0
+    },
+    {
+      "name": "Moonshadow",
+      "rank": 614,
+      "percent": 0.4,
+      "avg_copies": 4.0
+    },
+    {
+      "name": "Nature's Rhythm",
+      "rank": 615,
+      "percent": 0.4,
+      "avg_copies": 4.0
+    },
+    {
+      "name": "Retraction Helix",
+      "rank": 616,
+      "percent": 0.4,
+      "avg_copies": 4.0
+    },
+    {
+      "name": "Scavenger's Talent",
+      "rank": 617,
+      "percent": 0.4,
+      "avg_copies": 4.0
+    },
+    {
+      "name": "Shipwreck Marsh",
+      "rank": 618,
+      "percent": 0.4,
+      "avg_copies": 4.0
+    },
+    {
+      "name": "Sigarda's Aid",
+      "rank": 619,
+      "percent": 0.4,
+      "avg_copies": 4.0
+    },
+    {
+      "name": "Stitcher's Supplier",
+      "rank": 620,
+      "percent": 0.4,
+      "avg_copies": 4.0
+    },
+    {
+      "name": "The Gold Saucer",
+      "rank": 621,
+      "percent": 0.4,
+      "avg_copies": 4.0
+    },
+    {
+      "name": "Tolarian Terror",
+      "rank": 622,
+      "percent": 0.4,
+      "avg_copies": 4.0
+    },
+    {
+      "name": "Bitterbloom Bearer",
+      "rank": 623,
+      "percent": 0.4,
+      "avg_copies": 3.7
+    },
+    {
+      "name": "Kavaero, Mind-Bitten",
+      "rank": 624,
+      "percent": 0.4,
+      "avg_copies": 3.7
+    },
+    {
+      "name": "Seed of Hope",
+      "rank": 625,
+      "percent": 0.4,
+      "avg_copies": 3.7
+    },
+    {
+      "name": "Thundertrap Trainer",
+      "rank": 626,
+      "percent": 0.4,
+      "avg_copies": 3.7
+    },
+    {
+      "name": "Kellan, the Fae-Blooded",
+      "rank": 627,
+      "percent": 0.4,
+      "avg_copies": 3.3
+    },
+    {
+      "name": "Leyline Axe",
+      "rank": 628,
+      "percent": 0.4,
+      "avg_copies": 3.3
+    },
+    {
+      "name": "Indatha Triome",
+      "rank": 629,
+      "percent": 0.4,
+      "avg_copies": 3.0
+    },
+    {
+      "name": "Korvold, Fae-Cursed King",
+      "rank": 630,
+      "percent": 0.4,
+      "avg_copies": 3.0
+    },
+    {
+      "name": "Leyline Weaver",
+      "rank": 631,
+      "percent": 0.4,
+      "avg_copies": 3.0
+    },
+    {
+      "name": "Ugin, Eye of the Storms",
+      "rank": 632,
+      "percent": 0.4,
+      "avg_copies": 3.0
+    },
+    {
+      "name": "Unable to Scream",
+      "rank": 633,
+      "percent": 0.4,
+      "avg_copies": 3.0
+    },
+    {
+      "name": "Gideon the Oathless",
+      "rank": 634,
+      "percent": 0.4,
+      "avg_copies": 2.7
+    },
+    {
+      "name": "Roaring Furnace // Steaming Sauna",
+      "rank": 635,
+      "percent": 0.4,
+      "avg_copies": 2.7
+    },
+    {
+      "name": "Spara's Headquarters",
+      "rank": 636,
+      "percent": 0.4,
+      "avg_copies": 2.7
+    },
+    {
+      "name": "Starfield Shepherd",
+      "rank": 637,
+      "percent": 0.4,
+      "avg_copies": 2.7
+    },
+    {
+      "name": "Cool but Rude",
+      "rank": 638,
+      "percent": 0.4,
+      "avg_copies": 2.3
+    },
+    {
+      "name": "Keen-Eyed Curator",
+      "rank": 639,
+      "percent": 0.4,
+      "avg_copies": 2.3
+    },
+    {
+      "name": "Unstoppable Slasher",
+      "rank": 640,
+      "percent": 0.4,
+      "avg_copies": 2.3
+    },
+    {
+      "name": "Virtue of Persistence",
+      "rank": 641,
+      "percent": 0.4,
+      "avg_copies": 2.3
+    },
+    {
+      "name": "Yuriko, Hope from the Shadows",
+      "rank": 642,
+      "percent": 0.4,
+      "avg_copies": 2.3
+    },
+    {
+      "name": "Analyze the Pollen",
+      "rank": 643,
+      "percent": 0.4,
+      "avg_copies": 2.0
+    },
+    {
+      "name": "Bofur, Reliable Guardian",
+      "rank": 644,
+      "percent": 0.4,
+      "avg_copies": 2.0
+    },
+    {
+      "name": "Deflecting Palm",
+      "rank": 645,
+      "percent": 0.4,
+      "avg_copies": 2.0
+    },
+    {
+      "name": "Drowned Catacomb",
+      "rank": 646,
+      "percent": 0.4,
+      "avg_copies": 2.0
+    },
+    {
+      "name": "Eyetwitch",
+      "rank": 647,
+      "percent": 0.4,
+      "avg_copies": 2.0
+    },
+    {
+      "name": "Flowstone Infusion",
+      "rank": 648,
+      "percent": 0.4,
+      "avg_copies": 2.0
+    },
+    {
+      "name": "Glasspool Mimic",
+      "rank": 649,
+      "percent": 0.4,
+      "avg_copies": 2.0
+    },
+    {
+      "name": "Jirina, Dauntless General",
+      "rank": 650,
+      "percent": 0.4,
+      "avg_copies": 2.0
+    },
+    {
+      "name": "Mai, Scornful Striker",
+      "rank": 651,
+      "percent": 0.4,
+      "avg_copies": 2.0
+    },
+    {
+      "name": "Memory Deluge",
+      "rank": 652,
+      "percent": 0.4,
+      "avg_copies": 2.0
+    },
+    {
+      "name": "Seven of Nine, Unassimilated",
+      "rank": 653,
+      "percent": 0.4,
+      "avg_copies": 2.0
+    },
+    {
+      "name": "Superior Spider-Man",
+      "rank": 654,
+      "percent": 0.4,
+      "avg_copies": 2.0
+    },
+    {
+      "name": "Alpine Moon",
+      "rank": 655,
+      "percent": 0.4,
+      "avg_copies": 1.7
+    },
+    {
+      "name": "Assassin's Trophy",
+      "rank": 656,
+      "percent": 0.4,
+      "avg_copies": 1.7
+    },
+    {
+      "name": "Fires of Victory",
+      "rank": 657,
+      "percent": 0.4,
+      "avg_copies": 1.7
+    },
+    {
+      "name": "Lightning, Army of One",
+      "rank": 658,
+      "percent": 0.4,
+      "avg_copies": 1.7
+    },
+    {
+      "name": "Remorseful Cleric",
+      "rank": 659,
+      "percent": 0.4,
+      "avg_copies": 1.7
+    },
+    {
+      "name": "Soulless Jailer",
+      "rank": 660,
+      "percent": 0.4,
+      "avg_copies": 1.7
+    },
+    {
+      "name": "Spider-Sense",
+      "rank": 661,
+      "percent": 0.4,
+      "avg_copies": 1.7
+    },
+    {
+      "name": "Super-Soldier Serum",
+      "rank": 662,
+      "percent": 0.4,
+      "avg_copies": 1.7
+    },
+    {
+      "name": "Case of the Crimson Pulse",
+      "rank": 663,
+      "percent": 0.4,
+      "avg_copies": 1.3
+    },
+    {
+      "name": "Curious Farm Animals",
+      "rank": 664,
+      "percent": 0.4,
+      "avg_copies": 1.3
+    },
+    {
+      "name": "Detect Intrusion",
+      "rank": 665,
+      "percent": 0.4,
+      "avg_copies": 1.3
+    },
+    {
+      "name": "Hidden Nursery",
+      "rank": 666,
+      "percent": 0.4,
+      "avg_copies": 1.3
+    },
+    {
+      "name": "Impractical Joke",
+      "rank": 667,
+      "percent": 0.4,
+      "avg_copies": 1.3
+    },
+    {
+      "name": "Shardmage's Rescue",
+      "rank": 668,
+      "percent": 0.4,
+      "avg_copies": 1.3
+    },
+    {
+      "name": "Sire of Seven Deaths",
+      "rank": 669,
+      "percent": 0.4,
+      "avg_copies": 1.3
+    },
+    {
+      "name": "Spectacular Spider-Man",
+      "rank": 670,
+      "percent": 0.4,
+      "avg_copies": 1.3
+    },
+    {
+      "name": "Wastewood Verge",
+      "rank": 671,
+      "percent": 0.4,
+      "avg_copies": 1.3
+    },
+    {
+      "name": "Carnage Tyrant",
+      "rank": 672,
+      "percent": 0.4,
+      "avg_copies": 1.0
+    },
+    {
+      "name": "Casualties of War",
+      "rank": 673,
+      "percent": 0.4,
+      "avg_copies": 1.0
+    },
+    {
+      "name": "Corrupted Conviction",
+      "rank": 674,
+      "percent": 0.4,
+      "avg_copies": 1.0
+    },
+    {
+      "name": "Dragonfire Blade",
+      "rank": 675,
+      "percent": 0.4,
+      "avg_copies": 1.0
+    },
+    {
+      "name": "Emeritus of Ideation",
+      "rank": 676,
+      "percent": 0.4,
+      "avg_copies": 1.0
+    },
+    {
+      "name": "Fry",
+      "rank": 677,
+      "percent": 0.4,
+      "avg_copies": 1.0
+    },
+    {
+      "name": "Hidden Volcano",
+      "rank": 678,
+      "percent": 0.4,
+      "avg_copies": 1.0
+    },
+    {
+      "name": "Poison Dart Frog",
+      "rank": 679,
+      "percent": 0.4,
+      "avg_copies": 1.0
+    },
+    {
+      "name": "Settle the Wreckage",
+      "rank": 680,
+      "percent": 0.4,
+      "avg_copies": 1.0
+    },
+    {
+      "name": "Skysovereign, Consul Flagship",
+      "rank": 681,
+      "percent": 0.4,
+      "avg_copies": 1.0
+    },
+    {
+      "name": "Thud",
+      "rank": 682,
+      "percent": 0.4,
+      "avg_copies": 1.0
+    },
+    {
+      "name": "Tranquil Frillback",
+      "rank": 683,
+      "percent": 0.4,
+      "avg_copies": 1.0
+    },
+    {
+      "name": "Ashling, Rekindled",
+      "rank": 684,
+      "percent": 0.2,
+      "avg_copies": 4.0
+    },
+    {
+      "name": "Bringer of the Last Gift",
+      "rank": 685,
+      "percent": 0.2,
+      "avg_copies": 4.0
+    },
+    {
+      "name": "Clever Impersonator",
+      "rank": 686,
+      "percent": 0.2,
+      "avg_copies": 4.0
+    },
+    {
+      "name": "Darklight Phoenix",
+      "rank": 687,
+      "percent": 0.2,
+      "avg_copies": 4.0
+    },
+    {
+      "name": "Extinguisher Battleship",
+      "rank": 688,
+      "percent": 0.2,
+      "avg_copies": 4.0
+    },
+    {
+      "name": "Fervent Champion",
+      "rank": 689,
+      "percent": 0.2,
+      "avg_copies": 4.0
+    },
+    {
+      "name": "Geistlight Snare",
+      "rank": 690,
+      "percent": 0.2,
+      "avg_copies": 4.0
+    },
+    {
+      "name": "Gleeful Demolition",
+      "rank": 691,
+      "percent": 0.2,
+      "avg_copies": 4.0
+    },
+    {
+      "name": "Hardened Academic",
+      "rank": 692,
+      "percent": 0.2,
+      "avg_copies": 4.0
+    },
+    {
+      "name": "Herald of Eternal Dawn",
+      "rank": 693,
+      "percent": 0.2,
+      "avg_copies": 4.0
+    },
+    {
+      "name": "Insolent Neonate",
+      "rank": 694,
+      "percent": 0.2,
+      "avg_copies": 4.0
+    },
+    {
+      "name": "Mausoleum Wanderer",
+      "rank": 695,
+      "percent": 0.2,
+      "avg_copies": 4.0
+    },
+    {
+      "name": "Nexus of Becoming",
+      "rank": 696,
+      "percent": 0.2,
+      "avg_copies": 4.0
+    },
+    {
+      "name": "Nissa's Pilgrimage",
+      "rank": 697,
+      "percent": 0.2,
+      "avg_copies": 4.0
+    },
+    {
+      "name": "Ornithopter",
+      "rank": 698,
+      "percent": 0.2,
+      "avg_copies": 4.0
+    },
+    {
+      "name": "Overlord of the Hauntwoods",
+      "rank": 699,
+      "percent": 0.2,
+      "avg_copies": 4.0
+    },
+    {
+      "name": "Play with Fire",
+      "rank": 700,
+      "percent": 0.2,
+      "avg_copies": 4.0
+    },
+    {
+      "name": "Prized Amalgam",
+      "rank": 701,
+      "percent": 0.2,
+      "avg_copies": 4.0
+    },
+    {
+      "name": "Rattlechains",
+      "rank": 702,
+      "percent": 0.2,
+      "avg_copies": 4.0
+    },
+    {
+      "name": "Relic of Legends",
+      "rank": 703,
+      "percent": 0.2,
+      "avg_copies": 4.0
+    },
+    {
+      "name": "Searing Blood",
+      "rank": 704,
+      "percent": 0.2,
+      "avg_copies": 4.0
+    },
+    {
+      "name": "Spectral Sailor",
+      "rank": 705,
+      "percent": 0.2,
+      "avg_copies": 4.0
+    },
+    {
+      "name": "Spell Queller",
+      "rank": 706,
+      "percent": 0.2,
+      "avg_copies": 4.0
+    },
+    {
+      "name": "Strict Proctor",
+      "rank": 707,
+      "percent": 0.2,
+      "avg_copies": 4.0
+    },
+    {
+      "name": "Supreme Phantom",
+      "rank": 708,
+      "percent": 0.2,
+      "avg_copies": 4.0
+    },
+    {
+      "name": "Vastlands Scavenger",
+      "rank": 709,
+      "percent": 0.2,
+      "avg_copies": 4.0
+    },
+    {
+      "name": "Cosmogrand Zenith",
+      "rank": 710,
+      "percent": 0.2,
+      "avg_copies": 3.5
+    },
+    {
+      "name": "Experimental Synthesizer",
+      "rank": 711,
+      "percent": 0.2,
+      "avg_copies": 3.5
+    },
+    {
+      "name": "Hollow One",
+      "rank": 712,
+      "percent": 0.2,
+      "avg_copies": 3.5
+    },
+    {
+      "name": "Skullcrack",
+      "rank": 713,
+      "percent": 0.2,
+      "avg_copies": 3.5
+    },
+    {
+      "name": "Spyglass Siren",
+      "rank": 714,
+      "percent": 0.2,
+      "avg_copies": 3.5
+    },
+    {
+      "name": "Claim/Fame",
+      "rank": 715,
+      "percent": 0.2,
+      "avg_copies": 3.0
+    },
+    {
+      "name": "Craterhoof Behemoth",
+      "rank": 716,
+      "percent": 0.2,
+      "avg_copies": 3.0
+    },
+    {
+      "name": "Full Bore",
+      "rank": 717,
+      "percent": 0.2,
+      "avg_copies": 3.0
+    },
+    {
+      "name": "Gather Courage",
+      "rank": 718,
+      "percent": 0.2,
+      "avg_copies": 3.0
+    },
+    {
+      "name": "Hexing Squelcher",
+      "rank": 719,
+      "percent": 0.2,
+      "avg_copies": 3.0
+    },
+    {
+      "name": "Honest Rutstein",
+      "rank": 720,
+      "percent": 0.2,
+      "avg_copies": 3.0
+    },
+    {
+      "name": "Karplusan Forest",
+      "rank": 721,
+      "percent": 0.2,
+      "avg_copies": 3.0
+    },
+    {
+      "name": "Quag Feast",
+      "rank": 722,
+      "percent": 0.2,
+      "avg_copies": 3.0
+    },
+    {
+      "name": "Rush of Adrenaline",
+      "rank": 723,
+      "percent": 0.2,
+      "avg_copies": 3.0
+    },
+    {
+      "name": "Scavenger Grounds",
+      "rank": 724,
+      "percent": 0.2,
+      "avg_copies": 3.0
+    },
+    {
+      "name": "Sewer-veillance Cam",
+      "rank": 725,
+      "percent": 0.2,
+      "avg_copies": 3.0
+    },
+    {
+      "name": "Thespian's Stage",
+      "rank": 726,
+      "percent": 0.2,
+      "avg_copies": 3.0
+    },
+    {
+      "name": "Valley Floodcaller",
+      "rank": 727,
+      "percent": 0.2,
+      "avg_copies": 3.0
+    },
+    {
+      "name": "Venerated Loxodon",
+      "rank": 728,
+      "percent": 0.2,
+      "avg_copies": 3.0
+    },
+    {
+      "name": "Ziatora's Proving Ground",
+      "rank": 729,
+      "percent": 0.2,
+      "avg_copies": 3.0
+    },
+    {
+      "name": "Abhorrent Oculus",
+      "rank": 730,
+      "percent": 0.2,
+      "avg_copies": 2.5
+    },
+    {
+      "name": "Authority of the Consuls",
+      "rank": 731,
+      "percent": 0.2,
+      "avg_copies": 2.5
+    },
+    {
+      "name": "Barkchannel Pathway",
+      "rank": 732,
+      "percent": 0.2,
+      "avg_copies": 2.5
+    },
+    {
+      "name": "Carnage, Crimson Chaos",
+      "rank": 733,
+      "percent": 0.2,
+      "avg_copies": 2.5
+    },
+    {
+      "name": "Elder Gargaroth",
+      "rank": 734,
+      "percent": 0.2,
+      "avg_copies": 2.5
+    },
+    {
+      "name": "Emergency Eject",
+      "rank": 735,
+      "percent": 0.2,
+      "avg_copies": 2.5
+    },
+    {
+      "name": "Overlord of the Floodpits",
+      "rank": 736,
+      "percent": 0.2,
+      "avg_copies": 2.5
+    },
+    {
+      "name": "Shared Roots",
+      "rank": 737,
+      "percent": 0.2,
+      "avg_copies": 2.5
+    },
+    {
+      "name": "Thing in the Ice",
+      "rank": 738,
+      "percent": 0.2,
+      "avg_copies": 2.5
+    },
+    {
+      "name": "Yavimaya Coast",
+      "rank": 739,
+      "percent": 0.2,
+      "avg_copies": 2.5
+    },
+    {
+      "name": "Zagoth Triome",
+      "rank": 740,
+      "percent": 0.2,
+      "avg_copies": 2.5
+    },
+    {
+      "name": "Zur, Eternal Schemer",
+      "rank": 741,
+      "percent": 0.2,
+      "avg_copies": 2.5
+    },
+    {
+      "name": "Destroy Evil",
+      "rank": 742,
+      "percent": 0.2,
+      "avg_copies": 2.0
+    },
+    {
+      "name": "Giant Cindermaw",
+      "rank": 743,
+      "percent": 0.2,
+      "avg_copies": 2.0
+    },
+    {
+      "name": "Hydro-Man, Fluid Felon",
+      "rank": 744,
+      "percent": 0.2,
+      "avg_copies": 2.0
+    },
+    {
+      "name": "Invasion of Gobakhan",
+      "rank": 745,
+      "percent": 0.2,
+      "avg_copies": 2.0
+    },
+    {
+      "name": "Ketria Triome",
+      "rank": 746,
+      "percent": 0.2,
+      "avg_copies": 2.0
+    },
+    {
+      "name": "Knight of Grace",
+      "rank": 747,
+      "percent": 0.2,
+      "avg_copies": 2.0
+    },
+    {
+      "name": "Ojer Axonil, Deepest Might",
+      "rank": 748,
+      "percent": 0.2,
+      "avg_copies": 2.0
+    },
+    {
+      "name": "Overgrown Farmland",
+      "rank": 749,
+      "percent": 0.2,
+      "avg_copies": 2.0
+    },
+    {
+      "name": "Reclamation Sage",
+      "rank": 750,
+      "percent": 0.2,
+      "avg_copies": 2.0
+    },
+    {
+      "name": "The Duras Sisters",
+      "rank": 751,
+      "percent": 0.2,
+      "avg_copies": 2.0
+    },
+    {
+      "name": "Ugin, the Spirit Dragon",
+      "rank": 752,
+      "percent": 0.2,
+      "avg_copies": 2.0
+    },
+    {
+      "name": "Way of the Pyromancer",
+      "rank": 753,
+      "percent": 0.2,
+      "avg_copies": 2.0
+    },
+    {
+      "name": "Winnowing",
+      "rank": 754,
+      "percent": 0.2,
+      "avg_copies": 2.0
+    },
+    {
+      "name": "Zora, Spider Fancier",
+      "rank": 755,
+      "percent": 0.2,
+      "avg_copies": 2.0
+    },
+    {
+      "name": "Agadeem's Awakening",
+      "rank": 756,
+      "percent": 0.2,
+      "avg_copies": 1.5
+    },
+    {
+      "name": "Agent Bishop, Man in Black",
+      "rank": 757,
+      "percent": 0.2,
+      "avg_copies": 1.5
+    },
+    {
+      "name": "Colossal Skyturtle",
+      "rank": 758,
+      "percent": 0.2,
+      "avg_copies": 1.5
+    },
+    {
+      "name": "Cut Down",
+      "rank": 759,
+      "percent": 0.2,
+      "avg_copies": 1.5
+    },
+    {
+      "name": "Decorum Dissertation",
+      "rank": 760,
+      "percent": 0.2,
+      "avg_copies": 1.5
+    },
+    {
+      "name": "Desecrex, Gift of Servitude",
+      "rank": 761,
+      "percent": 0.2,
+      "avg_copies": 1.5
+    },
+    {
+      "name": "Glimpse the Core",
+      "rank": 762,
+      "percent": 0.2,
+      "avg_copies": 1.5
+    },
+    {
+      "name": "Icetill Explorer",
+      "rank": 763,
+      "percent": 0.2,
+      "avg_copies": 1.5
+    },
+    {
+      "name": "Jwari Disruption",
+      "rank": 764,
+      "percent": 0.2,
+      "avg_copies": 1.5
+    },
+    {
+      "name": "Kolaghan's Command",
+      "rank": 765,
+      "percent": 0.2,
+      "avg_copies": 1.5
+    },
+    {
+      "name": "Ozai's Cruelty",
+      "rank": 766,
+      "percent": 0.2,
+      "avg_copies": 1.5
+    },
+    {
+      "name": "Reckoner Bankbuster",
+      "rank": 767,
+      "percent": 0.2,
+      "avg_copies": 1.5
+    },
+    {
+      "name": "Scavenging Ooze",
+      "rank": 768,
+      "percent": 0.2,
+      "avg_copies": 1.5
+    },
+    {
+      "name": "Secret Identity",
+      "rank": 769,
+      "percent": 0.2,
+      "avg_copies": 1.5
+    },
+    {
+      "name": "Shock",
+      "rank": 770,
+      "percent": 0.2,
+      "avg_copies": 1.5
+    },
+    {
+      "name": "Stormkeld Vanguard",
+      "rank": 771,
+      "percent": 0.2,
+      "avg_copies": 1.5
+    },
+    {
+      "name": "Surge of Salvation",
+      "rank": 772,
+      "percent": 0.2,
+      "avg_copies": 1.5
+    },
+    {
+      "name": "Adventurer's Inn",
+      "rank": 773,
+      "percent": 0.2,
+      "avg_copies": 1.0
+    },
+    {
+      "name": "Blast Zone",
+      "rank": 774,
+      "percent": 0.2,
+      "avg_copies": 1.0
+    },
+    {
+      "name": "Brotherhood's End",
+      "rank": 775,
+      "percent": 0.2,
+      "avg_copies": 1.0
+    },
+    {
+      "name": "Castle Embereth",
+      "rank": 776,
+      "percent": 0.2,
+      "avg_copies": 1.0
+    },
+    {
+      "name": "Commit/Memory",
+      "rank": 777,
+      "percent": 0.2,
+      "avg_copies": 1.0
+    },
+    {
+      "name": "Conduit Pylons",
+      "rank": 778,
+      "percent": 0.2,
+      "avg_copies": 1.0
+    },
+    {
+      "name": "Cryptcaller Chariot",
+      "rank": 779,
+      "percent": 0.2,
+      "avg_copies": 1.0
+    },
+    {
+      "name": "Ertai Resurrected",
+      "rank": 780,
+      "percent": 0.2,
+      "avg_copies": 1.0
+    },
+    {
+      "name": "Fabled Passage",
+      "rank": 781,
+      "percent": 0.2,
+      "avg_copies": 1.0
+    },
+    {
+      "name": "Feed the Swarm",
+      "rank": 782,
+      "percent": 0.2,
+      "avg_copies": 1.0
+    },
+    {
+      "name": "Finale of Devastation",
+      "rank": 783,
+      "percent": 0.2,
+      "avg_copies": 1.0
+    },
+    {
+      "name": "Giant Killer",
+      "rank": 784,
+      "percent": 0.2,
+      "avg_copies": 1.0
+    },
+    {
+      "name": "Grand Abolisher",
+      "rank": 785,
+      "percent": 0.2,
+      "avg_copies": 1.0
+    },
+    {
+      "name": "Gray and Adira, Forever Joined",
+      "rank": 786,
+      "percent": 0.2,
+      "avg_copies": 1.0
+    },
+    {
+      "name": "Guiding Hydra",
+      "rank": 787,
+      "percent": 0.2,
+      "avg_copies": 1.0
+    },
+    {
+      "name": "Gyruda, Doom of Depths",
+      "rank": 788,
+      "percent": 0.2,
+      "avg_copies": 1.0
+    },
+    {
+      "name": "Jace, Wielder of Mysteries",
+      "rank": 789,
+      "percent": 0.2,
+      "avg_copies": 1.0
+    },
+    {
+      "name": "Kraul Harpooner",
+      "rank": 790,
+      "percent": 0.2,
+      "avg_copies": 1.0
+    },
+    {
+      "name": "Morlun, Devourer of Spiders",
+      "rank": 791,
+      "percent": 0.2,
+      "avg_copies": 1.0
+    },
+    {
+      "name": "Nimble Obstructionist",
+      "rank": 792,
+      "percent": 0.2,
+      "avg_copies": 1.0
+    },
+    {
+      "name": "Summon: Bahamut",
+      "rank": 793,
+      "percent": 0.2,
+      "avg_copies": 1.0
+    },
+    {
+      "name": "Summon: Leviathan",
+      "rank": 794,
+      "percent": 0.2,
+      "avg_copies": 1.0
+    },
+    {
+      "name": "Thundering Falls",
+      "rank": 795,
+      "percent": 0.2,
+      "avg_copies": 1.0
+    },
+    {
+      "name": "Ajani's Anguish",
+      "rank": 796,
+      "percent": 0.1,
+      "avg_copies": 4.0
+    },
+    {
+      "name": "Atarka's Command",
+      "rank": 797,
+      "percent": 0.1,
+      "avg_copies": 4.0
+    },
+    {
+      "name": "Baron Helmut Zemo",
+      "rank": 798,
+      "percent": 0.1,
+      "avg_copies": 4.0
+    },
+    {
+      "name": "Biting-Palm Ninja",
+      "rank": 799,
+      "percent": 0.1,
+      "avg_copies": 4.0
+    },
+    {
+      "name": "Breaking/Entering",
+      "rank": 800,
+      "percent": 0.1,
+      "avg_copies": 4.0
+    },
+    {
+      "name": "Bring to Light",
+      "rank": 801,
+      "percent": 0.1,
+      "avg_copies": 4.0
+    },
+    {
+      "name": "Burning-Tree Emissary",
+      "rank": 802,
+      "percent": 0.1,
+      "avg_copies": 4.0
+    },
+    {
+      "name": "Cascading Cataracts",
+      "rank": 803,
+      "percent": 0.1,
+      "avg_copies": 4.0
+    },
+    {
+      "name": "Creeping Chill",
+      "rank": 804,
+      "percent": 0.1,
+      "avg_copies": 4.0
+    },
+    {
+      "name": "Cultivate",
+      "rank": 805,
+      "percent": 0.1,
+      "avg_copies": 4.0
+    },
+    {
+      "name": "Cunning Coyote",
+      "rank": 806,
+      "percent": 0.1,
+      "avg_copies": 4.0
+    },
+    {
+      "name": "Darksteel Citadel",
+      "rank": 807,
+      "percent": 0.1,
+      "avg_copies": 4.0
+    },
+    {
+      "name": "Destructive Revelry",
+      "rank": 808,
+      "percent": 0.1,
+      "avg_copies": 4.0
+    },
+    {
+      "name": "Discontinuity",
+      "rank": 809,
+      "percent": 0.1,
+      "avg_copies": 4.0
+    },
+    {
+      "name": "Dominion Saboteur",
+      "rank": 810,
+      "percent": 0.1,
+      "avg_copies": 4.0
+    },
+    {
+      "name": "Emergent Ultimatum",
+      "rank": 811,
+      "percent": 0.1,
+      "avg_copies": 4.0
+    },
+    {
+      "name": "Emry, Lurker of the Loch",
+      "rank": 812,
+      "percent": 0.1,
+      "avg_copies": 4.0
+    },
+    {
+      "name": "Enduring Vitality",
+      "rank": 813,
+      "percent": 0.1,
+      "avg_copies": 4.0
+    },
+    {
+      "name": "Enigmatic Incarnation",
+      "rank": 814,
+      "percent": 0.1,
+      "avg_copies": 4.0
+    },
+    {
+      "name": "Exhibition Tidecaller",
+      "rank": 815,
+      "percent": 0.1,
+      "avg_copies": 4.0
+    },
+    {
+      "name": "Favored Hoplite",
+      "rank": 816,
+      "percent": 0.1,
+      "avg_copies": 4.0
+    },
+    {
+      "name": "Fire-Brained Scheme",
+      "rank": 817,
+      "percent": 0.1,
+      "avg_copies": 4.0
+    },
+    {
+      "name": "Genji Glove",
+      "rank": 818,
+      "percent": 0.1,
+      "avg_copies": 4.0
+    },
+    {
+      "name": "Glistening Deluge",
+      "rank": 819,
+      "percent": 0.1,
+      "avg_copies": 4.0
+    },
+    {
+      "name": "Gnarled Professor",
+      "rank": 820,
+      "percent": 0.1,
+      "avg_copies": 4.0
+    },
+    {
+      "name": "Guiding Voice",
+      "rank": 821,
+      "percent": 0.1,
+      "avg_copies": 4.0
+    },
+    {
+      "name": "Helping Hand",
+      "rank": 822,
+      "percent": 0.1,
+      "avg_copies": 4.0
+    },
+    {
+      "name": "Heroes' Hangout",
+      "rank": 823,
+      "percent": 0.1,
+      "avg_copies": 4.0
+    },
+    {
+      "name": "Hidden Strings",
+      "rank": 824,
+      "percent": 0.1,
+      "avg_copies": 4.0
+    },
+    {
+      "name": "Illuminator Virtuoso",
+      "rank": 825,
+      "percent": 0.1,
+      "avg_copies": 4.0
+    },
+    {
+      "name": "Ketramose, the New Dawn",
+      "rank": 826,
+      "percent": 0.1,
+      "avg_copies": 4.0
+    },
+    {
+      "name": "Kitesail Larcenist",
+      "rank": 827,
+      "percent": 0.1,
+      "avg_copies": 4.0
+    },
+    {
+      "name": "Krang, Utrom Warlord",
+      "rank": 828,
+      "percent": 0.1,
+      "avg_copies": 4.0
+    },
+    {
+      "name": "Malakir Rebirth",
+      "rank": 829,
+      "percent": 0.1,
+      "avg_copies": 4.0
+    },
+    {
+      "name": "Mistcutter Hydra",
+      "rank": 830,
+      "percent": 0.1,
+      "avg_copies": 4.0
+    },
+    {
+      "name": "Narcomoeba",
+      "rank": 831,
+      "percent": 0.1,
+      "avg_copies": 4.0
+    },
+    {
+      "name": "Oni-Cult Anvil",
+      "rank": 832,
+      "percent": 0.1,
+      "avg_copies": 4.0
+    },
+    {
+      "name": "Otherworldly Gaze",
+      "rank": 833,
+      "percent": 0.1,
+      "avg_copies": 4.0
+    },
+    {
+      "name": "Overlord of the Mistmoors",
+      "rank": 834,
+      "percent": 0.1,
+      "avg_copies": 4.0
+    },
+    {
+      "name": "Pawpatch Recruit",
+      "rank": 835,
+      "percent": 0.1,
+      "avg_copies": 4.0
+    },
+    {
+      "name": "Pore Over the Pages",
+      "rank": 836,
+      "percent": 0.1,
+      "avg_copies": 4.0
+    },
+    {
+      "name": "Quicksilver, Brash Blur",
+      "rank": 837,
+      "percent": 0.1,
+      "avg_copies": 4.0
+    },
+    {
+      "name": "Reckless Bushwhacker",
+      "rank": 838,
+      "percent": 0.1,
+      "avg_copies": 4.0
+    },
+    {
+      "name": "Reflector Mage",
+      "rank": 839,
+      "percent": 0.1,
+      "avg_copies": 4.0
+    },
+    {
+      "name": "Roiling Vortex",
+      "rank": 840,
+      "percent": 0.1,
+      "avg_copies": 4.0
+    },
+    {
+      "name": "Say Its Name",
+      "rank": 841,
+      "percent": 0.1,
+      "avg_copies": 4.0
+    },
+    {
+      "name": "Shang-Chi, Master of Kung Fu",
+      "rank": 842,
+      "percent": 0.1,
+      "avg_copies": 4.0
+    },
+    {
+      "name": "Shimmerwilds Growth",
+      "rank": 843,
+      "percent": 0.1,
+      "avg_copies": 4.0
+    },
+    {
+      "name": "Soul Partition",
+      "rank": 844,
+      "percent": 0.1,
+      "avg_copies": 4.0
+    },
+    {
+      "name": "Spark Double",
+      "rank": 845,
+      "percent": 0.1,
+      "avg_copies": 4.0
+    },
+    {
+      "name": "Temple of Abandon",
+      "rank": 846,
+      "percent": 0.1,
+      "avg_copies": 4.0
+    },
+    {
+      "name": "Tinybones Joins Up",
+      "rank": 847,
+      "percent": 0.1,
+      "avg_copies": 4.0
+    },
+    {
+      "name": "Tocatli Honor Guard",
+      "rank": 848,
+      "percent": 0.1,
+      "avg_copies": 4.0
+    },
+    {
+      "name": "Tree of Perdition",
+      "rank": 849,
+      "percent": 0.1,
+      "avg_copies": 4.0
+    },
+    {
+      "name": "Vizier of Tumbling Sands",
+      "rank": 850,
+      "percent": 0.1,
+      "avg_copies": 4.0
+    },
+    {
+      "name": "Wolfwillow Haven",
+      "rank": 851,
+      "percent": 0.1,
+      "avg_copies": 4.0
+    },
+    {
+      "name": "Wrenn's Resolve",
+      "rank": 852,
+      "percent": 0.1,
+      "avg_copies": 4.0
+    },
+    {
+      "name": "Alesha, Who Laughs at Fate",
+      "rank": 853,
+      "percent": 0.1,
+      "avg_copies": 3.0
+    },
+    {
+      "name": "Annihilating Glare",
+      "rank": 854,
+      "percent": 0.1,
+      "avg_copies": 3.0
+    },
+    {
+      "name": "Aven Mindcensor",
+      "rank": 855,
+      "percent": 0.1,
+      "avg_copies": 3.0
+    },
+    {
+      "name": "Bilbo, Thief in the Night",
+      "rank": 856,
+      "percent": 0.1,
+      "avg_copies": 3.0
+    },
+    {
+      "name": "Bloodletter of Aclazotz",
+      "rank": 857,
+      "percent": 0.1,
+      "avg_copies": 3.0
+    },
+    {
+      "name": "Bounce Off",
+      "rank": 858,
+      "percent": 0.1,
+      "avg_copies": 3.0
+    },
+    {
+      "name": "Cache Grab",
+      "rank": 859,
+      "percent": 0.1,
+      "avg_copies": 3.0
+    },
+    {
+      "name": "Cloak and Dagger, Entwined",
+      "rank": 860,
+      "percent": 0.1,
+      "avg_copies": 3.0
+    },
+    {
+      "name": "Confounding Conundrum",
+      "rank": 861,
+      "percent": 0.1,
+      "avg_copies": 3.0
+    },
+    {
+      "name": "Cragcrown Pathway",
+      "rank": 862,
+      "percent": 0.1,
+      "avg_copies": 3.0
+    },
+    {
+      "name": "Dragon Sniper",
+      "rank": 863,
+      "percent": 0.1,
+      "avg_copies": 3.0
+    },
+    {
+      "name": "Fiend Artisan",
+      "rank": 864,
+      "percent": 0.1,
+      "avg_copies": 3.0
+    },
+    {
+      "name": "Flicker of Fate",
+      "rank": 865,
+      "percent": 0.1,
+      "avg_copies": 3.0
+    },
+    {
+      "name": "General Kudro of Drannith",
+      "rank": 866,
+      "percent": 0.1,
+      "avg_copies": 3.0
+    },
+    {
+      "name": "Gollum, Riddle Master",
+      "rank": 867,
+      "percent": 0.1,
+      "avg_copies": 3.0
+    },
+    {
+      "name": "Gray Merchant of Asphodel",
+      "rank": 868,
+      "percent": 0.1,
+      "avg_copies": 3.0
+    },
+    {
+      "name": "Greater Tanuki",
+      "rank": 869,
+      "percent": 0.1,
+      "avg_copies": 3.0
+    },
+    {
+      "name": "Illness in the Ranks",
+      "rank": 870,
+      "percent": 0.1,
+      "avg_copies": 3.0
+    },
+    {
+      "name": "Lyra, Archangel of Dawn",
+      "rank": 871,
+      "percent": 0.1,
+      "avg_copies": 3.0
+    },
+    {
+      "name": "Mox Jasper",
+      "rank": 872,
+      "percent": 0.1,
+      "avg_copies": 3.0
+    },
+    {
+      "name": "Mystic Repeal",
+      "rank": 873,
+      "percent": 0.1,
+      "avg_copies": 3.0
+    },
+    {
+      "name": "Nylea's Disciple",
+      "rank": 874,
+      "percent": 0.1,
+      "avg_copies": 3.0
+    },
+    {
+      "name": "Preacher of the Schism",
+      "rank": 875,
+      "percent": 0.1,
+      "avg_copies": 3.0
+    },
+    {
+      "name": "Raugrin Triome",
+      "rank": 876,
+      "percent": 0.1,
+      "avg_copies": 3.0
+    },
+    {
+      "name": "Saheeli Rai",
+      "rank": 877,
+      "percent": 0.1,
+      "avg_copies": 3.0
+    },
+    {
+      "name": "Scrabbling Claws",
+      "rank": 878,
+      "percent": 0.1,
+      "avg_copies": 3.0
+    },
+    {
+      "name": "Slogurk, the Overslime",
+      "rank": 879,
+      "percent": 0.1,
+      "avg_copies": 3.0
+    },
+    {
+      "name": "Sokka, Bold Boomeranger",
+      "rank": 880,
+      "percent": 0.1,
+      "avg_copies": 3.0
+    },
+    {
+      "name": "Sylvan Scrying",
+      "rank": 881,
+      "percent": 0.1,
+      "avg_copies": 3.0
+    },
+    {
+      "name": "The Coming of Galactus",
+      "rank": 882,
+      "percent": 0.1,
+      "avg_copies": 3.0
+    },
+    {
+      "name": "Vadmir, New Blood",
+      "rank": 883,
+      "percent": 0.1,
+      "avg_copies": 3.0
+    },
+    {
+      "name": "Village Rites",
+      "rank": 884,
+      "percent": 0.1,
+      "avg_copies": 3.0
+    },
+    {
+      "name": "Vraska, Soul of Stone",
+      "rank": 885,
+      "percent": 0.1,
+      "avg_copies": 3.0
+    },
+    {
+      "name": "Ajani Unrelenting",
+      "rank": 886,
+      "percent": 0.1,
+      "avg_copies": 2.0
+    },
+    {
+      "name": "Alrund's Epiphany",
+      "rank": 887,
+      "percent": 0.1,
+      "avg_copies": 2.0
+    },
+    {
+      "name": "Armored Scrapgorger",
+      "rank": 888,
+      "percent": 0.1,
+      "avg_copies": 2.0
+    },
+    {
+      "name": "Azure Beastbinder",
+      "rank": 889,
+      "percent": 0.1,
+      "avg_copies": 2.0
+    },
+    {
+      "name": "Bala Ged Recovery",
+      "rank": 890,
+      "percent": 0.1,
+      "avg_copies": 2.0
+    },
+    {
+      "name": "Belion, the Parched",
+      "rank": 891,
+      "percent": 0.1,
+      "avg_copies": 2.0
+    },
+    {
+      "name": "Bloodthorn Flail",
+      "rank": 892,
+      "percent": 0.1,
+      "avg_copies": 2.0
+    },
+    {
+      "name": "Cathar Commando",
+      "rank": 893,
+      "percent": 0.1,
+      "avg_copies": 2.0
+    },
+    {
+      "name": "Cemetery Gatekeeper",
+      "rank": 894,
+      "percent": 0.1,
+      "avg_copies": 2.0
+    },
+    {
+      "name": "Consign/Oblivion",
+      "rank": 895,
+      "percent": 0.1,
+      "avg_copies": 2.0
+    },
+    {
+      "name": "Count on Luck",
+      "rank": 896,
+      "percent": 0.1,
+      "avg_copies": 2.0
+    },
+    {
+      "name": "Cruelclaw's Heist",
+      "rank": 897,
+      "percent": 0.1,
+      "avg_copies": 2.0
+    },
+    {
+      "name": "Dáin, Lord of the Iron Hills",
+      "rank": 898,
+      "percent": 0.1,
+      "avg_copies": 2.0
+    },
+    {
+      "name": "Deep-Cavern Bat",
+      "rank": 899,
+      "percent": 0.1,
+      "avg_copies": 2.0
+    },
+    {
+      "name": "Dive Down",
+      "rank": 900,
+      "percent": 0.1,
+      "avg_copies": 2.0
+    },
+    {
+      "name": "Divert Disaster",
+      "rank": 901,
+      "percent": 0.1,
+      "avg_copies": 2.0
+    },
+    {
+      "name": "Doomskar",
+      "rank": 902,
+      "percent": 0.1,
+      "avg_copies": 2.0
+    },
+    {
+      "name": "Drake Hatcher",
+      "rank": 903,
+      "percent": 0.1,
+      "avg_copies": 2.0
+    },
+    {
+      "name": "Duskwatch Recruiter",
+      "rank": 904,
+      "percent": 0.1,
+      "avg_copies": 2.0
+    },
+    {
+      "name": "Faerie Mastermind",
+      "rank": 905,
+      "percent": 0.1,
+      "avg_copies": 2.0
+    },
+    {
+      "name": "First Day of Class",
+      "rank": 906,
+      "percent": 0.1,
+      "avg_copies": 2.0
+    },
+    {
+      "name": "Flourishing Grapple",
+      "rank": 907,
+      "percent": 0.1,
+      "avg_copies": 2.0
+    },
+    {
+      "name": "Fragmentize",
+      "rank": 908,
+      "percent": 0.1,
+      "avg_copies": 2.0
+    },
+    {
+      "name": "Gideon Blackblade",
+      "rank": 909,
+      "percent": 0.1,
+      "avg_copies": 2.0
+    },
+    {
+      "name": "Gifted Aetherborn",
+      "rank": 910,
+      "percent": 0.1,
+      "avg_copies": 2.0
+    },
+    {
+      "name": "Hornet Queen",
+      "rank": 911,
+      "percent": 0.1,
+      "avg_copies": 2.0
+    },
+    {
+      "name": "Kambal, Consul of Allocation",
+      "rank": 912,
+      "percent": 0.1,
+      "avg_copies": 2.0
+    },
+    {
+      "name": "Kellan, Planar Trailblazer",
+      "rank": 913,
+      "percent": 0.1,
+      "avg_copies": 2.0
+    },
+    {
+      "name": "Knockout Blow",
+      "rank": 914,
+      "percent": 0.1,
+      "avg_copies": 2.0
+    },
+    {
+      "name": "Lost Legacy",
+      "rank": 915,
+      "percent": 0.1,
+      "avg_copies": 2.0
+    },
+    {
+      "name": "Manglehorn",
+      "rank": 916,
+      "percent": 0.1,
+      "avg_copies": 2.0
+    },
+    {
+      "name": "Marang River Regent",
+      "rank": 917,
+      "percent": 0.1,
+      "avg_copies": 2.0
+    },
+    {
+      "name": "Michelangelo's Technique",
+      "rank": 918,
+      "percent": 0.1,
+      "avg_copies": 2.0
+    },
+    {
+      "name": "Minor Misstep",
+      "rank": 919,
+      "percent": 0.1,
+      "avg_copies": 2.0
+    },
+    {
+      "name": "Molten Collapse",
+      "rank": 920,
+      "percent": 0.1,
+      "avg_copies": 2.0
+    },
+    {
+      "name": "Oath of Chandra",
+      "rank": 921,
+      "percent": 0.1,
+      "avg_copies": 2.0
+    },
+    {
+      "name": "Oildeep Gearhulk",
+      "rank": 922,
+      "percent": 0.1,
+      "avg_copies": 2.0
+    },
+    {
+      "name": "Qarsi Revenant",
+      "rank": 923,
+      "percent": 0.1,
+      "avg_copies": 2.0
+    },
+    {
+      "name": "Raubahn, Bull of Ala Mhigo",
+      "rank": 924,
+      "percent": 0.1,
+      "avg_copies": 2.0
+    },
+    {
+      "name": "Raucous Theater",
+      "rank": 925,
+      "percent": 0.1,
+      "avg_copies": 2.0
+    },
+    {
+      "name": "Release to the Wind",
+      "rank": 926,
+      "percent": 0.1,
+      "avg_copies": 2.0
+    },
+    {
+      "name": "Requisition Raid",
+      "rank": 927,
+      "percent": 0.1,
+      "avg_copies": 2.0
+    },
+    {
+      "name": "Sea Gate Restoration",
+      "rank": 928,
+      "percent": 0.1,
+      "avg_copies": 2.0
+    },
+    {
+      "name": "Smoldering Egg",
+      "rank": 929,
+      "percent": 0.1,
+      "avg_copies": 2.0
+    },
+    {
+      "name": "Smuggler's Copter",
+      "rank": 930,
+      "percent": 0.1,
+      "avg_copies": 2.0
+    },
+    {
+      "name": "Solitary Cell",
+      "rank": 931,
+      "percent": 0.1,
+      "avg_copies": 2.0
+    },
+    {
+      "name": "Subterranean Schooner",
+      "rank": 932,
+      "percent": 0.1,
+      "avg_copies": 2.0
+    },
+    {
+      "name": "The Great Henge",
+      "rank": 933,
+      "percent": 0.1,
+      "avg_copies": 2.0
+    },
+    {
+      "name": "Tocasia's Welcome",
+      "rank": 934,
+      "percent": 0.1,
+      "avg_copies": 2.0
+    },
+    {
+      "name": "Turn the Earth",
+      "rank": 935,
+      "percent": 0.1,
+      "avg_copies": 2.0
+    },
+    {
+      "name": "Ulamog, the Ceaseless Hunger",
+      "rank": 936,
+      "percent": 0.1,
+      "avg_copies": 2.0
+    },
+    {
+      "name": "Undercity Sewers",
+      "rank": 937,
+      "percent": 0.1,
+      "avg_copies": 2.0
+    },
+    {
+      "name": "Valki, God of Lies",
+      "rank": 938,
+      "percent": 0.1,
+      "avg_copies": 2.0
+    },
+    {
+      "name": "Warping Wail",
+      "rank": 939,
+      "percent": 0.1,
+      "avg_copies": 2.0
+    },
+    {
+      "name": "Witch's Vengeance",
+      "rank": 940,
+      "percent": 0.1,
+      "avg_copies": 2.0
+    },
+    {
+      "name": "Witchstalker Frenzy",
+      "rank": 941,
+      "percent": 0.1,
+      "avg_copies": 2.0
+    },
+    {
+      "name": "Xander's Lounge",
+      "rank": 942,
+      "percent": 0.1,
+      "avg_copies": 2.0
+    },
+    {
+      "name": "Altanak, the Thrice-Called",
+      "rank": 943,
+      "percent": 0.1,
+      "avg_copies": 1.0
+    },
+    {
+      "name": "Anointed Peacekeeper",
+      "rank": 944,
+      "percent": 0.1,
+      "avg_copies": 1.0
+    },
+    {
+      "name": "Approach of the Second Sun",
+      "rank": 945,
+      "percent": 0.1,
+      "avg_copies": 1.0
+    },
+    {
+      "name": "Armus, Skin of Evil",
+      "rank": 946,
+      "percent": 0.1,
+      "avg_copies": 1.0
+    },
+    {
+      "name": "Ashiok, Nightmare Weaver",
+      "rank": 947,
+      "percent": 0.1,
+      "avg_copies": 1.0
+    },
+    {
+      "name": "Bruce Banner",
+      "rank": 948,
+      "percent": 0.1,
+      "avg_copies": 1.0
+    },
+    {
+      "name": "Bulk Up",
+      "rank": 949,
+      "percent": 0.1,
+      "avg_copies": 1.0
+    },
+    {
+      "name": "Censor",
+      "rank": 950,
+      "percent": 0.1,
+      "avg_copies": 1.0
+    },
+    {
+      "name": "Chandra, Spark Hunter",
+      "rank": 951,
+      "percent": 0.1,
+      "avg_copies": 1.0
+    },
+    {
+      "name": "Dark Petition",
+      "rank": 952,
+      "percent": 0.1,
+      "avg_copies": 1.0
+    },
+    {
+      "name": "Day's Undoing",
+      "rank": 953,
+      "percent": 0.1,
+      "avg_copies": 1.0
+    },
+    {
+      "name": "Deadly Cover-Up",
+      "rank": 954,
+      "percent": 0.1,
+      "avg_copies": 1.0
+    },
+    {
+      "name": "Deafening Clarion",
+      "rank": 955,
+      "percent": 0.1,
+      "avg_copies": 1.0
+    },
+    {
+      "name": "Dire Tactics",
+      "rank": 956,
+      "percent": 0.1,
+      "avg_copies": 1.0
+    },
+    {
+      "name": "Does Machines",
+      "rank": 957,
+      "percent": 0.1,
+      "avg_copies": 1.0
+    },
+    {
+      "name": "Dr. Leonard \"Bones\" McCoy",
+      "rank": 958,
+      "percent": 0.1,
+      "avg_copies": 1.0
+    },
+    {
+      "name": "Drana and Linvala",
+      "rank": 959,
+      "percent": 0.1,
+      "avg_copies": 1.0
+    },
+    {
+      "name": "Dream Trawler",
+      "rank": 960,
+      "percent": 0.1,
+      "avg_copies": 1.0
+    },
+    {
+      "name": "Dundoolin Weaver",
+      "rank": 961,
+      "percent": 0.1,
+      "avg_copies": 1.0
+    },
+    {
+      "name": "Embercleave",
+      "rank": 962,
+      "percent": 0.1,
+      "avg_copies": 1.0
+    },
+    {
+      "name": "End of the Hunt",
+      "rank": 963,
+      "percent": 0.1,
+      "avg_copies": 1.0
+    },
+    {
+      "name": "Esper Origins",
+      "rank": 964,
+      "percent": 0.1,
+      "avg_copies": 1.0
+    },
+    {
+      "name": "Etali, Primal Conqueror",
+      "rank": 965,
+      "percent": 0.1,
+      "avg_copies": 1.0
+    },
+    {
+      "name": "Fae of Wishes",
+      "rank": 966,
+      "percent": 0.1,
+      "avg_copies": 1.0
+    },
+    {
+      "name": "Famished Worldsire",
+      "rank": 967,
+      "percent": 0.1,
+      "avg_copies": 1.0
+    },
+    {
+      "name": "Frostcliff Siege",
+      "rank": 968,
+      "percent": 0.1,
+      "avg_copies": 1.0
+    },
+    {
+      "name": "Great Arashin City",
+      "rank": 969,
+      "percent": 0.1,
+      "avg_copies": 1.0
+    },
+    {
+      "name": "Heroic Intervention",
+      "rank": 970,
+      "percent": 0.1,
+      "avg_copies": 1.0
+    },
+    {
+      "name": "Hydroid Krasis",
+      "rank": 971,
+      "percent": 0.1,
+      "avg_copies": 1.0
+    },
+    {
+      "name": "Impulse",
+      "rank": 972,
+      "percent": 0.1,
+      "avg_copies": 1.0
+    },
+    {
+      "name": "Insidious Fungus",
+      "rank": 973,
+      "percent": 0.1,
+      "avg_copies": 1.0
+    },
+    {
+      "name": "Jhoira, Weatherlight Captain",
+      "rank": 974,
+      "percent": 0.1,
+      "avg_copies": 1.0
+    },
+    {
+      "name": "Kaervek, the Spiteful",
+      "rank": 975,
+      "percent": 0.1,
+      "avg_copies": 1.0
+    },
+    {
+      "name": "Kang the Conqueror",
+      "rank": 976,
+      "percent": 0.1,
+      "avg_copies": 1.0
+    },
+    {
+      "name": "Kemba, Kha Enduring",
+      "rank": 977,
+      "percent": 0.1,
+      "avg_copies": 1.0
+    },
+    {
+      "name": "Lier, Disciple of the Drowned",
+      "rank": 978,
+      "percent": 0.1,
+      "avg_copies": 1.0
+    },
+    {
+      "name": "Liliana the Repentant",
+      "rank": 979,
+      "percent": 0.1,
+      "avg_copies": 1.0
+    },
+    {
+      "name": "Liliana, the Last Hope",
+      "rank": 980,
+      "percent": 0.1,
+      "avg_copies": 1.0
+    },
+    {
+      "name": "Linvala, the Preserver",
+      "rank": 981,
+      "percent": 0.1,
+      "avg_copies": 1.0
+    },
+    {
+      "name": "Long River's Pull",
+      "rank": 982,
+      "percent": 0.1,
+      "avg_copies": 1.0
+    },
+    {
+      "name": "M.O.D.O.K.",
+      "rank": 983,
+      "percent": 0.1,
+      "avg_copies": 1.0
+    },
+    {
+      "name": "Mastermind's Acquisition",
+      "rank": 984,
+      "percent": 0.1,
+      "avg_copies": 1.0
+    },
+    {
+      "name": "Mercurial Transformation",
+      "rank": 985,
+      "percent": 0.1,
+      "avg_copies": 1.0
+    },
+    {
+      "name": "Mjölnir, Hammer of Thor",
+      "rank": 986,
+      "percent": 0.1,
+      "avg_copies": 1.0
+    },
+    {
+      "name": "Narset's Reversal",
+      "rank": 987,
+      "percent": 0.1,
+      "avg_copies": 1.0
+    },
+    {
+      "name": "Nezahal, Primal Tide",
+      "rank": 988,
+      "percent": 0.1,
+      "avg_copies": 1.0
+    },
+    {
+      "name": "Nine Lives",
+      "rank": 989,
+      "percent": 0.1,
+      "avg_copies": 1.0
+    },
+    {
+      "name": "Niv-Mizzet, Parun",
+      "rank": 990,
+      "percent": 0.1,
+      "avg_copies": 1.0
+    },
+    {
+      "name": "Nurturing Pixie",
+      "rank": 991,
+      "percent": 0.1,
+      "avg_copies": 1.0
+    },
+    {
+      "name": "Omniscience",
+      "rank": 992,
+      "percent": 0.1,
+      "avg_copies": 1.0
+    },
+    {
+      "name": "Peer into the Abyss",
+      "rank": 993,
+      "percent": 0.1,
+      "avg_copies": 1.0
+    },
+    {
+      "name": "Pile On",
+      "rank": 994,
+      "percent": 0.1,
+      "avg_copies": 1.0
+    },
+    {
+      "name": "Pithing Needle",
+      "rank": 995,
+      "percent": 0.1,
+      "avg_copies": 1.0
+    },
+    {
+      "name": "Plunder the Trollshaws",
+      "rank": 996,
+      "percent": 0.1,
+      "avg_copies": 1.0
+    },
+    {
+      "name": "Polukranos Reborn",
+      "rank": 997,
+      "percent": 0.1,
+      "avg_copies": 1.0
+    },
+    {
+      "name": "Rabbit Battery",
+      "rank": 998,
+      "percent": 0.1,
+      "avg_copies": 1.0
+    },
+    {
+      "name": "Raffine's Tower",
+      "rank": 999,
+      "percent": 0.1,
+      "avg_copies": 1.0
+    },
+    {
+      "name": "Restless Bivouac",
+      "rank": 1000,
+      "percent": 0.1,
+      "avg_copies": 1.0
+    },
+    {
+      "name": "Restless Vents",
+      "rank": 1001,
+      "percent": 0.1,
+      "avg_copies": 1.0
+    },
+    {
+      "name": "Restoration Magic",
+      "rank": 1002,
+      "percent": 0.1,
+      "avg_copies": 1.0
+    },
+    {
+      "name": "Risa",
+      "rank": 1003,
+      "percent": 0.1,
+      "avg_copies": 1.0
+    },
+    {
+      "name": "Roast",
+      "rank": 1004,
+      "percent": 0.1,
+      "avg_copies": 1.0
+    },
+    {
+      "name": "Ruric Thar, the Unbowed",
+      "rank": 1005,
+      "percent": 0.1,
+      "avg_copies": 1.0
+    },
+    {
+      "name": "Sanctum of Ugin",
+      "rank": 1006,
+      "percent": 0.1,
+      "avg_copies": 1.0
+    },
+    {
+      "name": "Secret Tunnel",
+      "rank": 1007,
+      "percent": 0.1,
+      "avg_copies": 1.0
+    },
+    {
+      "name": "Selesnya Archivist",
+      "rank": 1008,
+      "percent": 0.1,
+      "avg_copies": 1.0
+    },
+    {
+      "name": "Selfless Spirit",
+      "rank": 1009,
+      "percent": 0.1,
+      "avg_copies": 1.0
+    },
+    {
+      "name": "Shigeki, Jukai Visionary",
+      "rank": 1010,
+      "percent": 0.1,
+      "avg_copies": 1.0
+    },
+    {
+      "name": "Shiko, Paragon of the Way",
+      "rank": 1011,
+      "percent": 0.1,
+      "avg_copies": 1.0
+    },
+    {
+      "name": "Shoot the Sheriff",
+      "rank": 1012,
+      "percent": 0.1,
+      "avg_copies": 1.0
+    },
+    {
+      "name": "Silk, Web Weaver",
+      "rank": 1013,
+      "percent": 0.1,
+      "avg_copies": 1.0
+    },
+    {
+      "name": "Smaug the Magnificent",
+      "rank": 1014,
+      "percent": 0.1,
+      "avg_copies": 1.0
+    },
+    {
+      "name": "Smuggler's Surprise",
+      "rank": 1015,
+      "percent": 0.1,
+      "avg_copies": 1.0
+    },
+    {
+      "name": "Snow-Covered Swamp",
+      "rank": 1016,
+      "percent": 0.1,
+      "avg_copies": 1.0
+    },
+    {
+      "name": "Start from Scratch",
+      "rank": 1017,
+      "percent": 0.1,
+      "avg_copies": 1.0
+    },
+    {
+      "name": "Sunfall",
+      "rank": 1018,
+      "percent": 0.1,
+      "avg_copies": 1.0
+    },
+    {
+      "name": "Tarrian's Journal",
+      "rank": 1019,
+      "percent": 0.1,
+      "avg_copies": 1.0
+    },
+    {
+      "name": "Terminal Criticism",
+      "rank": 1020,
+      "percent": 0.1,
+      "avg_copies": 1.0
+    },
+    {
+      "name": "Terror of the Peaks",
+      "rank": 1021,
+      "percent": 0.1,
+      "avg_copies": 1.0
+    },
+    {
+      "name": "Tersa Lightshatter",
+      "rank": 1022,
+      "percent": 0.1,
+      "avg_copies": 1.0
+    },
+    {
+      "name": "Teshar, Ancestor's Apostle",
+      "rank": 1023,
+      "percent": 0.1,
+      "avg_copies": 1.0
+    },
+    {
+      "name": "Thalia, Heretic Cathar",
+      "rank": 1024,
+      "percent": 0.1,
+      "avg_copies": 1.0
+    },
+    {
+      "name": "The Terminus of Return",
+      "rank": 1025,
+      "percent": 0.1,
+      "avg_copies": 1.0
+    },
+    {
+      "name": "The Unbeatable Squirrel Girl",
+      "rank": 1026,
+      "percent": 0.1,
+      "avg_copies": 1.0
+    },
+    {
+      "name": "Theorist's Sanctum",
+      "rank": 1027,
+      "percent": 0.1,
+      "avg_copies": 1.0
+    },
+    {
+      "name": "Theorix Charm",
+      "rank": 1028,
+      "percent": 0.1,
+      "avg_copies": 1.0
+    },
+    {
+      "name": "Tony Stark",
+      "rank": 1029,
+      "percent": 0.1,
+      "avg_copies": 1.0
+    },
+    {
+      "name": "Tragic Trajectory",
+      "rank": 1030,
+      "percent": 0.1,
+      "avg_copies": 1.0
+    },
+    {
+      "name": "Transmogrify",
+      "rank": 1031,
+      "percent": 0.1,
+      "avg_copies": 1.0
+    },
+    {
+      "name": "Valentin, Dean of the Vein",
+      "rank": 1032,
+      "percent": 0.1,
+      "avg_copies": 1.0
+    },
+    {
+      "name": "Vampires' Vengeance",
+      "rank": 1033,
+      "percent": 0.1,
+      "avg_copies": 1.0
+    },
+    {
+      "name": "Vicious Rivalry",
+      "rank": 1034,
+      "percent": 0.1,
+      "avg_copies": 1.0
+    },
+    {
+      "name": "Vraska's Final Mercy",
+      "rank": 1035,
+      "percent": 0.1,
+      "avg_copies": 1.0
+    },
+    {
+      "name": "Vraska, Betrayal's Sting",
+      "rank": 1036,
+      "percent": 0.1,
+      "avg_copies": 1.0
+    },
+    {
+      "name": "Wan Shi Tong, Librarian",
+      "rank": 1037,
+      "percent": 0.1,
+      "avg_copies": 1.0
+    },
+    {
+      "name": "Yip Yip!",
+      "rank": 1038,
+      "percent": 0.1,
+      "avg_copies": 1.0
+    },
+    {
+      "name": "Zacama, Primal Calamity",
+      "rank": 1039,
+      "percent": 0.1,
+      "avg_copies": 1.0
+    }
+  ]
+}
