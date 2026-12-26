@@ -11,6 +11,7 @@ import {
   type Filters,
   findSets,
   findTypeLineWords,
+  releasePlaces,
   formatsSummary,
   manaValuesSummary,
   matchCount,
@@ -322,10 +323,10 @@ test('every match is added, in the order given, and the count is of them all', (
 });
 
 // In the search file's order
-const FDN: SearchSet = { code: 'fdn', name: 'Foundations' };
-const DSK: SearchSet = { code: 'dsk', name: 'Duskmourn: House of Horror' };
-const BLB: SearchSet = { code: 'blb', name: 'Bloomburrow' };
-const BLC: SearchSet = { code: 'blc', name: 'Bloomburrow Commander' };
+const FDN: SearchSet = { code: 'fdn', name: 'Foundations', belongs_to: null };
+const DSK: SearchSet = { code: 'dsk', name: 'Duskmourn: House of Horror', belongs_to: null };
+const BLB: SearchSet = { code: 'blb', name: 'Bloomburrow', belongs_to: null };
+const BLC: SearchSet = { code: 'blc', name: 'Bloomburrow Commander', belongs_to: 'blb' };
 const SETS = [FDN, DSK, BLB, BLC];
 
 test('a card shows when it was printed in any chosen set', () => {
@@ -744,4 +745,19 @@ test('a list is named after its type lines, and keeps them longest', () => {
 test('tapping a value takes it out or puts it in, in the order of all values', () => {
   expect(toggle(['W', 'U', 'B'], ['B'], 'W')).toEqual(['W', 'B']);
   expect(toggle(['W', 'U', 'B'], ['W', 'B'], 'W')).toEqual(['B']);
+});
+
+test('a bracket joins the sets shown of one release', () => {
+  const archive: SearchSet = { code: 'arc', name: 'Archive', belongs_to: 'blb' };
+  expect(releasePlaces([FDN, BLB, BLC, archive, DSK])).toEqual([
+    null,
+    'first',
+    'middle',
+    'last',
+    null,
+  ]);
+  // Bloomburrow itself is chosen, so shown elsewhere: the other two are still joined
+  expect(releasePlaces([FDN, BLC, archive])).toEqual([null, 'first', 'last']);
+  // Nothing to join it with
+  expect(releasePlaces([BLC, DSK])).toEqual([null, null]);
 });

@@ -474,6 +474,27 @@ export function setCounts(rows: readonly SearchRow[], filters: Filters): Map<str
   return counts;
 }
 
+/** A row's place among those in a row of one group, which a bracket joins; null for a row by itself */
+export type GroupPlace = 'first' | 'middle' | 'last' | null;
+
+/**
+ * Each set's place in its release, of the sets shown one after another:
+ * Bloomburrow first, Bloomburrow Commander last. Told by the sets shown
+ * only, as the others may be chosen, not found by what is typed, or have
+ * no cards: two of a release are joined without the set they belong to,
+ * and one left alone isn't.
+ */
+export function releasePlaces(shown: readonly SearchSet[]): GroupPlace[] {
+  const releases = shown.map(({ code, belongs_to }) => belongs_to ?? code);
+  return releases.map((release, at) => {
+    const before = releases[at - 1] === release;
+    const after = releases[at + 1] === release;
+    if (before && after) return 'middle';
+    if (before) return 'last';
+    return after ? 'first' : null;
+  });
+}
+
 /** A set as its dropdown's row shows it: "Bloomburrow (BLB)", its code as printed on its cards */
 export function setLabel({ code, name }: SearchSet): string {
   return `${name} (${code.toUpperCase()})`;

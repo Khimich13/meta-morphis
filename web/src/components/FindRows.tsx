@@ -7,6 +7,7 @@
 
 import { useState } from 'react';
 
+import { type GroupPlace } from '../lib/filters';
 import './FindRows.css';
 
 export default function FindRows<T>({
@@ -16,6 +17,7 @@ export default function FindRows<T>({
   find,
   label,
   count,
+  places,
   onTap,
   placeholder,
   boxLabel,
@@ -35,6 +37,9 @@ export default function FindRows<T>({
   label: (item: T) => string;
   /** How many cards an offered row would leave */
   count: (item: T) => number;
+  /** Each row's place in its group, of the rows shown one after another,
+   * for the bracket that joins them; left out when rows have no groups */
+  places?: (shown: readonly T[]) => GroupPlace[];
   onTap: (item: T) => void;
   /** The box's hint: "Find a word" */
   placeholder: string;
@@ -54,6 +59,15 @@ export default function FindRows<T>({
   const shownOffered = find(offered, typed);
   const shownNone = typed.trim() === '' ? [] : find(none, typed);
   const nothing = shownChosen.length + shownOffered.length + shownNone.length === 0;
+
+  /** Rows with the class of each one's place in its group, if any */
+  function withPlaces(shown: readonly T[]) {
+    const found = places?.(shown);
+    return shown.map((each, at) => {
+      const place = found?.[at] ?? null;
+      return { each, grouped: place === null ? '' : `grouped ${place}` };
+    });
+  }
 
   function tap(tapped: T, wasChosen: boolean) {
     // Once a row is picked, the box is ready for the next one's letters
@@ -82,11 +96,11 @@ export default function FindRows<T>({
       {!loading && nothing && typed.trim() !== '' && (
         <p className="dropdown-hint">{notFound(typed.trim())}</p>
       )}
-      {shownChosen.map((each) => (
+      {withPlaces(shownChosen).map(({ each, grouped }) => (
         <button
           key={label(each)}
           aria-pressed="true"
-          className="chosen"
+          className={`chosen ${grouped}`}
           onClick={() => tap(each, true)}
         >
           <span className="mark" aria-hidden="true">
@@ -95,15 +109,20 @@ export default function FindRows<T>({
           {label(each)}
         </button>
       ))}
-      {shownOffered.map((each) => (
-        <button key={label(each)} aria-pressed="false" onClick={() => tap(each, false)}>
+      {withPlaces(shownOffered).map(({ each, grouped }) => (
+        <button
+          key={label(each)}
+          aria-pressed="false"
+          className={grouped}
+          onClick={() => tap(each, false)}
+        >
           <span className="mark" aria-hidden="true" />
           {label(each)}
           <span className="row-count">{count(each).toLocaleString()}</span>
         </button>
       ))}
-      {shownNone.map((each) => (
-        <button key={label(each)} aria-pressed="false" disabled>
+      {withPlaces(shownNone).map(({ each, grouped }) => (
+        <button key={label(each)} aria-pressed="false" className={grouped} disabled>
           <span className="mark" aria-hidden="true" />
           {label(each)}
           <span className="row-count">no cards</span>

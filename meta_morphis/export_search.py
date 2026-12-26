@@ -61,11 +61,15 @@ class SearchSet(TypedDict):
     code: str
     # "Bloomburrow"
     name: str
+    # The code of the set it came out with, which it is listed after:
+    # "blb" for Bloomburrow Commander. None for most.
+    belongs_to: str | None
 
 
 class SearchFile(TypedDict):
     # The expansions and core sets first, then the others, each newest
-    # first (see search_sets)
+    # first, but a set that belongs to another right after it (see
+    # search_sets)
     sets: list[SearchSet]
     # Sorted by name
     cards: list[SearchRow]
@@ -120,12 +124,18 @@ def search_row(built: ExportCard, card: Card) -> SearchRow:
     )
 
 
-def search_sets(printed: Iterable[PrintedIn]) -> list[SearchSet]:
+def search_sets(
+    printed: Iterable[PrintedIn], parents: Mapping[str, str]
+) -> list[SearchSet]:
     """Every set of `printed` - each card's sets, all together - the
     regular ones first (PrintedIn.main), then the others, each newest
-    first, then A to Z. A set's day is the one most of its cards were
-    printed on, the earliest of a tie: nearly all of an expansion's
-    cards came out on its release day, but Secret Lair's over years."""
+    first, then A to Z. But a set that came out with another, as Commander
+    decks and bonus sheets do, comes right after it: `parents` has the
+    other's code by its own (see scryfall/sets.py). One whose other set no
+    card was printed in stays in its place. A set's day is the one most of
+    its cards were printed on, the earliest of a tie: nearly all of an
+    expansion's cards came out on its release day, but Secret Lair's over
+    years."""
     days: dict[str, Counter[str]] = {}
     names: dict[str, str] = {}
     main: set[str] = set()
@@ -144,19 +154,36 @@ def search_sets(printed: Iterable[PrintedIn]) -> list[SearchSet]:
     in_order = sorted(names, key=lambda code: names[code])
     in_order.sort(key=lambda code: day[code], reverse=True)
     in_order.sort(key=lambda code: code not in main)
-    return [{"code": code, "name": names[code]} for code in in_order]
+    # Last, each set that belongs to another moved to its place, after it
+    belongs_to = {
+        code: parent
+        for code, parent in parents.items()
+        if {code, parent} <= names.keys()
+    }
+    place = {code: index for index, code in enumerate(in_order)}
+    # A set that belongs to none is its own release
+    release = {code: code for code in in_order} | belongs_to
+    in_order.sort(key=lambda code: (place[release[code]], code in belongs_to))
+    return [
+        {"code": code, "name": names[code], "belongs_to": belongs_to.get(code)}
+        for code in in_order
+    ]
 
 
 def build_search(
-    exported: Iterable[ExportCard], cards: Mapping[str, Card]
+    exported: Iterable[ExportCard],
+    cards: Mapping[str, Card],
+    parents: Mapping[str, str],
 ) -> SearchFile:
     """A row for each card in the every-card files - `exported`, as
     export_every_card returns them - so each card a filter finds can be
     loaded from them. `cards` is what they were built from, by oracle
-    id, for the sets they were printed in."""
+    id, for the sets they were printed in, and `parents` the set each
+    smaller one came out with, for the order of the sets."""
     rows = [search_row(built, cards[built["oracle_id"]]) for built in exported]
     sets = search_sets(
-        printed for row in rows for printed in cards[row.oracle_id].printed_in
+        (printed for row in rows for printed in cards[row.oracle_id].printed_in),
+        parents,
     )
     # Sorted so the file doesn't reshuffle between runs
     return {"sets": sets, "cards": sorted(rows, key=lambda row: row.name)}

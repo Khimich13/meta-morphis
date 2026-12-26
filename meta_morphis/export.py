@@ -52,6 +52,7 @@ from meta_morphis.scryfall.bulk import (
     update_bulk_file,
 )
 from meta_morphis.scryfall.known_values import changed_values
+from meta_morphis.scryfall.sets import fetch_parent_sets
 from meta_morphis.set_symbols import SetSymbols, symbol_left, symbol_set
 from meta_morphis.utils.files import write_json
 from meta_morphis.utils.text import card_count, normalize_name
@@ -717,6 +718,7 @@ def main() -> int:
                 search = build_search(
                     (card for in_file in files.values() for card in in_file),
                     every_card,
+                    fetch_parent_sets(),
                 )
                 write_search(search, config.EXPORT_DIR)
             except Exception:

@@ -33,6 +33,17 @@ def fetch_catalog(name: str) -> list[str] | None:
     return words
 
 
+def fetch_sets() -> list[dict[str, Any]] | None:
+    """Every set Scryfall has, in one list, about 0.6 MB: each with its
+    code, its set_type and, when it belongs to another, that set's code as
+    parent_set_code - see sets.py"""
+    raw = _request("GET", config.SCRYFALL_SETS_URL)
+    if raw is None:
+        return None
+    sets: list[dict[str, Any]] = _parse_json(raw).get("data", [])
+    return sets
+
+
 def _request(
     method: str,
     url: str,

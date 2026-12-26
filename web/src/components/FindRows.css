@@ -17,3 +17,35 @@
   font-size: 0.9rem;
   opacity: 0.6;
 }
+
+/* The bracket that joins the rows of a group (a set, its Commander decks
+   and bonus sheet), between the ticks and the names: from the middle of
+   the first row to the middle of the last, each row drawing its part, so
+   it fits rows of any height. 32px: the row's side padding and the
+   ticks' column. */
+.dropdown-list button.grouped {
+  position: relative;
+}
+
+.dropdown-list button.grouped::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 32px;
+  box-sizing: border-box;
+  width: 7px;
+  border-left: 2px solid color-mix(in srgb, currentColor 35%, transparent);
+}
+
+.dropdown-list button.grouped.first::before {
+  top: 50%;
+  border-top: 2px solid color-mix(in srgb, currentColor 35%, transparent);
+  border-top-left-radius: 6px;
+}
+
+.dropdown-list button.grouped.last::before {
+  bottom: 50%;
+  border-bottom: 2px solid color-mix(in srgb, currentColor 35%, transparent);
+  border-bottom-left-radius: 6px;
+}

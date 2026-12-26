@@ -114,6 +114,7 @@ COUNTS_BRANCH = "counts"
 SCRYFALL_BULK_DATA_URL = "https://api.scryfall.com/bulk-data/default-cards"
 SCRYFALL_SYMBOLOGY_URL = "https://api.scryfall.com/symbology"
 SCRYFALL_CATALOG_URL = "https://api.scryfall.com/catalog/"
+SCRYFALL_SETS_URL = "https://api.scryfall.com/sets"
 # The subtypes printed on type lines, which a card's text uses as plain
 # game words: "a Goblin card". Planeswalker types are left out: they are
 # people's names, like "Jace".

@@ -132,8 +132,9 @@
 }
 
 /* The tick or the left-out mark, in a column of its own so the names
-   line up */
+   line up: it doesn't shrink for a name that takes two lines */
 .dropdown-list .mark {
+  flex: none;
   width: 1.2em;
   text-align: center;
 }

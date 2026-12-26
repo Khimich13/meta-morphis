@@ -39,7 +39,7 @@ def _built(card: Card) -> ExportCard:
 def _search(*cards: Card) -> SearchFile:
     """The search file of these cards, as the export builds it"""
     by_id = {card.oracle_id or "": card for card in cards}
-    return build_search([_built(card) for card in cards], by_id)
+    return build_search([_built(card) for card in cards], by_id, {})
 
 
 def test_a_row_is_what_the_card_has_for_filters() -> None:
@@ -96,8 +96,8 @@ def test_the_search_file_has_every_set_a_card_was_printed_in_newest_first() -> N
         _card("Ponder", "ponder", [BLB, M10]),
     )
     assert data["sets"] == [
-        {"code": "blb", "name": "Bloomburrow"},
-        {"code": "m10", "name": "Magic 2010"},
+        {"code": "blb", "name": "Bloomburrow", "belongs_to": None},
+        {"code": "m10", "name": "Magic 2010", "belongs_to": None},
     ]
 
 
@@ -112,13 +112,13 @@ def test_a_set_is_as_old_as_the_day_most_of_its_cards_came_out() -> None:
     blc = PrintedIn(
         "blc", "Bloomburrow Commander", "2024-08-02", main=False, rarities="c"
     )
-    assert [each["code"] for each in search_sets([blc, *sld])] == ["sld", "blc"]
+    assert [each["code"] for each in search_sets([blc, *sld], {})] == ["sld", "blc"]
 
 
 def test_sets_of_the_same_day_are_from_a_to_z() -> None:
     a = PrintedIn("aaa", "Alpha Set", "2024-08-02", main=False, rarities="c")
     b = PrintedIn("bbb", "Beta Set", "2024-08-02", main=False, rarities="c")
-    assert [each["code"] for each in search_sets([b, a])] == ["aaa", "bbb"]
+    assert [each["code"] for each in search_sets([b, a], {})] == ["aaa", "bbb"]
 
 
 def test_the_regular_sets_come_first_each_kind_newest_first() -> None:
@@ -126,11 +126,34 @@ def test_the_regular_sets_come_first_each_kind_newest_first() -> None:
         "blc", "Bloomburrow Commander", "2024-08-02", main=False, rarities="c"
     )
     masters = PrintedIn("2xm", "Double Masters", "2020-08-07", main=False, rarities="c")
-    assert [each["code"] for each in search_sets([masters, M10, commander, BLB])] == [
-        "blb",
-        "m10",
-        "blc",
-        "2xm",
+    sets = search_sets([masters, M10, commander, BLB], {})
+    assert [each["code"] for each in sets] == ["blb", "m10", "blc", "2xm"]
+
+
+def test_a_set_that_came_out_with_another_comes_right_after_it() -> None:
+    otj = PrintedIn(
+        "otj", "Outlaws of Thunder Junction", "2024-04-19", main=True, rarities="c"
+    )
+    big = PrintedIn("big", "The Big Score", "2024-04-19", main=True, rarities="m")
+    otp = PrintedIn("otp", "Breaking News", "2024-04-19", main=False, rarities="r")
+    guests = PrintedIn("spg", "Special Guests", "2025-01-01", main=False, rarities="m")
+    sets = search_sets([guests, otp, big, M10, otj, BLB], {"otp": "otj", "big": "otj"})
+    assert [(each["code"], each["belongs_to"]) for each in sets] == [
+        ("blb", None),
+        ("otj", None),
+        ("big", "otj"),
+        ("otp", "otj"),
+        ("m10", None),
+        ("spg", None),
+    ]
+
+
+def test_a_set_whose_other_set_no_card_is_in_keeps_its_place() -> None:
+    otp = PrintedIn("otp", "Breaking News", "2024-04-19", main=False, rarities="r")
+    sets = search_sets([otp, M10], {"otp": "otj"})
+    assert [(each["code"], each["belongs_to"]) for each in sets] == [
+        ("m10", None),
+        ("otp", None),
     ]
 
 
@@ -143,7 +166,7 @@ def test_the_search_file_has_a_card_a_line(tmp_path: Path) -> None:
     assert path == tmp_path / "search.json"
     text = path.read_text(encoding="utf-8")
     assert text.splitlines() == [
-        '{"sets": [{"code":"m10","name":"Magic 2010"}],',
+        '{"sets": [{"code":"m10","name":"Magic 2010","belongs_to":null}],',
         '"cards": [',
         '["bolt","Lightning Bolt","R",1,"Instant",[],null,5,{},[],["m10"],["c"]],',
         '["lorien","Lórien Revealed","U",5,"Instant",[],null,null,'
@@ -151,7 +174,7 @@ def test_the_search_file_has_a_card_a_line(tmp_path: Path) -> None:
         "]}",
     ]
     assert json.loads(text) == {
-        "sets": [{"code": "m10", "name": "Magic 2010"}],
+        "sets": [{"code": "m10", "name": "Magic 2010", "belongs_to": None}],
         "cards": [
             [
                 "bolt",

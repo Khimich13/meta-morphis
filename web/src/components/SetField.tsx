@@ -5,13 +5,16 @@
 // ("dusk", "blb"), and it offers only the sets with cards that pass the
 // other filters, each with how many: the expansions and core sets first,
 // then the others (Commander decks, Masters, Secret Lair...), each newest
-// first, as the search file has them. Each row shows the set's code too.
+// first, as the search file has them. But a set's Commander decks and
+// bonus sheet (Strixhaven's Mystical Archive) come right after it, a
+// bracket joining them. Each row shows the set's code too.
 
 import { useMemo } from 'react';
 
 import {
   type Filters,
   findSets,
+  releasePlaces,
   setCounts,
   setLabel,
   setsSummary,
@@ -73,6 +76,7 @@ function SetRows({
       find={findSets}
       label={setLabel}
       count={count}
+      places={releasePlaces}
       onTap={(tapped) => {
         if (all !== null) onChange(toggleSet(all, sets, tapped));
       }}

@@ -44,10 +44,14 @@ export interface SearchSet {
   code: string;
   /** "Bloomburrow" */
   name: string;
+  /** The code of the set it came out with, listed before it: "blb" for
+   * Bloomburrow Commander. null for most. */
+  belongs_to: string | null;
 }
 
 export interface SearchFile {
-  /** The expansions and core sets first, then the others, each newest first */
+  /** The expansions and core sets first, then the others, each newest
+   * first, but a set that belongs to another right after it */
   sets: SearchSet[];
   /** Sorted by name */
   cards: SearchRow[];

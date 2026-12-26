@@ -8,6 +8,7 @@ from meta_morphis import config
 from meta_morphis.scryfall.client import (
     fetch_bulk_info,
     fetch_catalog,
+    fetch_sets,
     fetch_symbology,
 )
 from meta_morphis.utils.http import RequestUnavailable
@@ -75,6 +76,7 @@ def test_fetch_bulk_info_bad_200_response(monkeypatch: MonkeyPatch) -> None:
         lambda: fetch_bulk_info(),
         lambda: fetch_symbology(),
         lambda: fetch_catalog("creature-types"),
+        lambda: fetch_sets(),
     ],
 )
 def test_requests_use_scryfall_pacing(monkeypatch: MonkeyPatch, call: Any) -> None:
